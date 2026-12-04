@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "暗黑喵喵设置",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schemaVersion"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "general": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "language": { "type": "string", "default": "zh-CN" },
+        "startMinimized": { "type": "boolean", "default": false }
+      }
+    },
+    "appearance": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "theme": { "type": "string", "default": "dark" }
+      }
+    },
+    "offlineData": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "dataDir": { "type": "string", "default": "data/offline" },
+        "snapshotVersion": { "type": "integer", "default": 1 },
+        "showStaleHint": { "type": "boolean", "default": true }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "bindAddress": { "type": "string", "default": "127.0.0.1" }
+      }
+    }
+  }
+}

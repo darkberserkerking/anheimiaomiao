@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "暗黑喵喵宏工作台",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schemaVersion", "schemes"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "activeSchemeId": { "type": "string", "default": "" },
+    "schemes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "enabled": { "type": "boolean", "default": false },
+          "inputBackend": { "type": "string", "enum": ["standard", "gamepad"], "default": "standard" },
+          "skillSlot": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "key": { "type": "string", "default": "" },
+              "stationaryWhirlwind": { "type": "boolean", "default": false },
+              "cooldownMs": { "type": "integer", "default": 0 }
+            }
+          },
+          "rotationSteps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "id": { "type": "string" },
+                "action": { "type": "string" },
+                "delayMs": { "type": "integer", "default": 0 },
+                "enabled": { "type": "boolean", "default": true }
+              }
+            }
+          },
+          "timedActions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "id": { "type": "string" },
+                "atMs": { "type": "integer", "default": 0 },
+                "action": { "type": "string" },
+                "enabled": { "type": "boolean", "default": true }
+              }
+            }
+          },
+          "smartCombat": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "enabled": { "type": "boolean", "default": false },
+              "detectRadius": { "type": "integer", "default": 0 },
+              "minMonsterCount": { "type": "integer", "default": 0 },
+              "requireGameForeground": { "type": "boolean", "default": false }
+            }
+          }
+        }
+      }
+    },
+    "strategies": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": true }
+    },
+    "rotationProfiles": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": true }
+    }
+  }
+}

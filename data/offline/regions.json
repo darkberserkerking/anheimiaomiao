@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "regions": [
+    {
+      "id": "region.01",
+      "name": "灰烬荒原",
+      "levelMin": 11,
+      "levelMax": 20
+    },
+    {
+      "id": "region.02",
+      "name": "霜谷",
+      "levelMin": 21,
+      "levelMax": 30
+    },
+    {
+      "id": "region.03",
+      "name": "雷泽",
+      "levelMin": 31,
+      "levelMax": 40
+    },
+    {
+      "id": "region.04",
+      "name": "枯骨沙海",
+      "levelMin": 41,
+      "levelMax": 50
+    },
+    {
+      "id": "region.05",
+      "name": "幽影林",
+      "levelMin": 51,
+      "levelMax": 60
+    },
+    {
+      "id": "region.06",
+      "name": "熔岩裂谷",
+      "levelMin": 61,
+      "levelMax": 70
+    }
+  ]
+}

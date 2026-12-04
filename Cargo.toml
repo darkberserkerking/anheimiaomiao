@@ -1,0 +1,41 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/anhei-miaomiao-domain",
+    "crates/anhei-miaomiao-store",
+    "crates/anhei-miaomiao-offline",
+    "crates/anhei-miaomiao-input",
+    "crates/anhei-miaomiao-vision",
+    "crates/anhei-miaomiao-macro",
+    "crates/anhei-miaomiao-lua",
+    "crates/anhei-miaomiao-ai",
+    "crates/anhei-miaomiao-workflow",
+    "crates/anhei-miaomiao-platform",
+    "crates/anhei-miaomiao-lib",
+    "crates/anhei-miaomiao-aoci",
+    "crates/anhei-desktop",
+    "crates/anhei-bridge",
+    "crates/gamepad-probe",
+    "crates/sprite-runner",
+    "crates/sprite-shell",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+anhei-miaomiao-domain = { path = "crates/anhei-miaomiao-domain" }
+anhei-miaomiao-offline = { path = "crates/anhei-miaomiao-offline" }
+anhei-miaomiao-store = { path = "crates/anhei-miaomiao-store" }
+anhei-miaomiao-vision = { path = "crates/anhei-miaomiao-vision" }
+anhei-miaomiao-input = { path = "crates/anhei-miaomiao-input" }
+anhei-miaomiao-macro = { path = "crates/anhei-miaomiao-macro" }
+anhei-miaomiao-lua = { path = "crates/anhei-miaomiao-lua" }
+anhei-miaomiao-ai = { path = "crates/anhei-miaomiao-ai" }
+anhei-miaomiao-workflow = { path = "crates/anhei-miaomiao-workflow" }
+anhei-miaomiao-platform = { path = "crates/anhei-miaomiao-platform" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+parking_lot = "0.12"

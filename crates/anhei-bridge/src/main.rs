@@ -1,0 +1,706 @@
+//! 本机回环桥：把界面操作接到真实能力（抓屏、鼠标、键盘、宏执行）。
+//!
+//! 安全边界：
+//! - 只绑定 `127.0.0.1`，不监听外部地址；
+//! - 只接受本机页面来源；写操作必须 `confirm: true`；
+//! - 不发起任何外部网络请求。
+
+mod http;
+mod macro_plan;
+mod state;
+#[cfg(windows)]
+mod win;
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use serde_json::{json, Value};
+
+use http::{Request, Response};
+use macro_plan::{Plan, Progress};
+
+/// 默认端口。
+pub const DEFAULT_PORT: u16 = 17_890;
+/// 请求体上限。
+const MAX_BODY: usize = 1 << 20;
+
+/// 共享运行状态。
+struct App {
+    stop: Arc<AtomicBool>,
+    progress: Arc<Mutex<Progress>>,
+}
+
+fn main() {
+    let port = std::env::var("ANHEI_BRIDGE_PORT")
+        .ok()
+        .and_then(|value| value.parse::<u16>().ok())
+        .unwrap_or(DEFAULT_PORT);
+    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+
+    let listener = match TcpListener::bind(addr) {
+        Ok(listener) => listener,
+        Err(error) => {
+            eprintln!("[bridge] cannot bind {addr}: {error}");
+            eprintln!("[bridge] another instance may be running; close it first");
+            std::process::exit(1);
+        }
+    };
+    println!("[bridge] listening on http://127.0.0.1:{port}");
+    println!("[bridge] root: {}", state::root_dir().display());
+
+    let app = Arc::new(App {
+        stop: Arc::new(AtomicBool::new(false)),
+        progress: Arc::new(Mutex::new(Progress::default())),
+    });
+
+    for stream in listener.incoming() {
+        match stream {
+            Ok(stream) => {
+                let app = Arc::clone(&app);
+                std::thread::spawn(move || {
+                    if let Err(error) = handle(stream, &app) {
+                        eprintln!("[bridge] connection failed: {error}");
+                    }
+                });
+            }
+            Err(error) => eprintln!("[bridge] accept failed: {error}"),
+        }
+    }
+}
+
+fn handle(mut stream: TcpStream, app: &App) -> std::io::Result<()> {
+    let response = match read_request(&mut stream) {
+        Ok(Some(request)) => route(&request, app),
+        Ok(None) => return Ok(()),
+        Err(error) => Response::json(400, &json!({ "ok": false, "error": error })),
+    };
+    write_response(&mut stream, &response)
+}
+
+fn read_request(stream: &mut TcpStream) -> Result<Option<Request>, String> {
+    let mut reader = BufReader::new(stream.try_clone().map_err(|error| error.to_string())?);
+    let mut request_line = String::new();
+    if reader
+        .read_line(&mut request_line)
+        .map_err(|error| error.to_string())?
+        == 0
+    {
+        return Ok(None);
+    }
+
+    let mut parts = request_line.split_whitespace();
+    let method = parts.next().unwrap_or("").to_owned();
+    let target = parts.next().unwrap_or("/").to_owned();
+    let (path, query) = http::split_target(&target);
+
+    let mut content_length = 0usize;
+    let mut origin = None;
+    loop {
+        let mut line = String::new();
+        if reader
+            .read_line(&mut line)
+            .map_err(|error| error.to_string())?
+            == 0
+        {
+            break;
+        }
+        let trimmed = line.trim_end();
+        if trimmed.is_empty() {
+            break;
+        }
+        if let Some((name, value)) = trimmed.split_once(':') {
+            match name.trim().to_ascii_lowercase().as_str() {
+                "content-length" => content_length = value.trim().parse().unwrap_or(0),
+                "origin" => origin = Some(value.trim().to_owned()),
+                _ => {}
+            }
+        }
+    }
+
+    if content_length > MAX_BODY {
+        return Err("payload too large".to_owned());
+    }
+
+    let mut body = vec![0u8; content_length];
+    if !body.is_empty() {
+        reader
+            .read_exact(&mut body)
+            .map_err(|error| error.to_string())?;
+    }
+
+    Ok(Some(Request {
+        method,
+        path,
+        query,
+        origin,
+        body,
+    }))
+}
+
+fn route(request: &Request, app: &App) -> Response {
+    if request.method == "OPTIONS" {
+        return Response::empty(204);
+    }
+    if !http::origin_allowed(request.origin.as_deref()) {
+        return Response::json(403, &json!({ "ok": false, "error": "origin not allowed" }));
+    }
+
+    match (request.method.as_str(), request.path.as_str()) {
+        ("GET", "/api/health") => Response::json(200, &health()),
+        ("GET", "/api/state") => Response::json(200, &state::snapshot()),
+        ("POST", "/api/capture") => Response::json(200, &capture()),
+        ("GET", "/api/window/capture") => Response::json(200, &window_capture(request)),
+        ("GET", "/api/windows") => Response::json(200, &windows()),
+        ("GET", "/api/window/rect") => Response::json(200, &window_rect(request)),
+        ("POST", "/api/window/focus") => Response::json(200, &window_focus(request)),
+        ("GET", "/api/shots") => Response::json(200, &shots()),
+        ("GET", "/api/shot") => shot(request),
+        ("POST", "/api/click") => Response::json(200, &click(request, app)),
+        ("POST", "/api/move") => Response::json(200, &move_mouse(request)),
+        ("POST", "/api/key") => Response::json(200, &press_key(request)),
+        ("POST", "/api/macro/run") => Response::json(200, &macro_run(request, app)),
+        ("POST", "/api/macro/stop") => Response::json(200, &stop_all(app)),
+        ("GET", "/api/macro/status") => Response::json(200, &macro_status(app)),
+        _ => Response::json(404, &json!({ "ok": false, "error": "not found" })),
+    }
+}
+
+fn health() -> Value {
+    #[cfg(windows)]
+    let screen = {
+        let (width, height) = win::screen_size();
+        json!({ "width": width, "height": height })
+    };
+    #[cfg(not(windows))]
+    let screen = json!({ "width": 0, "height": 0 });
+
+    json!({
+        "ok": true,
+        "platform": std::env::consts::OS,
+        "capture": cfg!(windows),
+        "input": cfg!(windows),
+        "screen": screen,
+        "root": state::root_dir().display().to_string(),
+        "version": env!("CARGO_PKG_VERSION"),
+    })
+}
+
+fn capture() -> Value {
+    #[cfg(windows)]
+    {
+        match win::capture_screen() {
+            Ok(shot) => json!({
+                "ok": true,
+                "name": shot.name,
+                "path": shot.path,
+                "width": shot.width,
+                "height": shot.height,
+                "bytes": shot.bytes,
+            }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "capture only supports Windows" })
+    }
+}
+
+fn windows() -> Value {
+    #[cfg(windows)]
+    {
+        let items: Vec<Value> = win::list_windows()
+            .into_iter()
+            .map(|info| json!({ "title": info.title, "width": info.width, "height": info.height }))
+            .collect();
+        json!({ "ok": true, "count": items.len(), "windows": items })
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "only supports Windows" })
+    }
+}
+
+fn window_focus(request: &Request) -> Value {
+    let title = request.param("title").unwrap_or("").trim();
+    if title.is_empty() {
+        return json!({ "ok": false, "error": "缺少 title 参数" });
+    }
+    #[cfg(windows)]
+    {
+        match win::focus_window(title) {
+            Ok((left, top, width, height)) => json!({
+                "ok": true, "left": left, "top": top, "width": width, "height": height
+            }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = title;
+        json!({ "ok": false, "error": "only supports Windows" })
+    }
+}
+
+fn window_rect(request: &Request) -> Value {
+    let title = request.param("title").unwrap_or("").trim();
+    if title.is_empty() {
+        return json!({ "ok": false, "error": "缺少 title 参数" });
+    }
+    #[cfg(windows)]
+    {
+        match win::window_rect(title) {
+            Ok((left, top, width, height)) => json!({
+                "ok": true, "left": left, "top": top, "width": width, "height": height
+            }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = title;
+        json!({ "ok": false, "error": "only supports Windows" })
+    }
+}
+
+fn window_capture(request: &Request) -> Value {
+    let title = request.param("title").unwrap_or("").trim();
+    if title.is_empty() {
+        return json!({ "ok": false, "error": "缺少 title 参数" });
+    }
+    #[cfg(windows)]
+    {
+        match win::capture_window(title) {
+            Ok(shot) => json!({
+                "ok": true,
+                "name": shot.name,
+                "path": shot.path,
+                "width": shot.width,
+                "height": shot.height,
+                "bytes": shot.bytes,
+            }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = title;
+        json!({ "ok": false, "error": "capture only supports Windows" })
+    }
+}
+
+fn shots() -> Value {
+    let dir = state::shots_dir();
+    let mut items = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|value| value.to_str()) else {
+                continue;
+            };
+            if !valid_shot_name(name) {
+                continue;
+            }
+            let meta = entry.metadata().ok();
+            items.push(json!({
+                "name": name,
+                "bytes": meta.as_ref().map(|m| m.len()).unwrap_or(0),
+                "modifiedMs": meta
+                    .and_then(|m| m.modified().ok())
+                    .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|duration| duration.as_millis())
+                    .unwrap_or(0),
+            }));
+        }
+    }
+    items.sort_by(|left, right| right["modifiedMs"].as_u64().cmp(&left["modifiedMs"].as_u64()));
+    items.truncate(24);
+    json!({ "ok": true, "dir": dir.display().to_string(), "shots": items })
+}
+
+fn shot(request: &Request) -> Response {
+    let Some(name) = request.param("name") else {
+        return Response::json(400, &json!({ "ok": false, "error": "缺少 name" }));
+    };
+    if !valid_shot_name(name) {
+        return Response::json(400, &json!({ "ok": false, "error": "非法的截图名" }));
+    }
+    let path = state::shots_dir().join(name);
+    match std::fs::read(&path) {
+        Ok(bytes) => Response::bytes(200, "image/bmp", bytes),
+        Err(_) => Response::json(404, &json!({ "ok": false, "error": "截图不存在" })),
+    }
+}
+
+fn valid_shot_name(name: &str) -> bool {
+    let Some(rest) = name.strip_suffix(".bmp") else {
+        return false;
+    };
+    let Some(stem) = rest
+        .strip_prefix("shot-")
+        .or_else(|| rest.strip_prefix("window-"))
+        .or_else(|| rest.strip_prefix("screen-"))
+    else {
+        return false;
+    };
+    !stem.is_empty() && stem.len() <= 20 && stem.chars().all(|ch| ch.is_ascii_digit())
+}
+
+fn payload(request: &Request) -> Result<Value, String> {
+    serde_json::from_slice(&request.body).map_err(|error| format!("请求体不是 JSON: {error}"))
+}
+
+fn require_confirm(value: &Value) -> Result<(), String> {
+    if value.get("confirm").and_then(|item| item.as_bool()) == Some(true) {
+        Ok(())
+    } else {
+        Err("缺少 confirm:true，拒绝执行真实输入".to_owned())
+    }
+}
+
+fn click(request: &Request, app: &App) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    if let Err(error) = require_confirm(&value) {
+        return json!({ "ok": false, "error": error });
+    }
+    let x = value.get("x").and_then(|item| item.as_i64()).unwrap_or(-1) as i32;
+    let y = value.get("y").and_then(|item| item.as_i64()).unwrap_or(-1) as i32;
+    let clicks = value.get("clicks").and_then(|item| item.as_u64()).unwrap_or(1);
+    let interval = value
+        .get("intervalMs")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(100);
+    let button = value
+        .get("button")
+        .and_then(|item| item.as_str())
+        .unwrap_or("left")
+        .to_owned();
+
+    if clicks == 0 || clicks > 200 {
+        return json!({ "ok": false, "error": "clicks 必须在 1~200 之间" });
+    }
+    if !(10..=5000).contains(&interval) {
+        return json!({ "ok": false, "error": "intervalMs 必须在 10~5000 之间" });
+    }
+    if clicks.saturating_sub(1).saturating_mul(interval) > 60_000 {
+        return json!({ "ok": false, "error": "单次点击总时长不得超过 60 秒" });
+    }
+    if !matches!(button.as_str(), "left" | "right" | "middle") {
+        return json!({ "ok": false, "error": "未知鼠标键" });
+    }
+
+    #[cfg(windows)]
+    {
+        app.stop.store(false, Ordering::SeqCst);
+        let stop = Arc::clone(&app.stop);
+        let probe = move || stop.load(Ordering::SeqCst);
+        match win::click_at(x, y, &button, clicks as u32, interval, &probe) {
+            Ok(sent) => json!({ "ok": true, "sent": sent, "x": x, "y": y }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (app, x, y, clicks, interval);
+        json!({ "ok": false, "error": "input only supports Windows" })
+    }
+}
+
+fn move_mouse(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let x = value.get("x").and_then(|item| item.as_i64()).unwrap_or(-1) as i32;
+    let y = value.get("y").and_then(|item| item.as_i64()).unwrap_or(-1) as i32;
+    if x < 0 || y < 0 {
+        return json!({ "ok": false, "error": "坐标必须为非负整数" });
+    }
+    #[cfg(windows)]
+    {
+        match win::move_to(x, y) {
+            Ok(()) => json!({ "ok": true, "x": x, "y": y }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "input only supports Windows" })
+    }
+}
+
+fn press_key(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let key = value.get("key").and_then(|item| item.as_str()).unwrap_or("");
+    let hold = value.get("holdMs").and_then(|item| item.as_u64()).unwrap_or(60);
+    if hold > 5000 {
+        return json!({ "ok": false, "error": "holdMs 不得超过 5000" });
+    }
+    #[cfg(windows)]
+    {
+        let vk = match win::parse_key(key) {
+            Ok(vk) => vk,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        match win::press_key(vk, hold) {
+            Ok(()) => json!({ "ok": true, "key": key, "vk": vk }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (key, hold);
+        json!({ "ok": false, "error": "input only supports Windows" })
+    }
+}
+
+fn macro_run(request: &Request, app: &App) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    if let Err(error) = require_confirm(&value) {
+        return json!({ "ok": false, "error": error });
+    }
+    let plan = match macro_plan::parse(&value) {
+        Ok(plan) => plan,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+
+    {
+        let current = app.progress.lock().unwrap_or_else(|error| error.into_inner());
+        if current.running {
+            return json!({ "ok": false, "error": "已有宏在运行，请先停止" });
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = plan;
+        return json!({ "ok": false, "error": "input only supports Windows" });
+    }
+
+    #[cfg(windows)]
+    {
+        for step in &plan.steps {
+            if let macro_plan::Step::Key { key, .. } = step {
+                if let Err(error) = win::parse_key(key) {
+                    return json!({ "ok": false, "error": error });
+                }
+            }
+        }
+
+        app.stop.store(false, Ordering::SeqCst);
+        let total = plan.total_actions();
+        {
+            let mut progress = app.progress.lock().unwrap_or_else(|error| error.into_inner());
+            *progress = Progress {
+                running: true,
+                finished: false,
+                step: 0,
+                done: 0,
+                total,
+                error: None,
+            };
+        }
+
+        let stop = Arc::clone(&app.stop);
+        let progress = Arc::clone(&app.progress);
+        std::thread::spawn(move || {
+            let result = execute(&plan, &stop, &progress);
+            let mut current = progress.lock().unwrap_or_else(|error| error.into_inner());
+            current.running = false;
+            current.finished = true;
+            if let Err(error) = result {
+                current.error = Some(error);
+            }
+        });
+
+        json!({ "ok": true, "total": total })
+    }
+}
+
+#[cfg(windows)]
+fn execute(
+    plan: &Plan,
+    stop: &Arc<AtomicBool>,
+    progress: &Arc<Mutex<Progress>>,
+) -> Result<(), String> {
+    let mut done = 0u32;
+    for _round in 0..plan.repeat {
+        for (index, step) in plan.steps.iter().enumerate() {
+            if stop.load(Ordering::SeqCst) {
+                return Ok(());
+            }
+            {
+                let mut current = progress.lock().unwrap_or_else(|error| error.into_inner());
+                current.step = index + 1;
+                current.done = done;
+            }
+            match step {
+                macro_plan::Step::Click {
+                    x,
+                    y,
+                    button,
+                    clicks,
+                    interval_ms,
+                } => {
+                    let probe = || stop.load(Ordering::SeqCst);
+                    win::click_at(*x, *y, button, *clicks, *interval_ms, &probe)?;
+                }
+                macro_plan::Step::Key { key, hold_ms } => {
+                    let vk = win::parse_key(key)?;
+                    win::press_key(vk, *hold_ms)?;
+                }
+                macro_plan::Step::Wait { ms } => sleep_interruptible(*ms, stop),
+                macro_plan::Step::Move { x, y } => win::move_to(*x, *y)?,
+            }
+            done += 1;
+            {
+                let mut current = progress.lock().unwrap_or_else(|error| error.into_inner());
+                current.done = done;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn sleep_interruptible(ms: u64, stop: &Arc<AtomicBool>) {
+    let mut left = ms;
+    while left > 0 {
+        if stop.load(Ordering::SeqCst) {
+            return;
+        }
+        let slice = left.min(50);
+        std::thread::sleep(std::time::Duration::from_millis(slice));
+        left -= slice;
+    }
+}
+
+fn stop_all(app: &App) -> Value {
+    app.stop.store(true, Ordering::SeqCst);
+    let mut progress = app.progress.lock().unwrap_or_else(|error| error.into_inner());
+    progress.running = false;
+    json!({ "ok": true, "stopped": true })
+}
+
+fn macro_status(app: &App) -> Value {
+    let progress = app.progress.lock().unwrap_or_else(|error| error.into_inner());
+    progress.to_json()
+}
+
+fn write_response(stream: &mut TcpStream, response: &Response) -> std::io::Result<()> {
+    let head = format!(
+        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: content-type\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        response.status,
+        response.reason(),
+        response.content_type,
+        response.body.len()
+    );
+    stream.write_all(head.as_bytes())?;
+    stream.write_all(&response.body)?;
+    stream.flush()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn app() -> App {
+        App {
+            stop: Arc::new(AtomicBool::new(false)),
+            progress: Arc::new(Mutex::new(Progress::default())),
+        }
+    }
+
+    fn request(method: &str, path: &str, body: &str) -> Request {
+        Request {
+            method: method.to_owned(),
+            path: path.to_owned(),
+            query: Vec::new(),
+            origin: Some("http://localhost:5173".to_owned()),
+            body: body.as_bytes().to_vec(),
+        }
+    }
+
+    #[test]
+    fn health_reports_screen_and_root() {
+        let value = health();
+        assert_eq!(value["ok"], true);
+        assert!(value["screen"]["width"].is_number());
+        assert!(value["root"].is_string());
+    }
+
+    #[test]
+    fn click_requires_confirm() {
+        let response = route(&request("POST", "/api/click", r#"{"x":1,"y":2}"#), &app());
+        let body = String::from_utf8_lossy(&response.body);
+        assert!(body.contains("confirm"));
+    }
+
+    #[test]
+    fn click_validates_ranges() {
+        let body = json!({ "confirm": true, "x": 1, "y": 2, "clicks": 0 }).to_string();
+        let response = route(&request("POST", "/api/click", &body), &app());
+        assert!(String::from_utf8_lossy(&response.body).contains("1~200"));
+    }
+
+    #[test]
+    fn macro_rejects_unknown_step_type() {
+        let body = json!({ "confirm": true, "steps": [{ "type": "dance" }] }).to_string();
+        let response = route(&request("POST", "/api/macro/run", &body), &app());
+        assert!(String::from_utf8_lossy(&response.body).contains("dance"));
+    }
+
+    #[test]
+    fn shot_name_validation_blocks_traversal() {
+        assert!(valid_shot_name("shot-123.bmp"));
+        assert!(valid_shot_name("window-123.bmp"));
+        assert!(!valid_shot_name("../secret.bmp"));
+        assert!(!valid_shot_name("shot-.bmp"));
+        assert!(!valid_shot_name("shot-123.png"));
+    }
+
+    #[test]
+    fn stop_sets_flag() {
+        let state = app();
+        let value = stop_all(&state);
+        assert_eq!(value["stopped"], true);
+        assert!(state.stop.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn foreign_origin_is_forbidden() {
+        let state = app();
+        let response = route(
+            &Request {
+                method: "GET".to_owned(),
+                path: "/api/health".to_owned(),
+                query: Vec::new(),
+                origin: Some("https://example.com".to_owned()),
+                body: Vec::new(),
+            },
+            &state,
+        );
+        assert_eq!(response.status, 403);
+    }
+
+    #[test]
+    fn unknown_route_is_404() {
+        let response = route(&request("GET", "/nope", ""), &state_app());
+        assert_eq!(response.status, 404);
+    }
+
+    fn state_app() -> App {
+        app()
+    }
+}

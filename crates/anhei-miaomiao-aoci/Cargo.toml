@@ -1,0 +1,14 @@
+[package]
+name = "anhei-miaomiao-aoci"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "AOCI 认知卷（Volumes v1）解析、校验、基线与治理写入"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[[bin]]
+name = "anhei-aoci"
+path = "src/main.rs"

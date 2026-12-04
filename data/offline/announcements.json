@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "announcements": [
+    {
+      "id": "notice.1",
+      "title": "使用提示",
+      "body": "本工具完全离线运行，不联网、不采集数据。"
+    },
+    {
+      "id": "notice.2",
+      "title": "快捷键",
+      "body": "CTRL+F12 为全局急停，任何自动化运行中都可立即停止。"
+    },
+    {
+      "id": "notice.3",
+      "title": "风险自负",
+      "body": "自动化可能违反游戏服务条款，使用前请自行评估风险。"
+    }
+  ]
+}

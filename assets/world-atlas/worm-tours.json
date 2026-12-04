@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "tours": [
+    {
+      "id": "tour.ash_wastes",
+      "routeId": "route.ash_wastes",
+      "name": "灰烬荒原全自动巡游",
+      "stopAtEvents": true,
+      "maxLoops": 1
+    },
+    {
+      "id": "tour.frost_hollow",
+      "routeId": "route.frost_hollow",
+      "name": "霜谷环线巡游",
+      "stopAtEvents": false,
+      "maxLoops": 2
+    }
+  ],
+  "disclaimer": "原创示例巡游配置。"
+}

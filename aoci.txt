@@ -1,0 +1,7 @@
+#AOCI-ROOT-MANIFEST: 1
+#Format-Version: cognition-volumes/v1
+#Locale: zh-CN
+#Project: anhei-miaomiao
+#Global-Invariants: 零网络（不引入 HTTP/TLS/WebSocket/OpenSSL）；启动路径不含任何外部资格或账号判断；命令统一 {code,data,message}；本机状态只写数据目录
+#Volume: id=meta kind=meta path=aoci.meta.txt format=meta-v1 depends=- state=enabled
+#Volume: id=code kind=code path=aoci.code.txt format=object-fras-v2 depends=meta state=enabled

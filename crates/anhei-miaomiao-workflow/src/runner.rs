@@ -1,0 +1,799 @@
+//! 工作流执行器：按 IR 边顺序执行节点，支持演练与中断。
+
+use anhei_miaomiao_ai::{AiEngine, AiRequest};
+use anhei_miaomiao_domain::workflow::{NodeKind, WorkflowIR, WorkflowNode};
+use anhei_miaomiao_input::InputBackend;
+use anhei_miaomiao_vision::{Region, VisionBackend};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use crate::debug::DryRunReport;
+use crate::ir::{self, validate};
+
+/// 运行模式。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RunMode {
+    Normal,
+    DryRun,
+}
+
+/// 运行结论。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RunStatus {
+    Completed,
+    Interrupted,
+    Failed,
+}
+
+/// 运行时状态增量，供 `runtime-state-delta` 事件使用。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeStateDelta {
+    pub node_id: String,
+    pub kind: String,
+    pub phase: String,
+    pub detail: String,
+}
+
+/// 单个节点的产出。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeOutput {
+    pub node_id: String,
+    pub kind: String,
+    pub value: Value,
+}
+
+/// 运行报告。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunReport {
+    pub status: RunStatus,
+    pub entered: Vec<String>,
+    pub deltas: Vec<RuntimeStateDelta>,
+    pub outputs: Vec<NodeOutput>,
+    pub dry_run: Option<DryRunReport>,
+    pub errors: Vec<String>,
+}
+
+impl RunReport {
+    fn failed(message: impl Into<String>) -> Self {
+        Self {
+            status: RunStatus::Failed,
+            entered: Vec::new(),
+            deltas: Vec::new(),
+            outputs: Vec::new(),
+            dry_run: None,
+            errors: vec![message.into()],
+        }
+    }
+}
+
+/// 工作流事件出口。
+pub trait WorkflowSink: Send + Sync {
+    fn emit_delta(&self, delta: &RuntimeStateDelta);
+    fn emit_notification(&self, content: &str);
+}
+
+/// 记录型事件出口。
+#[derive(Debug, Default)]
+pub struct RecordingSink {
+    deltas: Mutex<Vec<RuntimeStateDelta>>,
+    notifications: Mutex<Vec<String>>,
+}
+
+impl RecordingSink {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn deltas(&self) -> Vec<RuntimeStateDelta> {
+        self.deltas.lock().unwrap_or_else(|error| error.into_inner()).clone()
+    }
+
+    pub fn notifications(&self) -> Vec<String> {
+        self.notifications
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .clone()
+    }
+}
+
+impl WorkflowSink for RecordingSink {
+    fn emit_delta(&self, delta: &RuntimeStateDelta) {
+        self.deltas
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .push(delta.clone());
+    }
+
+    fn emit_notification(&self, content: &str) {
+        self.notifications
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .push(content.to_owned());
+    }
+}
+
+/// 中断标志。
+pub trait InterruptFlag: Send + Sync {
+    fn is_interrupted(&self) -> bool;
+}
+
+/// 工作流执行器。
+pub struct Runner {
+    vision: Arc<dyn VisionBackend>,
+    ai: Arc<dyn AiEngine>,
+    input: Arc<dyn InputBackend>,
+    sink: Arc<dyn WorkflowSink>,
+}
+
+impl Runner {
+    /// 创建执行器。
+    pub fn new(
+        vision: Arc<dyn VisionBackend>,
+        ai: Arc<dyn AiEngine>,
+        input: Arc<dyn InputBackend>,
+        sink: Arc<dyn WorkflowSink>,
+    ) -> Self {
+        Self {
+            vision,
+            ai,
+            input,
+            sink,
+        }
+    }
+
+    /// 无中断运行。
+    pub fn run(&self, workflow: &WorkflowIR, mode: RunMode) -> RunReport {
+        self.run_with_interrupt(workflow, mode, &NeverInterrupted)
+    }
+
+    /// 带中断运行。
+    pub fn run_with_interrupt(
+        &self,
+        workflow: &WorkflowIR,
+        mode: RunMode,
+        interrupt: &dyn InterruptFlag,
+    ) -> RunReport {
+        if let Err(error) = validate(workflow) {
+            return RunReport::failed(error.to_string());
+        }
+        let plan = plan_nodes(workflow);
+        if mode == RunMode::DryRun {
+            return RunReport {
+                status: RunStatus::Completed,
+                entered: Vec::new(),
+                deltas: Vec::new(),
+                outputs: Vec::new(),
+                dry_run: Some(plan),
+                errors: Vec::new(),
+            };
+        }
+
+        let by_id: HashMap<&str, &WorkflowNode> = workflow
+            .nodes
+            .iter()
+            .map(|node| (node.id.as_str(), node))
+            .collect();
+        let outgoing = adjacency(workflow);
+        let mut queue: VecDeque<String> = roots(workflow).into();
+        if queue.is_empty() {
+            if let Some(first) = workflow.nodes.first() {
+                queue.push_back(first.id.clone());
+            }
+        }
+
+        let mut entered = Vec::new();
+        let mut deltas = Vec::new();
+        let mut outputs = Vec::new();
+        let mut loop_counts: HashMap<String, u64> = HashMap::new();
+        let mut steps = 0_usize;
+        let mut last_output: Option<Value> = None;
+
+        while let Some(node_id) = queue.pop_front() {
+            if interrupt.is_interrupted() {
+                let _ = self.input.release_all();
+                return RunReport {
+                    status: RunStatus::Interrupted,
+                    entered,
+                    deltas,
+                    outputs,
+                    dry_run: None,
+                    errors: vec!["工作流已中断".to_owned()],
+                };
+            }
+            steps += 1;
+            if steps > 10_000 {
+                let _ = self.input.release_all();
+                return RunReport {
+                    status: RunStatus::Failed,
+                    entered,
+                    deltas,
+                    outputs,
+                    dry_run: None,
+                    errors: vec!["工作流步数超过安全上限".to_owned()],
+                };
+            }
+            let Some(node) = by_id.get(node_id.as_str()).copied() else {
+                return RunReport::failed(format!("节点 {node_id} 不存在"));
+            };
+            let kind = kind_name(node.kind);
+            entered.push(node.id.clone());
+            let entered_delta = RuntimeStateDelta {
+                node_id: node.id.clone(),
+                kind: kind.to_owned(),
+                phase: "entered".to_owned(),
+                detail: node.name.clone(),
+            };
+            self.sink.emit_delta(&entered_delta);
+            deltas.push(entered_delta);
+
+            let input_value = last_output.clone();
+            let output = match self.execute(node, input_value.as_ref(), &loop_counts) {
+                Ok(output) => output,
+                Err(message) => {
+                    let _ = self.input.release_all();
+                    return RunReport {
+                        status: RunStatus::Failed,
+                        entered,
+                        deltas,
+                        outputs,
+                        dry_run: None,
+                        errors: vec![format!("节点 {}: {message}", node.id)],
+                    };
+                }
+            };
+            let exited_delta = RuntimeStateDelta {
+                node_id: node.id.clone(),
+                kind: kind.to_owned(),
+                phase: "exited".to_owned(),
+                detail: summary(&output.value),
+            };
+            self.sink.emit_delta(&exited_delta);
+            deltas.push(exited_delta);
+            last_output = Some(output.value.clone());
+            outputs.push(output);
+
+            if node.kind == NodeKind::Stop {
+                return RunReport {
+                    status: RunStatus::Completed,
+                    entered,
+                    deltas,
+                    outputs,
+                    dry_run: None,
+                    errors: Vec::new(),
+                };
+            }
+
+            let next = select_next(node, &outgoing, input_value.as_ref(), &mut loop_counts);
+            for target in next {
+                queue.push_back(target);
+            }
+        }
+
+        RunReport {
+            status: RunStatus::Completed,
+            entered,
+            deltas,
+            outputs,
+            dry_run: None,
+            errors: Vec::new(),
+        }
+    }
+
+    fn execute(
+        &self,
+        node: &WorkflowNode,
+        last_output: Option<&Value>,
+        loop_counts: &HashMap<String, u64>,
+    ) -> Result<NodeOutput, String> {
+        let value = match node.kind {
+            NodeKind::Timer => json!({
+                "fired": true,
+                "intervalMs": ir::config_u64(node, "intervalMs").unwrap_or(0),
+            }),
+            NodeKind::VisionFindText => {
+                let text = ir::config_string(node, "text").unwrap_or_default();
+                let found = self.vision.find_text(
+                    &text,
+                    ir::config_region(node),
+                    Duration::from_millis(node.timeout_ms.max(1)),
+                );
+                match found {
+                    Some(found) => json!({
+                        "found": true,
+                        "x": found.x,
+                        "y": found.y,
+                        "text": found.text,
+                        "confidence": found.confidence,
+                    }),
+                    None => json!({"found": false, "text": text}),
+                }
+            }
+            NodeKind::VisionFindImage => {
+                let template = ir::config_string(node, "template").unwrap_or_default();
+                let found = self.vision.find_image(
+                    &template,
+                    ir::config_region(node),
+                    Duration::from_millis(node.timeout_ms.max(1)),
+                );
+                match found {
+                    Some(found) => json!({"found": true, "x": found.x, "y": found.y}),
+                    None => json!({"found": false}),
+                }
+            }
+            NodeKind::VisionReadSlotGrid => {
+                let slots = ir::config_u64(node, "slots").unwrap_or(6) as usize;
+                let grid = self.vision.read_slot_grid(
+                    slots,
+                    ir::config_region(node),
+                    Duration::from_millis(node.timeout_ms.max(1)),
+                );
+                let occupied = grid.cells.iter().filter(|cell| cell.is_some()).count();
+                json!({"occupied": occupied, "slots": grid.cells.len()})
+            }
+            NodeKind::AiJudge => {
+                let choices = ir::config_strings(node, "choices");
+                let request = AiRequest::new(
+                    last_output.cloned().unwrap_or(Value::Null),
+                    choices,
+                    ir::config_string(node, "instructions").unwrap_or_default(),
+                )
+                .map_err(|error| error.to_string())?;
+                let decision = self.ai.judge(&request).map_err(|error| error.to_string())?;
+                json!({
+                    "choice": decision.choice,
+                    "confidence": decision.confidence,
+                    "probabilities": decision.probabilities,
+                })
+            }
+            NodeKind::Notify => {
+                let content = ir::config_string(node, "content").unwrap_or_default();
+                self.sink.emit_notification(&content);
+                json!({"notified": true, "content": content})
+            }
+            NodeKind::Condition => {
+                json!({"result": evaluate_condition(node, last_output)})
+            }
+            NodeKind::Loop => {
+                let iteration = loop_counts.get(&node.id).copied().unwrap_or(0);
+                json!({"iteration": iteration})
+            }
+            NodeKind::Stop => json!({"stopped": true}),
+            NodeKind::Unknown => return Err("未知节点类型".to_owned()),
+        };
+        Ok(NodeOutput {
+            node_id: node.id.clone(),
+            kind: kind_name(node.kind).to_owned(),
+            value,
+        })
+    }
+}
+
+/// 永不中断。
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NeverInterrupted;
+
+impl InterruptFlag for NeverInterrupted {
+    fn is_interrupted(&self) -> bool {
+        false
+    }
+}
+
+/// 节点类型名。
+pub fn kind_name(kind: NodeKind) -> &'static str {
+    match kind {
+        NodeKind::Timer => "timer",
+        NodeKind::VisionFindText => "visionFindText",
+        NodeKind::VisionFindImage => "visionFindImage",
+        NodeKind::VisionReadSlotGrid => "visionReadSlotGrid",
+        NodeKind::AiJudge => "aiJudge",
+        NodeKind::Notify => "notify",
+        NodeKind::Condition => "condition",
+        NodeKind::Loop => "loop",
+        NodeKind::Stop => "stop",
+        NodeKind::Unknown => "unknown",
+    }
+}
+
+fn adjacency(workflow: &WorkflowIR) -> HashMap<&str, Vec<&anhei_miaomiao_domain::workflow::WorkflowEdge>> {
+    let mut map: HashMap<&str, Vec<_>> = HashMap::new();
+    for edge in &workflow.edges {
+        map.entry(edge.from.as_str()).or_default().push(edge);
+    }
+    map
+}
+
+fn roots(workflow: &WorkflowIR) -> Vec<String> {
+    let targets: HashSet<&str> = workflow.edges.iter().map(|edge| edge.to.as_str()).collect();
+    let sources: HashSet<&str> = workflow.edges.iter().map(|edge| edge.from.as_str()).collect();
+    let connected: Vec<String> = workflow
+        .nodes
+        .iter()
+        .filter(|node| {
+            !targets.contains(node.id.as_str()) && sources.contains(node.id.as_str())
+        })
+        .map(|node| node.id.clone())
+        .collect();
+    if !connected.is_empty() {
+        return connected;
+    }
+    workflow
+        .nodes
+        .iter()
+        .filter(|node| !targets.contains(node.id.as_str()))
+        .map(|node| node.id.clone())
+        .collect()
+}
+
+fn plan_nodes(workflow: &WorkflowIR) -> DryRunReport {
+    let by_id: HashMap<&str, &WorkflowNode> = workflow
+        .nodes
+        .iter()
+        .map(|node| (node.id.as_str(), node))
+        .collect();
+    let outgoing = adjacency(workflow);
+    let mut planned = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut queue: VecDeque<String> = roots(workflow).into();
+    if queue.is_empty() {
+        if let Some(first) = workflow.nodes.first() {
+            queue.push_back(first.id.clone());
+        }
+    }
+    while let Some(id) = queue.pop_front() {
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        if by_id.contains_key(id.as_str()) {
+            planned.push(id.clone());
+        }
+        if let Some(edges) = outgoing.get(id.as_str()) {
+            for edge in edges {
+                queue.push_back(edge.to.clone());
+            }
+        }
+    }
+    let unreachable = workflow
+        .nodes
+        .iter()
+        .filter(|node| !seen.contains(&node.id))
+        .map(|node| node.id.clone())
+        .collect();
+    DryRunReport { planned, unreachable }
+}
+
+fn evaluate_condition(node: &WorkflowNode, last_output: Option<&Value>) -> bool {
+    let path = ir::config_string(node, "path").unwrap_or_else(|| "found".to_owned());
+    let expected = node.config.get("equals").cloned();
+    let actual = last_output.and_then(|value| value.pointer(&format!("/{path}")));
+    match (actual, expected) {
+        (Some(actual), Some(expected)) => *actual == expected,
+        (Some(actual), None) => actual.as_bool().or_else(|| actual.as_u64().map(|n| n > 0)).unwrap_or(false),
+        _ => false,
+    }
+}
+
+fn select_next(
+    node: &WorkflowNode,
+    outgoing: &HashMap<&str, Vec<&anhei_miaomiao_domain::workflow::WorkflowEdge>>,
+    last_output: Option<&Value>,
+    loop_counts: &mut HashMap<String, u64>,
+) -> Vec<String> {
+    let edges = outgoing.get(node.id.as_str()).cloned().unwrap_or_default();
+    if edges.is_empty() {
+        return Vec::new();
+    }
+    match node.kind {
+        NodeKind::Condition => {
+            let result = evaluate_condition(node, last_output);
+            let port = if result { "true" } else { "false" };
+            let selected: Vec<String> = edges
+                .iter()
+                .filter(|edge| edge.from_port == port)
+                .map(|edge| edge.to.clone())
+                .collect();
+            if selected.is_empty() {
+                edges.iter().map(|edge| edge.to.clone()).collect()
+            } else {
+                selected
+            }
+        }
+        NodeKind::Loop => {
+            let limit = ir::config_u64(node, "iterations").unwrap_or(1);
+            let count = loop_counts.entry(node.id.clone()).or_insert(0);
+            let port = if *count < limit {
+                *count += 1;
+                "body"
+            } else {
+                "exit"
+            };
+            let selected: Vec<String> = edges
+                .iter()
+                .filter(|edge| edge.from_port == port)
+                .map(|edge| edge.to.clone())
+                .collect();
+            if selected.is_empty() {
+                edges.iter().map(|edge| edge.to.clone()).collect()
+            } else {
+                selected
+            }
+        }
+        _ => edges.iter().map(|edge| edge.to.clone()).collect(),
+    }
+}
+
+fn summary(value: &Value) -> String {
+    let text = value.to_string();
+    if text.len() > 120 {
+        format!("{}…", &text[..120])
+    } else {
+        text
+    }
+}
+
+/// 视觉区域辅助：默认全屏。
+pub fn default_region() -> Region {
+    Region::full(1280, 800)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        kind_name, InterruptFlag, NeverInterrupted, RecordingSink, RunMode, RunReport, RunStatus,
+        Runner,
+    };
+    use anhei_miaomiao_ai::{AiDecision, MockAi};
+    use anhei_miaomiao_domain::workflow::{NodeKind, WorkflowEdge, WorkflowIR, WorkflowNode};
+    use anhei_miaomiao_input::{InputBackend, MockBackend};
+    use anhei_miaomiao_vision::{Found, Region, SlotGrid, StubResponses, StubVision};
+    use serde_json::json;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+
+    fn node(id: &str, kind: NodeKind, config: serde_json::Value) -> WorkflowNode {
+        WorkflowNode {
+            id: id.to_owned(),
+            kind,
+            name: id.to_owned(),
+            config,
+            timeout_ms: 100,
+        }
+    }
+
+    fn edge(from: &str, to: &str) -> WorkflowEdge {
+        WorkflowEdge {
+            from: from.to_owned(),
+            to: to.to_owned(),
+            from_port: String::new(),
+            to_port: String::new(),
+        }
+    }
+
+    fn chain() -> WorkflowIR {
+        WorkflowIR {
+            id: "wf".to_owned(),
+            name: "链路".to_owned(),
+            nodes: vec![
+                node("timer", NodeKind::Timer, json!({"intervalMs": 1})),
+                node("grid", NodeKind::VisionReadSlotGrid, json!({"slots": 3})),
+                node(
+                    "ai",
+                    NodeKind::AiJudge,
+                    json!({"choices": ["keep", "salvage"], "instructions": "按价值"}),
+                ),
+                node("notify", NodeKind::Notify, json!({"content": "完成"})),
+                node("stop", NodeKind::Stop, json!({})),
+            ],
+            edges: vec![
+                edge("timer", "grid"),
+                edge("grid", "ai"),
+                edge("ai", "notify"),
+                edge("notify", "stop"),
+            ],
+            ..WorkflowIR::default()
+        }
+    }
+
+    fn runner() -> (Runner, Arc<RecordingSink>, Arc<MockAi>, Arc<MockBackend>) {
+        let vision = Arc::new(StubVision::new(StubResponses {
+            grid: vec![Some(Found::at(1.0, 1.0, 1.0)), None, Some(Found::at(2.0, 2.0, 1.0))],
+            ..StubResponses::default()
+        }));
+        let ai = Arc::new(MockAi::with_decision(AiDecision {
+            choice: "keep".to_owned(),
+            confidence: 1.0,
+            probabilities: vec![1.0, 0.0],
+        }));
+        let input = Arc::new(MockBackend::default());
+        let sink = Arc::new(RecordingSink::new());
+        (
+            Runner::new(vision, ai.clone(), input.clone(), sink.clone()),
+            sink,
+            ai,
+            input,
+        )
+    }
+
+    #[test]
+    fn w1_chain_runs_in_order_and_emits_deltas() {
+        let (runner, sink, ai, _input) = runner();
+        let report = runner.run(&chain(), RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed, "{:?}", report.errors);
+        assert_eq!(report.entered, vec!["timer", "grid", "ai", "notify", "stop"]);
+        assert_eq!(report.outputs.len(), 5);
+        assert_eq!(sink.deltas().iter().filter(|delta| delta.phase == "entered").count(), 5);
+        assert_eq!(sink.notifications(), vec!["完成"]);
+        assert_eq!(ai.calls(), 1);
+    }
+
+    #[test]
+    fn w2_dry_run_has_no_side_effects() {
+        let (runner, sink, ai, input) = runner();
+        let report = runner.run(&chain(), RunMode::DryRun);
+        let dry = report.dry_run.expect("dry run report");
+        assert_eq!(dry.planned, vec!["timer", "grid", "ai", "notify", "stop"]);
+        assert_eq!(report.status, RunStatus::Completed);
+        assert_eq!(ai.calls(), 0);
+        assert!(input.events().is_empty());
+        assert!(sink.deltas().is_empty());
+        assert!(sink.notifications().is_empty());
+    }
+
+    #[test]
+    fn w2_unreachable_nodes_are_reported() {
+        let mut workflow = chain();
+        workflow.nodes.push(node("orphan", NodeKind::Stop, json!({})));
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::DryRun);
+        assert_eq!(report.dry_run.expect("dry").unreachable, vec!["orphan"]);
+    }
+
+    #[test]
+    fn w3_invalid_ai_choice_count_fails_before_execution() {
+        let mut workflow = chain();
+        workflow.nodes[2].config = json!({"choices": ["a","b","c","d","e","f","g","h","i"]});
+        let (runner, sink, ai, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Failed);
+        assert!(report.errors[0].contains("选项须 2~8"));
+        assert_eq!(ai.calls(), 0);
+        assert!(sink.deltas().is_empty());
+    }
+
+    #[test]
+    fn w6_interrupt_releases_backends_without_hanging() {
+        let (runner, _sink, _ai, input) = runner();
+        input.down(16).expect("down");
+        let interrupted = Arc::new(AtomicBool::new(true));
+        struct Flag(Arc<AtomicBool>);
+        impl InterruptFlag for Flag {
+            fn is_interrupted(&self) -> bool {
+                self.0.load(Ordering::SeqCst)
+            }
+        }
+        let report = runner.run_with_interrupt(&chain(), RunMode::Normal, &Flag(interrupted));
+        assert_eq!(report.status, RunStatus::Interrupted);
+        assert!(report.entered.is_empty());
+        assert!(input.pressed_keys().is_empty());
+    }
+
+    #[test]
+    fn stop_node_ends_execution() {
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&chain(), RunMode::Normal);
+        assert_eq!(report.entered.last().map(String::as_str), Some("stop"));
+    }
+
+    #[test]
+    fn unknown_node_is_rejected() {
+        let workflow = WorkflowIR {
+            nodes: vec![node("x", NodeKind::Unknown, json!({}))],
+            ..WorkflowIR::default()
+        };
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Failed);
+    }
+
+    #[test]
+    fn condition_selects_true_branch() {
+        let workflow = WorkflowIR {
+            nodes: vec![
+                node("timer", NodeKind::Timer, json!({})),
+                node("condition", NodeKind::Condition, json!({"path": "fired", "equals": true})),
+                node("yes", NodeKind::Stop, json!({})),
+                node("no", NodeKind::Notify, json!({"content": "no"})),
+            ],
+            edges: vec![
+                edge("timer", "condition"),
+                WorkflowEdge {
+                    from: "condition".to_owned(),
+                    to: "yes".to_owned(),
+                    from_port: "true".to_owned(),
+                    to_port: String::new(),
+                },
+                WorkflowEdge {
+                    from: "condition".to_owned(),
+                    to: "no".to_owned(),
+                    from_port: "false".to_owned(),
+                    to_port: String::new(),
+                },
+            ],
+            ..WorkflowIR::default()
+        };
+        let (runner, sink, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed);
+        assert!(report.entered.contains(&"yes".to_owned()));
+        assert!(!report.entered.contains(&"no".to_owned()));
+        assert!(sink.notifications().is_empty());
+    }
+
+    #[test]
+    fn loop_iterates_configured_times() {
+        let workflow = WorkflowIR {
+            nodes: vec![
+                node("loop", NodeKind::Loop, json!({"iterations": 2})),
+                node("body", NodeKind::Timer, json!({})),
+                node("stop", NodeKind::Stop, json!({})),
+            ],
+            edges: vec![
+                WorkflowEdge {
+                    from: "loop".to_owned(),
+                    to: "body".to_owned(),
+                    from_port: "body".to_owned(),
+                    to_port: String::new(),
+                },
+                WorkflowEdge {
+                    from: "loop".to_owned(),
+                    to: "stop".to_owned(),
+                    from_port: "exit".to_owned(),
+                    to_port: String::new(),
+                },
+                edge("body", "loop"),
+            ],
+            ..WorkflowIR::default()
+        };
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed);
+        assert_eq!(report.entered.iter().filter(|id| *id == "body").count(), 2);
+    }
+
+    #[test]
+    fn kind_names_are_stable() {
+        assert_eq!(kind_name(NodeKind::Timer), "timer");
+        assert_eq!(kind_name(NodeKind::Stop), "stop");
+        assert_eq!(kind_name(NodeKind::Condition), "condition");
+    }
+
+    #[test]
+    fn failed_report_keeps_envelope_fields() {
+        let report: RunReport = RunReport::failed("x");
+        assert_eq!(report.status, RunStatus::Failed);
+        assert_eq!(report.errors, vec!["x"]);
+    }
+
+    #[test]
+    fn never_interrupted_is_false() {
+        assert!(!NeverInterrupted.is_interrupted());
+    }
+
+    #[test]
+    fn default_region_is_full_screen() {
+        assert_eq!(super::default_region(), Region::full(1280, 800));
+    }
+
+    #[test]
+    fn slot_grid_type_is_used() {
+        let grid: SlotGrid = SlotGrid::default();
+        assert!(grid.is_empty());
+    }
+}

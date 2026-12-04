@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "game": "diablo4",
+  "gameVersion": "3.3.0",
+  "season": "S16",
+  "locale": "zh-CN",
+  "retrievedAt": "2026-12-04",
+  "source": {
+    "site": "d2core.com",
+    "category": "horadricAffix",
+    "url": "https://www.d2core.com/d4/data/horadricAffix?version=s16",
+    "query": "职业=野蛮人 · 套装=全部",
+    "method": "人工核对页面文本",
+    "resultCount": 57
+  },
+  "valueModel": {
+    "type": "set-affix-range",
+    "note": "赫拉迪姆词缀按『部位-套装』组织，同一套装在不同部位提供不同词缀；本文件仅收录 6 条已核对样本。"
+  },
+  "confidenceLegend": {
+    "verified": "已在来源页面直接读到该区间",
+    "partial": "名称已确认，数值未逐项复核",
+    "unverified": "来源页面未展示或为占位值"
+  },
+  "affixes": [
+    {
+      "id": "horadric.killing.elite_damage",
+      "name": "对精英的伤害",
+      "slot": "weapon",
+      "setId": "屠戮",
+      "unit": "percent",
+      "minValue": 7.0,
+      "maxValue": 10.0,
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/horadricAffix?version=s16"
+    },
+    {
+      "id": "horadric.survival.all_stats",
+      "name": "全属性",
+      "slot": "weapon",
+      "setId": "生存",
+      "unit": "flat",
+      "minValue": 6.0,
+      "maxValue": 8.0,
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/horadricAffix?version=s16"
+    },
+    {
+      "id": "horadric.mastery.all_skills",
+      "name": "至所有技能",
+      "slot": "weapon",
+      "setId": "掌控",
+      "unit": "rank",
+      "minValue": 1,
+      "maxValue": 1,
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/horadricAffix?version=s16"
+    },
+    {
+      "id": "horadric.survival.armor",
+      "name": "护甲值",
+      "slot": "armor",
+      "setId": "生存",
+      "unit": "percent",
+      "minValue": 7.5,
+      "maxValue": 10.0,
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/horadricAffix?version=s16"
+    },
+    {
+      "id": "horadric.refinement.gold_find",
+      "name": "金币掉落率",
+      "slot": "armor",
+      "setId": "精进手段",
+      "unit": "percent",
+      "minValue": 85.0,
+      "maxValue": 100.0,
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/horadricAffix?version=s16"
+    },
+    {
+      "id": "horadric.berserker.move_speed_berserk",
+      "name": "狂暴状态下的移动速度",
+      "slot": "armor",
+      "setId": "狂战士炼狱",
+      "unit": "percent",
+      "minValue": 20.0,
+      "maxValue": 24.0,
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/horadricAffix?version=s16"
+    }
+  ],
+  "notes": [
+    "赫拉迪姆词缀是 S16 新增体系，不属于普通词缀，不能与数据包里的普通词缀混算。",
+    "页面对每个套装给出『套装计数 +1』类效果，本文件只收录带数值区间的条目。",
+    "完整 57 条需按部位/套逐项核对后补录，补录时保持字段一致并标注 confidence。"
+  ]
+}

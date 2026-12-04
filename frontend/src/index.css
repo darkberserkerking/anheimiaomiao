@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #ECEEF1;
+  color: #1F2329;
+  font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 细滚动条，贴近示例的轻量观感 */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #d7dee9;
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---- 动效：原创轻量过渡，无第三方素材 ---- */
+@keyframes anhei-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes anhei-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes anhei-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.page-enter {
+  animation: anhei-fade-up 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.toast-in {
+  animation: anhei-toast-in 160ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.live-dot {
+  animation: anhei-pulse 1.8s ease-in-out infinite;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button {
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    transform 80ms ease,
+    box-shadow 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .toast-in,
+  .live-dot,
+  button {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ---- 交互四态（hover / active / disabled / focus-visible） ---- */
+:root {
+  color-scheme: light;
+}
+
+:focus-visible {
+  outline: 2px solid #5E6AD2;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #5E6AD2;
+  outline-offset: 1px;
+  border-color: #5E6AD2;
+}
+
+/* 键盘跳转链接：仅聚焦时可见 */
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -48px;
+  z-index: 60;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #F7F8FA;
+  color: #1F2329;
+  border: 1px solid #e6ebf3;
+  box-shadow: 0 6px 18px rgba(23, 35, 64, 0.08);
+  transition: top 120ms ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+}

@@ -1,0 +1,402 @@
+#AOCI-CODE-VOLUME: 1
+
+===/<repository>/===
+.gitignore[FV6T]: F:排除构建产物、本机存储与本机日志 | R:- | A:- | S:不得忽略 aoci.txt / aoci.meta.txt / aoci.code.txt 与 .aoci/baseline.json：被忽略的资产会被清单静默跳过；.aoci/ledger.jsonl 是本机审计，必须忽略
+Cargo.lock[FV7L]: F:工作区全部依赖的版本与校验和锁定 | R:code:Cargo.toml | A:Cargo.lock | S:由 cargo 生成，不手工编辑；Cargo.toml 变更后必须同步提交
+Cargo.toml[FV7T]: F:定义 16 个成员 crate 的工作区、统一版本与共享依赖 | R:- | A:workspace.members,workspace.dependencies | S:新增 crate 必须同时进 members；serde/serde_json 版本只在 workspace 声明，子 crate 用 workspace=true 继承
+LICENSE[SC8T]: F:MIT 许可证全文与版权归属 | R:code:NOTICE | A:LICENSE | S:发行包必须保留本文件；再分发不得移除版权与许可声明
+NOTICE[SC8T]: F:原创声明、第三方依赖许可与离线运行边界 | R:code:LICENSE | A:NOTICE | S:依赖清单必须与实际 Cargo/npm 依赖一致，不得声称使用未列出的第三方资产
+README.md[SG7T]: F:项目定位、P0 能力清单、目录结构、认知索引用法与构建测试命令 | R:code:Cargo.toml,code:docs/aoci.md | A:- | S:零网络是硬约束：依赖清单不得出现 HTTP 客户端、TLS、WebSocket 服务端或 OpenSSL；MCP 只允许绑定 127.0.0.1；成员 crate 数量与文中数字必须同步，否则文档与工作区不一致
+rust-toolchain.toml[FV6T]: F:固定 stable 通道与 minimal profile | R:- | A:- | S:固定 stable 而非具体小版本；工具链变化后必须重跑全量测试，否则跨机器构建结果不可比
+
+===/<repository>/.cargo/===
+config.toml[FV6T]: F:Cargo 源替换与 git 传输的本机构建配置 | R:code:Cargo.toml | A:source.crates-io,source.rsproxy-sparse,registries.rsproxy,net.git-fetch-with-cli | S:只配置镜像与 git CLI 传输，不写入凭据；修改后必须重新生成 Cargo.lock
+
+===/<repository>/assets/loot/===
+affixes.json[FC8T]: F:离线词缀目录：10 条原创词缀定义与数值区间 | R:code:crates/anhei-miaomiao-lib/src/application/loot_filter.rs | A:schemaVersion,affixes[].id,affixes[].name | S:被 loot_filter 以 include_str! 内嵌；增删词缀会改变筛选与 TTS 归类结果，必须同步升 schemaVersion
+enchant-candidates.json[FC5T]: F:附魔候选权重表：本地示例候选与权重 | R:code:scripts/magic-box/enchant_reroll.lua | A:candidates[].affixId,candidates[].weight | S:weight 仅在本地脚本内使用，缺失候选按权重 1 处理，不得据此推断官方掉率
+unique-items.json[FC5T]: F:暗金物品目录：5 条原创示例条目 | R:code:crates/anhei-miaomiao-domain/src/equipment.rs | A:uniqueItems[].id,uniqueItems[].slot | S:仅为离线展示样例；不得写入任何真实游戏物品数值或图标
+
+===/<repository>/assets/world-atlas/===
+poi-locations.json[FC6T]: F:世界地图兴趣点样例：6 个原创 POI 坐标与类型 | R:code:crates/anhei-miaomiao-lib/src/application/auto_compass.rs | A:pois[].id,pois[].kind,pois[].x | S:坐标为本地画布坐标而非游戏世界坐标；用户替换该文件后必须重载快照才生效
+worm-routes.json[FC6T]: F:蠕虫巡游路线样集：2 条原创路线点列 | R:code:crates/anhei-miaomiao-lib/src/application/worm_tour.rs | A:routes[].id,routes[].points[] | S:被 worm_tour 内嵌加载；点序即行进顺序，倒序会走回头路
+worm-tours.json[FC5T]: F:巡游配置样例：路线绑定、是否停在事件、循环上限 | R:code:crates/anhei-miaomiao-lib/src/application/worm_tour.rs | A:tours[].routeId,tours[].maxLoops | S:routeId 必须与 worm-routes.json 中的路线 id 对应，悬空引用会导致巡游无路线可用
+
+===/<repository>/crates/anhei-bridge/===
+Cargo.toml[FV6T]: F:回环桥 crate 的清单：标准库 TCP + serde_json + Windows API | R:code:crates/anhei-bridge/src/main.rs | A:windows-sys | S:仅在 cfg(windows) 下引入 windows-sys；不得加入任何 HTTP 框架或网络客户端
+
+===/<repository>/crates/anhei-bridge/src/===
+http.rs[IG6S]: F:极简请求/响应结构与来源白名单 | R:code:crates/anhei-bridge/src/main.rs | A:Request,Response,origin_allowed | S:来源白名单只允许 localhost/127.0.0.1；放开到任意来源等于把本机能力暴露给网页
+macro_plan.rs[KA7S]: F:宏计划解析与校验：点击/按键/等待/移动，含进度结构 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:parse,Plan,Step,Progress | S:steps 最多 200、repeat 1~100、坐标 0~16384、点击 1~200 且间隔 10~5000ms；纯函数可测，不触发真实输入
+main.rs[IN8S]: F:本机回环 HTTP 桥：健康检查/离线状态/真实截图/真实点击 | R:code:crates/anhei-bridge/src/http.rs,code:crates/anhei-bridge/src/state.rs,code:crates/anhei-bridge/src/win.rs | A:/api/health,/api/capture,/api/click,/api/state | S:只绑 127.0.0.1；点击必须带 confirm:true；只接受本机页面来源；请求体上限 1MiB
+state.rs[IG6S]: F:离线状态快照：读取 data/offline 的规模与事件 id | R:code:crates/anhei-bridge/src/main.rs | A:snapshot,count_array,event_ids | S:文件缺失或损坏时必须返回 0 与警告，不得 panic 或伪造数据
+win.rs[IH7S]: F:Windows 真实能力：GDI 抓屏写 BMP 与 SendInput 点击 | R:code:crates/anhei-bridge/src/main.rs | A:capture_screen,click_at,encode_bmp | S:只有显式 API 调用才执行；截图写临时目录；点击次数与间隔在上层已钳制，禁止在测试中触发真实输入
+
+===/<repository>/crates/anhei-desktop/===
+Cargo.toml[FV6T]: F:桌面外壳 crate 清单：仅标准库，无第三方依赖 | R:code:crates/anhei-desktop/src/main.rs | A:anhei-desktop | S:不得引入 WebView/HTTP 框架依赖；外壳只做静态托管与拉起进程，不承载业务逻辑
+
+===/<repository>/crates/anhei-desktop/src/===
+main.rs[EU8M]: F:桌面外壳：托管 frontend/dist、按需拉起 anhei-bridge、打开默认浏览器 | R:code:crates/anhei-bridge/src/main.rs,code:frontend/src/api/bridge.ts | A:anhei-desktop,/,/assets/* | S:只绑 127.0.0.1；拒绝 .. 与反斜杠路径；带扩展名缺失资源返回 404，无扩展名才回退 index.html；不得在此实现业务命令
+
+===/<repository>/crates/anhei-miaomiao-ai/===
+Cargo.toml[FV5T]: F:本地规则引擎 crate 清单 | R:code:crates/anhei-miaomiao-ai/src/lib.rs | A:anhei-miaomiao-ai | S:仅 serde/serde_json；不得加入网络或模型客户端。
+
+===/<repository>/crates/anhei-miaomiao-ai/src/===
+byok.rs[AG5S]: F:BYOK 配置：默认关闭，校验供应商与模型，不发起任何网络请求 | R:code:crates/anhei-miaomiao-ai/src/lib.rs | A:ByokConfig,ensure_usable,is_offline,ByokError | S:默认必须 enabled=false；本 crate 不得引入网络依赖，开启只记录配置不代表已实现远端调用
+lib.rs[KA8M]: F:本地规则判定引擎：选项校验、关键词打分与 Mock | R:- | A:AiEngine,RuleEngine,MockAi,AiRequest | S:选项 2~8；上下文 null 拒绝；零网络零模型。
+rules.rs[KA6S]: F:加权关键词规则表：按权重累加得到本地确定性判定 | R:code:crates/anhei-miaomiao-ai/src/lib.rs | A:RuleSet,judge,default_rules,WeightedRule | S:无命中时必须用默认选项并把置信度标记为 0，不能伪造高置信度；关键词匹配大小写不敏感
+
+===/<repository>/crates/anhei-miaomiao-aoci/===
+Cargo.toml[FV6T]: F:AOCI 内核与命令行 crate 的包清单 | R:code:crates/anhei-miaomiao-aoci/src/lib.rs,code:crates/anhei-miaomiao-aoci/src/main.rs | A:anhei-aoci | S:二进制名必须与 main.rs 路径一致；仅允许 serde/serde_json，不得引入网络或数据库驱动
+
+===/<repository>/crates/anhei-miaomiao-aoci/src/===
+baseline.rs[PD7S]: F:基线读写与文件/条目指纹快照 | R:code:crates/anhei-miaomiao-aoci/src/fsutil.rs,code:crates/anhei-miaomiao-aoci/src/inventory.rs | A:Baseline::load,Baseline::save,Baseline::capture,Baseline::is_current | S:损坏基线按缺失处理并重建，绝不猜测旧内容；createdAt 沿用上一次，updatedAt 每次刷新
+config.rs[FC7S]: F:.aoci/config.json 的托管范围与治理开关 | R:code:crates/anhei-miaomiao-aoci/src/inventory.rs | A:AociConfig::load,is_dir_excluded,is_file_managed | S:点目录一律跳过，避免把 .aoci 自身状态写进索引；includeGlobs 为空表示全量托管；命中 excludeExts 的文件直接排除
+entry.rs[DG8M]: F:单条 FRAS 条目的解析与渲染 | R:code:crates/anhei-miaomiao-aoci/src/tag.rs | A:Entry::parse_line,Entry::render_line,Entry::identity | S:竖线两侧各一个空格是字段分隔符，正文不得出现该序列；空字段必须写 `-`；缺 F 或 S 直接判错，不得补默认值
+fsutil.rs[PG7S]: F:原子写入、可选读取与 ISO-8601 时间 | R:code:crates/anhei-miaomiao-store/src/json_store.rs | A:write_atomic,read_optional,now_iso8601 | S:临时文件必须与目标同目录并在 fsync 后 rename；Windows 覆盖需先删除目标，与 store 的提交语义保持一致
+inventory.rs[PG8M]: F:受管文件扫描、CRLF 归一化与 glob 匹配 | R:code:crates/anhei-miaomiao-aoci/src/config.rs,code:crates/anhei-miaomiao-aoci/src/sha256.rs | A:scan,glob_match,ManagedFile | S:含 NUL 的二进制文件跳过；路径统一 `/` 并排序后再建基线，否则跨平台 diff 不稳定；归一化只处理 CRLF，孤立 CR 不改写
+lib.rs[XQ8T]: F:公开 AOCI 认知卷内核模块并提供统一再导出 | R:code:crates/anhei-miaomiao-aoci/src/repository.rs,code:crates/anhei-miaomiao-aoci/src/validate.rs | A:Repository,CodeVolume,MetaVolume,Tag,validate | S:只保证结构、字典、配额、所有权与基线事实，不生成 F/R/A/S 语义；自带测试会打开真实仓库校验自身索引，索引缺条目时 cargo test 失败
+main.rs[XQ7L]: F:anhei-aoci 命令行：status/verify/inventory/entries/show/search/scaffold/apply/scan/format | R:code:crates/anhei-miaomiao-aoci/src/repository.rs | A:anhei-aoci | S:apply 在 preimage 不匹配或条目越界时 fail closed 且不改索引；--repo 默认从当前目录向上查找 aoci.txt
+repository.rs[AG9L]: F:仓库编排：加载卷与配置、扫描、校验、建基线、CAS 写入与账本 | R:code:crates/anhei-miaomiao-aoci/src/validate.rs,code:crates/anhei-miaomiao-aoci/src/baseline.rs,code:crates/anhei-miaomiao-aoci/src/volume.rs,code:crates/anhei-miaomiao-aoci/src/inventory.rs | A:Repository::open,status/report,scan,format,apply,scaffold | S:apply 固定顺序为 CAS→结构校验→原子写→基线→账本；删除仍存在的对象条目必须拒绝（remove-live-object）；账本仅在 ledgerEnabled 时追加
+sha256.rs[KG7S]: F:零依赖 SHA-256 实现，供基线指纹使用 | R:- | A:digest,hash_hex,hex | S:不得替换为 sha2 等外部 crate（项目坚持零新增外部依赖）；空串与 abc 向量已锁定在测试里，改动实现必须同时通过
+tag.rs[DG8M]: F:紧凑标签 A+B+C+[D]+E 的解析、渲染、字典校验与 S 配额映射 | R:code:crates/anhei-miaomiao-aoci/src/volume.rs | A:Tag::parse,Tag::render,Tag::validate,s_quota | S:点分写法只读兼容；Meta 未声明 D 轴时任何 D 都判错；配额固定为 9-8/7-4/3-1 三档，程序侧不允许由 Meta 放宽
+validate.rs[DQ8L]: F:结构、字典、配额、所有权、关系与基线漂移的全量校验 | R:code:crates/anhei-miaomiao-aoci/src/volume.rs,code:crates/anhei-miaomiao-aoci/src/baseline.rs | A:validate,Report,Status | S:校验只读，不写索引/基线/账本；missing 与 orphan 按文件集合与条目集合求差，重复条目只报 duplicate-object，不得再报 orphan
+volume.rs[DG8L]: F:Root / Meta / Code 三卷解析与确定性渲染 | R:code:crates/anhei-miaomiao-aoci/src/entry.rs,code:crates/anhei-miaomiao-aoci/src/tag.rs | A:CodeVolume::parse,CodeVolume::render,MetaVolume::parse,RootManifest::parse | S:段根 `/<repository>` 是占位符不是真实路径；渲染顺序固定为根段在前、其余目录字典序、段内按文件名，format 的幂等性依赖此顺序
+
+===/<repository>/crates/anhei-miaomiao-domain/===
+Cargo.toml[FV5T]: F:纯领域类型 crate 的包清单 | R:code:crates/anhei-miaomiao-domain/src/lib.rs | A:anhei-miaomiao-domain | S:只允许 serde/serde_json；不得加入 IO、网络或平台依赖，否则领域层不再纯净
+
+===/<repository>/crates/anhei-miaomiao-domain/src/===
+equipment.rs[DB6T]: F:装备槽位、稀有度与词缀条目 | R:code:crates/anhei-miaomiao-domain/src/lib.rs | A:Equipment,Affix,EquipmentSlot,Rarity | S:未知槽位与稀有度的回退值由 serde 默认决定；新增枚举值必须追加而非改名，否则旧存档语义漂移
+lib.rs[DG9S]: F:领域层入口：容错反序列化、schema 版本与子模块声明 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs,code:crates/anhei-miaomiao-domain/src/workflow.rs | A:from_tolerant_json,from_tolerant_value,SCHEMA_VERSION | S:本层只描述数据、不执行 IO；所有类型必须容忍未知字段与缺失字段，否则旧存档无法加载
+offline_pack.rs[DD6T]: F:离线数据包元信息与最小内容描述 | R:code:crates/anhei-miaomiao-domain/src/lib.rs | A:OfflinePack,OfflinePackMeta,empty | S:checksum 由生成端写入，本层不校验；empty() 必须带当前 schema 版本
+scheme.rs[DB9M]: F:宏方案与工作台模型：技能槽、连招、定时动作、智能战斗与触发 | R:code:crates/anhei-miaomiao-domain/src/lib.rs | A:Scheme,Workbench,SkillSlot,SmartCombatConfig | S:旧字段 skillSlot 与 legacyStationaryWhirlwind 必须保留兼容；all_skill_slots 在新列表为空时回退旧槽；chosen_scheme_id 优先 selectedSchemeId
+vision.rs[DC6T]: F:视觉识别配置与文字查找目标 | R:code:crates/anhei-miaomiao-domain/src/lib.rs | A:VisionConfig,VisionTarget | S:template_dir 为空表示使用默认模板目录，不能当成“禁用”；阈值语义是最小置信度
+workflow.rs[DB7T]: F:工作流 IR：节点、边与根对象 | R:code:crates/anhei-miaomiao-domain/src/lib.rs | A:WorkflowIR,NodeKind,WorkflowNode | S:未知节点类型必须容错为 Unknown 而不是报错，否则未来版本存档直接打不开
+
+===/<repository>/crates/anhei-miaomiao-input/===
+Cargo.toml[FV5T]: F:输入抽象 crate 的包清单 | R:code:crates/anhei-miaomiao-input/src/lib.rs | A:anhei-miaomiao-input | S:运行时只依赖 serde；serde_json 仅测试使用，不得把测试依赖提升为运行时依赖
+
+===/<repository>/crates/anhei-miaomiao-input/src/===
+backend_trait.rs[LG8S]: F:输入事件、错误、可注入时钟与后端 trait | R:code:crates/anhei-miaomiao-input/src/lib.rs | A:InputBackend,InputEvent,Clock,FakeClock | S:事件时间戳一律毫秒；FakeClock 用于确定性时序测试，业务代码不得直接读 SystemTime
+emergency_stop.rs[RG9M]: F:CTRL+F12 急停注册中心：逆序执行 cleanup 并释放全部按键 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:EmergencyStop,register,fire,handle_hotkey | S:cleanup 必须逆序执行；fire 幂等，重复触发不得重复释放；注册后端后必须能 release_all，否则急停会留下按下状态
+lib.rs[LG6T]: F:输入抽象层入口与统一再导出 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs,code:crates/anhei-miaomiao-input/src/emergency_stop.rs | A:InputBackend,EmergencyStop,CTRL_F12 | S:默认实现全部在内存运行，不触碰真实输入设备或任何外部服务
+mock.rs[TQ7M]: F:内存输入后端，记录事件序列与当前按下状态 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:MockBackend,events,pressed_keys | S:仅用于测试；断言应基于事件序列而非内部字段，否则重构会误报
+recorder.rs[LM7M]: F:输入事件录制与回放，支持速度缩放 | R:code:crates/anhei-miaomiao-input/src/mock.rs | A:EventRecorder,EventReplayer,rescale | S:回放按相对时间重算时间戳，不得复用录制时的绝对时刻；速度必须为正，否则时间轴倒流
+standard.rs[IG7S]: F:默认输入后端与进程绑定校验 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:StandardBackend,ProcessTarget | S:进程名比较必须大小写不敏感，否则 GAME.EXE 与 game.exe 会被判为不匹配而拒绝绑定
+
+===/<repository>/crates/anhei-miaomiao-lib/===
+Cargo.toml[FV6T]: F:主集成 crate 的包清单与冒烟测试目标 | R:code:crates/anhei-miaomiao-lib/src/lib.rs,code:tests/integration/macro_smoke.rs | A:anhei-miaomiao-lib,macro_smoke | S:macro_smoke 的 path 必须指向仓库根 tests/integration；依赖必须用 workspace 继承
+tauri.conf.json[FV5T]: F:Tauri 外壳的产品名、窗口与打包配置 | R:code:crates/anhei-miaomiao-lib/src/lib.rs | A:productName,identifier,frontendDist | S:productName 必须保持「暗黑喵喵」；frontendDist 必须指向 frontend/dist；bundle.active=false 表示当前不产出安装包
+
+===/<repository>/crates/anhei-miaomiao-lib/src/===
+lib.rs[EG9T]: F:主集成层入口：命令、事件、启动与日志的统一再导出 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs,code:crates/anhei-miaomiao-lib/src/application/macro_engine/mod.rs | A:CommandResult,MacroEngine,APP_NAME | S:命令与事件契约是前端唯一依赖，改名即破坏兼容；APP_NAME 必须与前端标题一致
+
+===/<repository>/crates/anhei-miaomiao-lib/src/application/===
+anti_censor.rs[AB4S]: F:一键反和谐：只做本地资源计划与校验，拒绝自动改写文件 | R:code:crates/anhei-miaomiao-lib/src/application/mod.rs | A:AntiCensorConfig,plan,apply | S:未确认或未选目录必须返回明确原因；apply 当前一律拒绝写入，不得假装成功
+arrow_nav.rs[AW7S]: F:箭头寻路决策：按罗盘箭头角度决定转向/前进，并做偏离重规划判定 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:next_step,arrow_heading,deviation_distance,needs_replan,ArrowNavConfig | S:角度必须归一化到 (-180,180] 再比较，否则 360° 与 0° 会被判成反向；到达判定优先于对准判定，否则站在目标点仍会持续转向
+auto_attack.rs[AB6T]: F:开战判据：依据血条可见性与目标数量决定是否攻击 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:should_engage,count_targets,AttackConfig | S:血条置信度低于 0.3 视为不可靠，宁可不开战
+auto_compass.rs[KA7S]: F:自动罗盘：挑选最近目标并换算瞄准向量、角度与距离 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:aim_at,pick_target,aim_from_region,in_range | S:区域局部坐标必须先经 to_global 换算再算角度，否则带 region 偏移时瞄准整体偏移
+capture_tool.rs[IH5T]: F:截图与录屏抽象：只依赖注入的捕获服务，不直连系统图形接口 | R:code:crates/anhei-miaomiao-lib/src/application/mod.rs | A:CaptureService,take_screenshot,record_once,MockCaptureService | S:未开始录制时停止必须报错而不是返回 0 帧，否则上层会误判录屏成功
+clicker.rs[AW5S]: F:鼠标连点器：间隔/次数校验与点击时刻计划，状态自动停止 | R:code:crates/anhei-miaomiao-lib/src/application/mod.rs | A:ClickerConfig,schedule,total_ms,ClickerState | S:间隔下限 10ms、次数上限 100000 是硬约束；clicks=0 表示手动停止而不是零次执行
+damage_compare.rs[AA6S]: F:换装前后伤害分对比与本地结论生成 | R:code:crates/anhei-miaomiao-domain/src/equipment.rs | A:compare,score,biggest_change,DamageSummary | S:before 为 0 时按 100% 处理避免除零；±10% 结论阈值与前端文案绑定，改阈值要同步改文案
+local_rule_engine.rs[AA7S]: F:本地规则引擎应用层：默认离线判定，BYOK 仅在显式配置并通过校验后启用 | R:code:crates/anhei-miaomiao-ai/src/rules.rs,code:crates/anhei-miaomiao-ai/src/byok.rs | A:LocalRuleEngine,judge_text,try_enable_byok,requires_network,AiMode | S:默认模式 requires_network 恒为 false；启用 BYOK 失败必须回落到本地规则而不是报错退出
+loot_filter.rs[DB8M]: F:基于离线词缀目录的本地战利品筛选、批量标记与汇总 | R:code:assets/loot/affixes.json,code:crates/anhei-miaomiao-domain/src/equipment.rs | A:LootFilter,classify,scan,summarize,AffixCatalog | S:词缀目录随二进制内嵌，命中不了的词缀必须计入 unknown_affixes 以提示数据陈旧；规则按顺序匹配，第一条命中即返回，改顺序会改变判定
+lua_callbacks.rs[AS8S]: F:Lua 能力回调桥：本地事件广播与脚本运行命令封装 | R:code:crates/anhei-miaomiao-lua/src/callbacks.rs,code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:run_lua_script,SystemCapabilityBridge,ScriptRunReport | S:通知固定发 EVENT_NOTIFICATION 且 channel=system；脚本错误统一 code=6，不得伪装成成功。
+magic_box.rs[AE6S]: F:魔盒功能注册表：脚本缺失时给出「未下发」状态而不是 panic | R:code:crates/anhei-miaomiao-lib/src/application/mod.rs | A:MagicBox,FeatureState,with_bundled_scripts,snapshot | S:未登记功能一律视为 Missing；「未下发」是验收契约文案，不得替换成其它措辞
+mcp_server.rs[IS8M]: F:本地 MCP 回环服务器：工具清单、二次确认与审计 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mcp_cmd.rs,code:data/offline/mcp-tools.json | A:McpServer,McpTool,McpAuditEntry,LOOPBACK_ADDR | S:只允许 127.0.0.1；写工具必须二次确认并写审计；不得引入 HTTP 框架。
+mod.rs[AG4T]: F:声明应用编排子模块 | R:- | A:- | S:只做模块声明，不得在此层写业务逻辑
+paragon.rs[AW5S]: F:巅峰盘点数分配：预算内选深度最小的未点节点，并校验分辨率前提 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:next_node,is_supported_aspect,ParagonNode | S:只接受 16:9 与 16:10（±0.03），其它比例必须先提示改分辨率，否则识别必然错位
+recent_inventory_item.rs[AD5T]: F:最近背包播报的定长环形缓冲，为 TTS 回退提供文本 | R:code:crates/anhei-miaomiao-lib/src/application/tts_stream.rs | A:InventoryRing,push,last | S:容量为 0 按 1 处理；空文本不入队，否则 last 会被空串污染导致回退拿到空内容
+smart_pickup.rs[AB6T]: F:半径内最近可拾取物品的选择与计数 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:nearest_in_radius,count_pickable,PickupConfig | S:必须先按半径与置信度双重过滤再比较距离，先排序会把远处高置信目标误选
+tts_stream.rs[AM5S]: F:TTS 播报桥：不可用时回退最近一次装备文本并用离线词缀库归类 | R:code:crates/anhei-miaomiao-lib/src/application/recent_inventory_item.rs,code:crates/anhei-miaomiao-lib/src/application/loot_filter.rs | A:TtsBridge,wait_item,classify,ItemLookup | S:TTS 不可用时必须回退到 last_item 而不是返回空，否则筛选链路会卡在等待播报
+world_events_application.rs[AW6S]: F:世界事件倒计时应用层：按本地系统时间计算并按剩余时间排序 | R:code:crates/anhei-miaomiao-offline/src/snapshot.rs,code:crates/anhei-miaomiao-lib/src/infrastructure/offline_snapshot.rs | A:WorldEventsApplication,countdowns_at,countdowns_now,raw_countdown | S:只用本地时钟，禁止引入任何对时请求；排序键含 id 以避免相同剩余时间时顺序抖动
+world_map_application.rs[AU6S]: F:世界地图应用层：地名检索、POI 分类与常驻开放的地图面板 | R:code:crates/anhei-miaomiao-lib/src/infrastructure/offline_snapshot.rs | A:WorldMapApplication,open_panel,set_opacity,search,poi_names | S:open_panel 不得加任何权限/权益前置判断；这是「地图常驻开放」的验收契约，加 gate 会导致回归失败
+worm_tour.rs[AW6S]: F:蠕虫巡游：沿离线路线推进进度，偏离超阈值即重规划接回 | R:code:assets/world-atlas/worm-routes.json | A:progress,nearest_point_index,RouteBundle,TourProgress | S:偏离判定必须先于到达判定，否则被位移后会沿原路线硬走；空路线视为已完成而非报错
+
+===/<repository>/crates/anhei-miaomiao-lib/src/application/macro_engine/===
+calibration.rs[AB5T]: F:校准状态到 HUD 负载的转换 | R:code:crates/anhei-miaomiao-macro/src/calibration.rs | A:calibration_payload | S:负载键名 baselineMs 必须与前端一致，改名即断 HUD 显示
+mod.rs[AG5T]: F:宏编排子模块与命令再导出 | R:code:crates/anhei-miaomiao-lib/src/application/macro_engine/scheduler.rs | A:MacroEngine,start_macro,stop_macro | S:再导出签名必须与 scheduler 保持一致，否则上层调用点会静默分叉
+scheduler.rs[AB8M]: F:把宏调度器状态桥接到事件总线并返回统一命令结构 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:MacroEngine::start,tick,stop,attach_emergency_stop | S:启动只做状态迁移，禁止加入任何外部资格/账号判断；tick 在非 Running 时返回错误码 4；急停必须释放按键
+smart_combat.rs[AB5T]: F:JSON 负载到战斗快照的转换 | R:code:crates/anhei-miaomiao-macro/src/smart_combat.rs | A:snapshot_from_json | S:缺失字段按 0 或空串处理，不得 panic；字段名必须与前端负载一致
+timeline.rs[AB5T]: F:时间线状态到 HUD 负载的转换 | R:code:crates/anhei-miaomiao-macro/src/timeline.rs | A:timeline_payload | S:count 必须是条目总数而不是剩余数，否则 HUD 进度条会倒退
+
+===/<repository>/crates/anhei-miaomiao-lib/src/application/workflow_application/===
+debug.rs[AW5T]: F:调试日志编排与负载导出 | R:code:crates/anhei-miaomiao-workflow/src/debug.rs | A:debug_payload | S:只读内存日志，不落盘、不联网。
+mod.rs[AW4T]: F:声明工作流编排子模块 | R:- | A:- | S:只做模块声明，不在此层写业务逻辑。
+observer.rs[AW5T]: F:观察器采样与事件负载 | R:code:crates/anhei-miaomiao-workflow/src/observer.rs | A:sample_payload | S:连续相同帧不得重复广播。
+runner.rs[AW8M]: F:工作流服务：事件桥接、运行/演练与急停中断 | R:code:crates/anhei-miaomiao-workflow/src/runner.rs,code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:WorkflowService,SystemWorkflowSink,SharedInterrupt | S:runtime-state-delta 每节点至少一条；演练零事件零 AI 调用；中断释放输入。
+templates.rs[AW5T]: F:本地模板命令封装 | R:code:crates/anhei-miaomiao-workflow/src/templates.rs,code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:save_template,load_template,list_templates | S:只写本地目录；失败返回 code=8；不得加入云或加密字段。
+
+===/<repository>/crates/anhei-miaomiao-lib/src/infrastructure/===
+mod.rs[IG4T]: F:声明基础设施适配子模块 | R:- | A:- | S:只做声明，不引入外部服务或网络组件
+offline_snapshot.rs[IG6S]: F:离线快照的库内薄适配：解析数据目录并提供只读查询与本地时钟 | R:code:crates/anhei-miaomiao-offline/src/snapshot.rs | A:OfflineStore,load_default,search_names,pois_of_kind,now_ms | S:目录优先取 ANHEI_OFFLINE_DIR，否则用 data/offline；本模块只读文件，不得包含 HTTP 服务或客户端
+shared_input.rs[IG6T]: F:可克隆的共享输入句柄，默认指向 Standard 后端 | R:code:crates/anhei-miaomiao-input/src/standard.rs | A:SharedInput::standard,mock,from_backend,release_all | S:句柄以 trait 对象共享，换 Mock 只影响构造点；release_all 必须透传后端，否则急停无法清空按键
+
+===/<repository>/crates/anhei-miaomiao-lib/src/infrastructure/lua_worker/===
+capabilities.rs[IS6T]: F:worker 侧能力白名单查询封装 | R:code:crates/anhei-miaomiao-lua/src/capabilities.rs | A:allowed_apis,is_allowed | S:只做只读查询；不得绕过 CapabilityRegistry 自行放行。
+client.rs[IS7S]: F:本地脚本 worker 客户端：同步执行、预算与中断注入 | R:code:crates/anhei-miaomiao-lua/src/sandbox.rs,code:crates/anhei-miaomiao-lib/src/application/lua_callbacks.rs | A:LuaWorkerClient::new,LuaWorkerClient::run,LuaWorkerClient::run_once | S:不启动子进程或端口；超时与中断必须透传 Sandbox，不得吞掉错误。
+mod.rs[IG4T]: F:声明脚本 worker 子模块 | R:- | A:- | S:只做模块声明，不在此层写业务逻辑。
+sandbox.rs[IG4T]: F:重导出沙箱预算与中断类型 | R:code:crates/anhei-miaomiao-lua/src/sandbox.rs | A:Sandbox,SandboxConfig,SandboxError | S:worker 与上层必须共用同一套预算/中断契约，不得各自复制超时逻辑。
+
+===/<repository>/crates/anhei-miaomiao-lib/src/infrastructure/vision_client/===
+mod.rs[IG5T]: F:声明视觉客户端子模块并再导出 | R:code:crates/anhei-miaomiao-lib/src/infrastructure/vision_client/runtime.rs | A:VisionWorker,SharedCapture | S:再导出是上层唯一入口，不要直接依赖子模块路径
+runtime.rs[IR8M]: F:视觉 worker 状态机：standby→warmed→supervising 与崩溃重启 | R:code:crates/anhei-miaomiao-lib/src/infrastructure/vision_client/mod.rs | A:VisionWorker::observe,report_crash,WorkerState | S:standby 阶段绝不能初始化 GPU 桩；只有 supervising 才允许重启，其余状态 report_crash 必须返回 None
+shared_capture.rs[IG6T]: F:共享截图句柄，屏蔽平台捕获实现 | R:code:crates/anhei-miaomiao-platform/src/capture/mod.rs | A:SharedCapture::from_stub,capture,is_available | S:夹具缺失必须降级为不可用而不是 panic；超时透传给后端，本层不再加锁
+
+===/<repository>/crates/anhei-miaomiao-lib/src/interface/===
+app_setup.rs[EO5T]: F:日志级别与 `[日期][时间][级别][模块] 内容` 行格式 | R:- | A:format_log_line,LogLevel | S:时间戳缺少时间部分时补 `--:--:--`，不得丢弃整行；级别必须大写，否则日志解析规则失效
+emergency_stop.rs[ER8S]: F:急停命令服务：注册清理、识别组合键、返回统一结构 | R:code:crates/anhei-miaomiao-input/src/emergency_stop.rs | A:EmergencyStopService::handle_hotkey,trigger | S:非急停键只返回当前状态且不得产生副作用；报告里的 cleanups 顺序就是实际执行顺序
+events.rs[EM8S]: F:事件名白名单、发射器 trait 与测试用收集器 | R:- | A:ALL_EVENTS,is_known_event,Emitter,RecordingEmitter | S:新增事件必须同时进 ALL_EVENTS，否则订阅被拒；白名单外的名字一律不广播
+mod.rs[EG5T]: F:声明接口层子模块 | R:- | A:- | S:命令、事件、启动、日志四个入口都从此层导出，外部不直接引用子模块
+startup_coordinator.rs[EW6T]: F:固定三段启动计划，直接进入主界面 | R:- | A:StartupCoordinator::plan,next,start | S:启动不得插入登录/更新/引导阶段；plan 的最后一项必须是 main-view，否则首屏契约被破坏
+
+===/<repository>/crates/anhei-miaomiao-lib/src/interface/commands/===
+macro_cmd.rs[IB7S]: F:输入后端切换：进程绑定校验、降级选择与降级事件 | R:code:crates/anhei-miaomiao-platform/src/input/backend_trait.rs | A:switch_input_backend,BackendSwitchRequest | S:进程不匹配必须在选择驱动之前拒绝且不发事件；降级必须发 input-backend-fallback 并带 reason
+mcp_cmd.rs[ES7S]: F:MCP 命令：回环启动、停止与工具清单 | R:code:crates/anhei-miaomiao-lib/src/application/mcp_server.rs | A:start_mcp,stop_mcp,list_mcp_tools | S:启动只绑定 127.0.0.1；失败 code=9；不得返回 0.0.0.0。
+mod.rs[EB8S]: F:命令层：统一 {code,data,message} 返回与设置/工作台读取 | R:code:crates/anhei-miaomiao-store/src/schema.rs,code:crates/anhei-miaomiao-domain/src/scheme.rs | A:CommandResult,app_metadata,open_main_view,load_settings,load_workbench | S:所有命令必须共用同一信封；读取失败返回默认值而不是报错；CODE_OK 恒为 0
+system_cmd.rs[EM5S]: F:系统命令：原生通知、纯本地更新信息与首次启动合规声明 | R:code:crates/sprite-runner/src/notify.rs,code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:send_system_notification,update_info,compliance_notice,COMPLIANCE_BODY | S:通知 channel 恒为 system；auto_check 恒为 false；禁止在此加入联网检查、对时或埋点
+workflow_cmd.rs[EW6T]: F:工作流命令：运行、演练与本地模板 | R:code:crates/anhei-miaomiao-lib/src/application/workflow_application/runner.rs | A:run_workflow,dry_run_workflow,save_workflow_template | S:统一 {code,data,message}；失败保留完整报告。
+
+===/<repository>/crates/anhei-miaomiao-lib/src/platform/===
+mod.rs[IG3T]: F:声明平台桥接子模块 | R:- | A:- | S:只做模块声明。
+
+===/<repository>/crates/anhei-miaomiao-lib/src/platform/windows/===
+mod.rs[IG3T]: F:声明 Windows 平台桥接子模块 | R:- | A:- | S:只做模块声明。
+overlay.rs[AU6T]: F:主集成层覆盖层桥：状态、渲染与地图打开 | R:code:crates/anhei-miaomiao-platform/src/overlay/mod.rs | A:OverlayBridge | S:地图打开无门槛；渲染错误透传不 panic。
+
+===/<repository>/crates/anhei-miaomiao-lua/===
+Cargo.toml[FV6T]: F:脚本沙箱 crate 清单与可选 luau feature | R:code:crates/anhei-miaomiao-lua/src/lib.rs | A:anhei-miaomiao-lua,luau | S:default 必须为空；mlua 只在 luau feature 下引入，且不得影响默认构建。
+
+===/<repository>/crates/anhei-miaomiao-lua/src/===
+callbacks.rs[ZS5T]: F:能力调用结构与分发 trait | R:code:crates/anhei-miaomiao-lua/src/capabilities.rs | A:CapabilityCall,CapabilityInvoker | S:调用必须携带 env 与 route；route 由白名单决定，调用方不得伪造。
+capabilities.rs[DS8M]: F:三环境能力白名单、路由与精确拒绝文案 | R:code:crates/anhei-miaomiao-lua/src/sandbox.rs,code:crates/anhei-miaomiao-lua/src/callbacks.rs | A:CapabilityRegistry,LuaEnv,CapabilityError,CAPABILITIES | S:Scheduled 恒为零能力；status.publish 仅魔盒；白名单不得出现店铺或交易命名空间。
+lib.rs[ZE7T]: F:脚本沙箱入口：能力白名单/调用分发/预算中断与可选 Luau 运行时 | R:code:crates/anhei-miaomiao-lua/src/capabilities.rs,code:crates/anhei-miaomiao-lua/src/sandbox.rs | A:LuaEnv,CapabilityRegistry,Sandbox,run_script,luau_linked | S:默认 feature 不链接 mlua；luau 仅显式启用；默认路径必须完整可测且不触碰网络。
+mock_capabilities.rs[TS7T]: F:记录型能力分发器，供路由与调用次数断言 | R:code:crates/anhei-miaomiao-lua/src/callbacks.rs,code:crates/anhei-miaomiao-lua/src/capabilities.rs | A:MockCapabilities,MockCapabilities::calls,MockCapabilities::count | S:只记录调用；测试断言不得依赖真实输入或网络。
+sandbox.rs[KS9L]: F:沙箱执行：脚本解析、能力校验、预算中断与 Luau 特性分支 | R:code:crates/anhei-miaomiao-lua/src/capabilities.rs,code:crates/anhei-miaomiao-lua/src/callbacks.rs | A:Sandbox,SandboxConfig,SandboxError,run_script | S:默认构建不得依赖 mlua；无限循环必须在预算内返回 Timeout；被禁能力在进入运行时前 fail closed。
+
+===/<repository>/crates/anhei-miaomiao-macro/===
+Cargo.toml[FV6T]: F:宏调度 crate 的包清单与测试依赖 | R:code:crates/anhei-miaomiao-macro/src/lib.rs | A:anhei-miaomiao-macro | S:运行时只依赖 domain/input/vision；store 仅作测试夹具，不得成为运行时依赖
+
+===/<repository>/crates/anhei-miaomiao-macro/src/===
+calibration.rs[DB7S]: F:F9 技能基准校准状态机，四种校准模式 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:Calibration::begin,sample,finish,SKILL_CALIBRATION_BINDING | S:采样为空时 finish 必须失败而不是给出 0 基准；绑定键固定为 F9，与看板提示一致
+lib.rs[LG6T]: F:宏调度层入口与再导出 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs | A:CRATE_ID,Scheduler | S:只依赖输入/视觉抽象；默认桩构建不触碰驱动、GPU 或模型
+scheduler.rs[DB9L]: F:纯本地宏状态机：启动、tick 推进时间线、停止与急停绑定 | R:code:crates/anhei-miaomiao-macro/src/timeline.rs,code:crates/anhei-miaomiao-macro/src/smart_combat.rs,code:crates/anhei-miaomiao-input/src/emergency_stop.rs | A:Scheduler::start,start_from_workbench,tick,stop,attach_emergency_stop | S:启动只做状态迁移，禁止读取任何外部资格数据；手柄模式必须禁用原地持续技能并标记 degraded；急停注册后 cleanup 逆序执行
+smart_combat.rs[KB8M]: F:智能战斗判定：怪物数、前台进程与距离条件 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:SmartCombatDecider::decide,CombatSnapshot | S:requireGameForeground 为真时前台进程不匹配一律不施放；半径与数量阈值取方案配置，不得硬编码
+timeline.rs[DB8M]: F:由 Scheme 生成带相对时刻的动作序列并支持幂等推进 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:Timeline::from_scheme,advance,sources | S:advance 只能前进，同一时刻重复推进不得重复下发；cursor 供 HUD 使用，不得回退
+
+===/<repository>/crates/anhei-miaomiao-offline/===
+Cargo.toml[FV5T]: F:离线数据 crate 的包清单 | R:code:crates/anhei-miaomiao-offline/src/lib.rs | A:anhei-miaomiao-offline | S:当前零依赖；离线快照加载不得引入网络客户端
+
+===/<repository>/crates/anhei-miaomiao-offline/src/===
+fallback.rs[PG5T]: F:离线文件损坏时的内置兜底副本与统一提示文案 | R:code:crates/anhei-miaomiao-offline/src/snapshot.rs | A:fallback_names,fallback_pois,fallback_regions,fallback_events,warning | S:兜底只保证结构可用；触发兜底必须产生提示，否则用户会把陈旧数据当真实数据
+lib.rs[ZD6T]: F:离线数据源占位 | R:- | A:CRATE_ID | S:后续实现进程内快照加载，不联网
+snapshot.rs[PG8L]: F:进程内离线快照加载：逐文件解析、版本校验、损坏兜底与事件倒计时 | R:code:crates/anhei-miaomiao-offline/src/validate.rs,code:crates/anhei-miaomiao-offline/src/fallback.rs,code:crates/anhei-miaomiao-offline/src/lib.rs | A:OfflineSnapshot,load,get_names,get_pois,countdown | S:单文件损坏只影响该文件；倒计时早于锚点必须返回锚点等待值而不是负剩余；period 为 0 时返回非活动且不 panic
+validate.rs[PG5S]: F:离线数据版本与必需字段的校验原语 | R:code:crates/anhei-miaomiao-offline/src/snapshot.rs | A:check_version,require_non_empty,validate_pack,SUPPORTED_SCHEMA_VERSION | S:版本号必须精确等于受支持版本，不做静默迁移；版本升级要同步更新 schema 与兜底数据
+
+===/<repository>/crates/anhei-miaomiao-platform/===
+Cargo.toml[FV6T]: F:平台抽象 crate 的包清单与 stub/驱动 feature | R:code:crates/anhei-miaomiao-platform/src/lib.rs | A:anhei-miaomiao-platform,win-driver | S:default 必须是 stub；真实驱动分支只在 win-driver 下编译；不得引入网络依赖
+
+===/<repository>/crates/anhei-miaomiao-platform/src/===
+lib.rs[IG5T]: F:平台层入口，驱动与捕获全部 trait 化并由 feature 门控 | R:code:crates/anhei-miaomiao-platform/src/capture/mod.rs | A:CRATE_ID | S:默认只编译桩；win-driver 分支不得引入网络组件
+
+===/<repository>/crates/anhei-miaomiao-platform/src/capture/===
+gdi_fallback.rs[IH6T]: F:无驱动环境的 GDI 降级捕获占位 | R:code:crates/anhei-miaomiao-platform/src/capture/mod.rs | A:GdiFallbackCapture | S:不触碰系统图形接口，恒返回不可用，避免无驱动机器崩溃
+mod.rs[IH9M]: F:捕获 trait、配置与桩实现，含 PNG 尺寸解析 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:CaptureBackend,StubCapture,png_dimensions | S:桩从夹具读尺寸，夹具缺失返回不可用；区域越界必须裁剪而不是 panic
+wgc.rs[IH6T]: F:WGC / D3D11 捕获分支占位 | R:code:crates/anhei-miaomiao-platform/src/capture/mod.rs | A:WgcCapture | S:仅在 Windows 且启用 win-driver 时编译；当前实现返回不可用，不得假装成功
+
+===/<repository>/crates/anhei-miaomiao-platform/src/gamepad/===
+diagnostic.rs[IH6S]: F:手柄诊断：汇总拓扑/驱动/HidHide/虚拟手柄并给出降级提示 | R:code:crates/anhei-miaomiao-platform/src/gamepad/topology.rs,code:crates/anhei-miaomiao-platform/src/gamepad/hidhide.rs,code:crates/anhei-miaomiao-platform/src/gamepad/virtual_pad.rs | A:run_diagnostics,current_report,DiagnosticReport | S:无驱动时必须 diagnosis_only=true 且产生提示，不得静默通过；提示文案用于界面展示
+hidhide.rs[IH4T]: F:HidHide 隐藏桩：未安装时返回明确错误而非假装成功 | R:code:crates/anhei-miaomiao-platform/src/gamepad/diagnostic.rs | A:is_enabled,whitelist,enable,disable | S:enable/disable 在驱动缺失时必须返回 Err；返回 Ok 会让上层误以为实体手柄已隐藏
+mod.rs[IH5T]: F:手柄适配层入口：全部桩实现，硬件能力恒为不可用 | R:code:crates/anhei-miaomiao-platform/src/gamepad/diagnostic.rs,code:crates/anhei-miaomiao-platform/src/gamepad/topology.rs | A:hardware_available,current_report | S:默认构建不得声称具备硬件能力；真实驱动接入必须走 feature 门控
+topology.rs[IH5S]: F:手柄拓扑枚举桩：无硬件返回空列表 | R:code:crates/anhei-miaomiao-platform/src/gamepad/diagnostic.rs | A:enumerate,topology_from,GamepadTopology | S:枚举不得 panic；topology_from 仅供测试注入，生产路径不得伪造已连接设备
+virtual_pad.rs[IH4T]: F:虚拟手柄桩：未安装/未激活，安装与激活返回明确错误 | R:code:crates/anhei-miaomiao-platform/src/gamepad/diagnostic.rs | A:state,install,activate,release | S:release 在未激活时也必须成功，否则急停链路会被无谓阻塞
+
+===/<repository>/crates/anhei-miaomiao-platform/src/input/===
+backend_trait.rs[IH8S]: F:驱动类型、降级原因与选择规则 | R:code:crates/anhei-miaomiao-platform/src/input/mod.rs | A:select_driver,DriverKind,FallbackReason | S:未签名或未提权必须降级并给出原因；降级目标固定 standard，不得静默失败
+ghub.rs[IH6T]: F:ghub 驱动桩 | R:code:crates/anhei-miaomiao-platform/src/input/backend_trait.rs | A:GhubDriver | S:不链接厂商 SDK；真实分支未实现前恒不可用
+interception.rs[IH6T]: F:Interception 驱动桩 | R:code:crates/anhei-miaomiao-platform/src/input/backend_trait.rs | A:InterceptionDriver | S:桩不加载驱动，仅用于验证降级路径
+kmhid.rs[IH6T]: F:kmhid 驱动降级桩 | R:code:crates/anhei-miaomiao-platform/src/input/backend_trait.rs | A:KmhidDriver | S:不加载内核驱动，避免测试机蓝屏或进入未签名驱动告警
+mod.rs[IH7T]: F:平台输入层声明与驱动再导出 | R:code:crates/anhei-miaomiao-platform/src/input/backend_trait.rs | A:- | S:本仓库不编译真实驱动，driver_available 恒为 false，所有切换都会降级到 Standard
+standard.rs[IH6T]: F:默认 Standard 驱动，包装内存安全后端 | R:code:crates/anhei-miaomiao-platform/src/input/backend_trait.rs | A:StandardDriver | S:不加载任何驱动或内核组件，只做内存事件记录
+
+===/<repository>/crates/anhei-miaomiao-platform/src/overlay/===
+d3d11.rs[MH8S]: F:D3D11 覆盖层桩与降级状态 | R:- | A:OverlayRenderer,OverlayState,OverlayFrame,OverlayError | S:默认不可用不 panic；真实绘制仅 windows+win-driver。
+ipc.rs[IS9M]: F:版本化覆盖层 IPC 编解码与内存传输 | R:code:crates/anhei-miaomiao-platform/src/overlay/mod.rs | A:IpcCodec,IpcMessage,IpcTransport,MemoryTransport,IPC_PROTOCOL_VERSION | S:旧版本忽略、未来版本拒绝、帧上限 64KiB、无网络。
+map_window.rs[AU8S]: F:地图面板状态：常驻开放 | R:- | A:MapPanel,MapRegion,MapOpenState | S:open 无前置条件；不得加入权限判断。
+mod.rs[MU8S]: F:覆盖层统一状态模型与事件 | R:code:crates/anhei-miaomiao-platform/src/overlay/d3d11.rs,code:crates/anhei-miaomiao-platform/src/overlay/map_window.rs,code:crates/anhei-miaomiao-platform/src/overlay/wheel_art.rs | A:OverlayModel,OverlayEvent,OverlaySnapshot,FeatureBar | S:游戏停止回待机；地图独立开合；事件只更新本地状态。
+wheel_art.rs[AU7S]: F:轮盘扇区与选中状态 | R:- | A:RadialWheel,WheelSector,default_sectors | S:选择循环；无权限字段。
+
+===/<repository>/crates/anhei-miaomiao-store/===
+Cargo.toml[FV5T]: F:本地 JSON 存储 crate 的包清单 | R:code:crates/anhei-miaomiao-store/src/lib.rs | A:anhei-miaomiao-store | S:运行时只允许 serde/serde_json/parking_lot；domain 仅测试使用，避免循环依赖
+
+===/<repository>/crates/anhei-miaomiao-store/src/===
+json_store.rs[PR9S]: F:文件锁注册表、临时文件写入与重命名提交 | R:- | A:JsonStore::load,save,file_lock | S:同一路径必须复用同一把进程内锁；临时文件与目标同目录；Windows 覆盖需先删目标；锁不跨进程
+lib.rs[PG9M]: F:本地 JSON 存储入口与再导出，含原子写/锁/容错测试 | R:code:crates/anhei-miaomiao-store/src/json_store.rs,code:crates/anhei-miaomiao-store/src/schema.rs | A:JsonStore,Settings,SETTINGS_FILE,WORKBENCH_FILE | S:旧版字段（authPreferences、qiandaoLocalSession、telemetry、wafRelayStub）必须在保存时被丢弃，不得回写
+schema.rs[FC8S]: F:设置 schema：通用/外观/离线数据/MCP 与版本校验 | R:- | A:Settings,McpSettings,validate_schema_version | S:所有结构必须 serde(default)，保证旧文件可读；版本不等于 1 必须报错而不是静默迁移
+
+===/<repository>/crates/anhei-miaomiao-vision/===
+Cargo.toml[FV6T]: F:视觉抽象 crate 的包清单与 stub/mnn feature | R:code:crates/anhei-miaomiao-vision/src/lib.rs | A:anhei-miaomiao-vision,mnn | S:default 必须是 stub；mnn 仅预留，当前不得链接模型运行时或下载模型
+
+===/<repository>/crates/anhei-miaomiao-vision/src/===
+backend_trait.rs[KG8M]: F:视觉 trait、区域/命中/帧类型与坐标换算、轮询、去抖 | R:- | A:VisionBackend,Region,Found,to_global,poll_until,debounce | S:后端返回的是区域局部坐标，上层必须经 to_global 转全局；轮询必须超时返回 None，不得阻塞调用线程
+lib.rs[LG8M]: F:视觉抽象层入口与桩再导出 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs,code:crates/anhei-miaomiao-vision/src/ocr.rs | A:VisionBackend,StubVision,CapturedFrame | S:默认 feature stub 不触碰 GPU/驱动/模型；mnn 仅保留 feature 位，编译它不得改变接口
+ocr.rs[KG7S]: F:OCR trait、超时钳制与桩实现 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:OcrEngine,StubOcr,clamp_ocr_timeout | S:OCR 超时必须钳到 5 秒上限，防止一次识别拖死调度；桩坐标只用于断言
+recorder.rs[TQ7M]: F:视觉调用录制/回放与 JSON 编解码 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:VisionRecorder,VisionReplayer,encode_frames | S:回放按调用顺序消费帧，调用不匹配计入 mismatches，不得静默跳过
+stub.rs[TQ7S]: F:按注入结果应答的视觉桩 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:StubVision,StubResponses | S:超时必须按请求值钳制；pendingPolls 用于模拟多次未命中
+template.rs[KG8S]: F:模板匹配 trait、灰度模板与 ZNCC 朴素实现 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:TemplateMatcher,CpuNaiveMatcher,zncc | S:ZNCC 遇常量模板会除零，必须返回 0 而不是 NaN；朴素实现只用于小模板回归
+yolo.rs[KG6T]: F:目标检测 trait 与桩 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:DetectionEngine,StubDetection | S:MNN 运行时仅保留 feature 位，默认不链接模型
+
+===/<repository>/crates/anhei-miaomiao-workflow/===
+Cargo.toml[FV6T]: F:工作流引擎 crate 清单 | R:code:crates/anhei-miaomiao-workflow/src/lib.rs | A:anhei-miaomiao-workflow | S:依赖 domain/ai/input/vision；不得加入网络或平台驱动。
+
+===/<repository>/crates/anhei-miaomiao-workflow/src/===
+debug.rs[OO6S]: F:调试日志与演练报告 | R:code:crates/anhei-miaomiao-workflow/src/ir.rs | A:DebugLog,DryRunReport,DebugEntry | S:日志序号单调递增；演练报告只列节点，不执行。
+ir.rs[DW8S]: F:工作流 IR 校验与配置读取 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:validate,IrError,config_string,config_region | S:AI 选项 2~8；未知节点拒绝；悬空边拒绝。
+lib.rs[LW8T]: F:工作流引擎入口：IR/执行/观察/模板 | R:code:crates/anhei-miaomiao-workflow/src/runner.rs,code:crates/anhei-miaomiao-workflow/src/ir.rs | A:Runner,RunMode,Observer,TemplateStore | S:只依赖视觉/输入/AI 的 trait 桩；无网络、驱动或 GPU。
+observer.rs[MW7S]: F:视觉触发器观察与连续帧去抖 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:Observer,TriggerSpec,TriggerEvent | S:连续相同采样不重复触发；颜色值不匹配不触发。
+runner.rs[KW9L]: F:IR 执行器：图遍历、节点执行、演练与中断 | R:code:crates/anhei-miaomiao-workflow/src/ir.rs,code:crates/anhei-miaomiao-ai/src/lib.rs,code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:Runner,RunReport,RunStatus,RunMode | S:DryRun 零副作用；步数上限 10000；中断释放输入；Stop 结束执行。
+templates.rs[PW6S]: F:本地工作流模板存储 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:TemplateStore,WorkflowTemplate | S:原子写；无加密、云或权益字段；中文名往返。
+
+===/<repository>/crates/gamepad-probe/===
+Cargo.toml[FV5T]: F:手柄诊断辅助程序占位包的清单 | R:code:crates/gamepad-probe/src/main.rs | A:gamepad-probe | S:当前零依赖；接入真实设备前不得声明硬件驱动依赖
+
+===/<repository>/crates/gamepad-probe/src/===
+hid.rs[IH4T]: F:HID 枚举桩：无权限时返回空列表 | R:code:crates/gamepad-probe/src/main.rs | A:enumerate_hid_pads,hid_available | S:缺少 HID 访问权限时不得 panic，返回空列表并报告不可用
+hidhide.rs[IH4T]: F:HidHide 状态查询桩：仅报告可用性 | R:code:crates/gamepad-probe/src/recovery.rs | A:status,HidHideStatus | S:只读查询，不得触发安装或修改系统配置
+main.rs[XH5T]: F:手柄诊断辅助程序占位 | R:- | A:main | S:P0 空实现，不读取真实手柄
+recovery.rs[IR5S]: F:恢复报告读写：原子写入与容错读取 | R:code:crates/gamepad-probe/src/main.rs | A:RecoveryRecord,write_recovery,read_recovery,default_path | S:写入必须先写临时文件再改名；默认路径放在临时目录，避免污染用户目录
+xinput.rs[IH4T]: F:XInput 探测桩：不可用时返回 0 | R:code:crates/gamepad-probe/src/main.rs | A:connected_pads,xinput_available | S:探测不得阻塞；返回 0 表示不可用而非“确实没有手柄”，界面需区分
+
+===/<repository>/crates/sprite-runner/===
+Cargo.toml[FV5T]: F:工作流运行辅助程序占位包的清单 | R:code:crates/sprite-runner/src/main.rs | A:sprite-runner | S:当前零依赖；不得在此启动外部进程或网络监听
+
+===/<repository>/crates/sprite-runner/src/===
+main.rs[XW5T]: F:工作流运行辅助程序占位 | R:- | A:main | S:P0 空实现，不启动子进程
+notify.rs[IM5T]: F:运行器通知格式化：仅系统通道，保留工作流失败本地通知 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/system_cmd.rs | A:SystemNotification,channel,workflow_failure | S:不得出现第三方推送通道；channel 恒为 system 是验收契约
+runner.rs[IW5S]: F:运行器核心：参数解析与本地执行结果 | R:code:crates/sprite-runner/src/main.rs,code:crates/sprite-runner/src/notify.rs | A:RunnerConfig,run,RunMode,RunOutcome | S:演练模式不得声称已执行；缺少 --workflow 必须报错而不是使用默认 id
+
+===/<repository>/crates/sprite-shell/===
+Cargo.toml[FV6T]: F:覆盖层独立进程 crate 清单 | R:code:crates/sprite-shell/src/main.rs | A:sprite-shell | S:依赖 platform/serde/serde_json；不得加入网络或窗口驱动依赖。
+
+===/<repository>/crates/sprite-shell/src/===
+ipc.rs[IS5T]: F:shell 侧版本化 IPC 客户端 | R:code:crates/anhei-miaomiao-platform/src/overlay/ipc.rs | A:ShellIpc,script_host_message,payload_str | S:hello 必带当前版本；旧帧忽略；不启动网络。
+key_dispatch.rs[EU5T]: F:覆盖层按键分发 | R:- | A:KeyDispatcher | S:只做本地键位映射；不访问外部进程。
+main.rs[XU6T]: F:覆盖层独立进程入口：本地状态与版本化 IPC | R:code:crates/sprite-shell/src/ipc.rs,code:crates/sprite-shell/src/overlay.rs | A:main | S:只启动本地 shell；不得打开网络端口或创建真实窗口。
+overlay.rs[MU6T]: F:shell 覆盖层状态包装 | R:code:crates/anhei-miaomiao-platform/src/overlay/mod.rs | A:ShellOverlay | S:默认待机；渲染失败不 panic。
+script_host.rs[EU5T]: F:脚本宿主占位：登记本地脚本名 | R:- | A:ScriptHost | S:只记录名称，不执行、不联网。
+
+===/<repository>/data/offline/===
+affixes.json[FC6T]: F:离线词缀目录副本：供 data 目录整体替换的词缀数据 | R:code:assets/loot/affixes.json,code:crates/anhei-miaomiao-lib/src/application/loot_filter.rs | A:schemaVersion,affixes[] | S:与 assets/loot/affixes.json 内容一致；两处不一致会让筛选与 TTS 归类出现分歧，改一处必须同步另一处
+announcements.json[FC4T]: F:本地静态公告：使用提示、快捷键与风险自负声明 | R:code:crates/anhei-miaomiao-lib/src/application/world_map_application.rs | A:announcements[].title,announcements[].body | S:纯本地文案，禁止携带任何外链或上报参数
+d4-horadric-affixes-s16.json[FC6S]: F:S16 赫拉迪姆词缀样本：6 条已核对区间，按部位-套装组织 | R:code:docs/DATA-SOURCES.md,code:data/offline/affixes.json | A:affixes[].setId,affixes[].slot,affixes[].unit | S:仅 6/57 条样本；赫拉迪姆词缀不可与普通词缀混算，S17 可能重做
+enchant-candidates.json[FC4T]: F:离线附魔候选副本：与 assets 中的权重表保持一致 | R:code:assets/loot/enchant-candidates.json | A:candidates[] | S:仅供本地脚本读取，不得据此推断官方概率
+mcp-tools.json[FS6T]: F:本地 MCP 工具清单模板 | R:code:crates/anhei-miaomiao-lib/src/application/mcp_server.rs | A:workflow.list,workflow.dry_run,workflow.run,workflow.template.save | S:只允许回环工具；不得加入店铺或交易写工具。
+offline-pack.schema.json[FC5T]: F:离线包清单：声明各 offline 文件必需字段与损坏处理约定 | R:code:crates/anhei-miaomiao-offline/src/validate.rs | A:files.*.required,notes | S:新增 offline 文件必须在此登记 required，否则快照损坏时无法给出准确提示
+poi-locations.json[FC5L]: F:离线兴趣点数据：59 个原创占位点位与类型 | R:code:crates/anhei-miaomiao-lib/src/application/world_map_application.rs | A:pois[].id,pois[].kind,pois[].x | S:坐标为本地画布坐标；替换文件后必须重载快照才生效，程序不会热监听文件
+regions.json[FC4T]: F:离线区域数据：6 个原创区域与等级区间 | R:code:crates/anhei-miaomiao-offline/src/fallback.rs | A:regions[].id,regions[].levelMin | S:levelMin 必须不大于 levelMax，否则区间展示会出现负跨度
+unique-items.json[FC4T]: F:离线暗金目录副本：5 条原创示例 | R:code:assets/loot/unique-items.json | A:uniqueItems[].id | S:示例数据，不得写入真实游戏数值或受版权保护的名称
+world-events-schedule.json[FC6T]: F:离线世界事件时间表：锚点、周期、偏移与时长 | R:code:crates/anhei-miaomiao-offline/src/snapshot.rs | A:anchorMs,events[].periodMs,events[].durationMs | S:周期为 0 视为不可用事件；锚点固定后所有倒计时都是确定性计算，不得联网校准
+world-map-names.json[FC7L]: F:离线地名清单：1762 条原创占位地名，供离线检索 | R:code:crates/anhei-miaomiao-lib/src/application/world_map_application.rs | A:names[].id,names[].name,names[].region | S:条目数是验收口径（1762）；增删会改变地图检索结果与统计断言，需同步更新测试
+worm-routes.json[FC5T]: F:离线蠕虫路线副本：与 assets 中路线数据一致 | R:code:assets/world-atlas/worm-routes.json | A:routes[].points[] | S:点序即行进顺序；与 assets 版本不一致会导致巡游与资产预览不同步
+worm-tours.json[FC4T]: F:离线巡游配置副本：路线绑定与循环上限 | R:code:assets/world-atlas/worm-tours.json | A:tours[].routeId | S:routeId 必须能解析到 routes，否则巡游无路线可用
+
+===/<repository>/docs/===
+COMPLIANCE.md[SG6T]: F:合规与风险声明：离线承诺、无商业社交能力、自动化风险与版权边界 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/system_cmd.rs | A:- | S:声明文案必须与 system_cmd 的合规正文保持一致；不得写入任何联网能力或担保承诺
+DATA-SOURCES.md[SG8S]: F:游戏数据来源与字段契约：d2core 可查证范围、字段级对照、可信度与不确定项 | R:code:data/offline/offline-pack.schema.json,code:tools/check_data_contract.py | A:- | S:版本基准 3.3.0/S16；词缀区间随物品强度缩放，只对『野蛮人+头盔』上下文有效；技能/暗金/掉落/事件时间表站点未覆盖，不得声称已对齐
+FEATURES.md[SG8S]: F:五大功能域的实现矩阵：实现位置、状态口径与去商业化差异 | R:code:README.md,code:docs/IMPLEMENTATION-MATRIX.md | A:- | S:状态口径必须与代码一致：有真实副作用才写可运行，接口桩不得写成已实现；新增能力需同步更新本表
+IMPLEMENTATION-MATRIX.md[SG8S]: F:需求-实现对照矩阵：110 项严格口径、33 项删除清单与本地化改造项 | R:code:docs/COMPLIANCE.md,code:README.md | A:- | S:110 项口径 = 143 − 9 − 1 − 23；与 04 文档字面 134 口径差 1 仅因 F-102，改计数必须同时说明口径
+REPLICA-NOTES.md[SG7S]: F:复刻进度与偏差清单：已完成范围、明确不做项、仍存偏差与后续计划 | R:code:docs/COMPLIANCE.md,code:frontend/src/ui/sound.ts | A:- | S:只对齐结构与交互，不复制图标/色值/音效；像素比对未完成，需用户提供同尺寸截图才能收敛
+TEST-REPORT.md[SG7S]: F:测试报告：470 项通过、分模块覆盖、断网验证方法与已知限制 | R:code:docs/IMPLEMENTATION-MATRIX.md | A:- | S:数字必须与最近一次全量运行一致；更新测试数时同步改汇总表，避免报告与真实结果脱节
+UI-INVENTORY.md[SG6S]: F:原程序界面勘察记录：首屏结构、导航项、卡片布局、阻碍点与待勘察清单 | R:code:docs/REPLICA-NOTES.md | A:- | S:含会员/千岛/社交等商业模块，明确标注不复刻；鼠标注入被拒，逐页截图需用户手动切页配合
+aoci.md[SG8S]: F:AOCI 集成说明：规范摘要、目录、命令、更新流程与方案对比 | R:code:crates/anhei-miaomiao-aoci/src/lib.rs | A:- | S:索引文件不得加入 .gitignore；索引更新必须走 apply 走治理，禁止手改后直接提交
+
+===/<repository>/docs/schemas/===
+macro-workbench.schema.json[FC7T]: F:宏工作台 JSON Schema | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:- | S:旧字段必须继续被接受，不得标为 required，否则旧存档校验失败
+settings.schema.json[FC7T]: F:设置文件 JSON Schema | R:code:crates/anhei-miaomiao-store/src/schema.rs | A:- | S:additionalProperties 保持 true 以兼容未知字段；schemaVersion 的 const 必须与 SCHEMA_VERSION 同步
+workflow.schema.json[FC6T]: F:工作流 IR JSON Schema | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:- | S:kind 必须允许未知字符串，与 NodeKind::Unknown 的容错行为一致
+
+===/<repository>/frontend/===
+index.html[EU6T]: F:Vite 前端 HTML 入口与挂载点 | R:code:frontend/src/main.tsx | A:#root | S:挂载点 id 必须是 root；脚本入口必须是 /src/main.tsx；标题保持「暗黑喵喵」
+package-lock.json[FV7L]: F:前端 npm 依赖树的版本与完整性锁定 | R:code:frontend/package.json | A:frontend/package-lock.json | S:必须与 package.json 同步提交；由 npm 生成，不手工改依赖版本
+package.json[FV6T]: F:前端依赖、脚本与构建命令声明 | R:code:frontend/vite.config.ts,code:frontend/tsconfig.json | A:scripts.dev,scripts.build,scripts.preview | S:build 必须先 tsc --noEmit 再 vite build；依赖只用于本地界面，不得加入网络服务客户端
+postcss.config.js[FV5T]: F:PostCSS 插件管道 | R:code:frontend/tailwind.config.ts | A:postcss.config.js | S:必须启用 tailwindcss 与 autoprefixer；移除任一插件会导致样式或前缀失效
+tailwind.config.ts[FV5T]: F:Tailwind 内容扫描范围与主题色 | R:code:frontend/postcss.config.js,code:frontend/index.html | A:content,theme.extend.colors | S:content 必须覆盖 index.html 与 src；accent #ffb347 是界面主色契约
+tsconfig.json[FC5T]: F:前端 TypeScript 严格编译配置 | R:code:frontend/package.json | A:tsconfig.json | S:strict 与 noEmit 必须保持开启；include 必须覆盖 src 与 vite.config.ts
+vite.config.ts[FV5T]: F:Vite 构建配置：React 插件与输出目录 | R:code:frontend/package.json | A:vite.config.ts | S:outDir 必须是 dist 且 emptyOutDir=true；不得添加代理或远端地址
+
+===/<repository>/frontend/src/===
+App.tsx[AU7T]: F:首屏外壳：读取元数据、展示版本与当前视图 | R:code:frontend/src/api/invoke.ts | A:App | S:无窗口外壳时必须走本地兜底数据，不得发请求；标题取自 zh-CN.json
+index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/body/#root 必须 100% 高且无外边距，否则出现滚动条错位
+main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
+
+===/<repository>/frontend/src/api/===
+bridge.ts[IN7S]: F:前端桥接客户端：健康/状态/截图/点击，桥未连接时明确报错 | R:code:crates/anhei-bridge/src/main.rs | A:health,state,capture,click,BridgeError | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误，不得静默伪造成功
+events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
+invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
+types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
+
+===/<repository>/frontend/src/components/===
+DebugLogWindow.tsx[AU4T]: F:本地调试日志窗口 | R:code:frontend/src/pages/WorkflowEditor.tsx | A:DebugLogWindow | S:只展示内存文本；不发请求。
+FeatureBar.tsx[AU5T]: F:功能条本地按钮组 | R:- | A:FeatureBar | S:无权限判断；不发请求。
+LuaEditor.tsx[AU5T]: F:纯本地 Lua 编辑器：环境选择、文本编辑与本地预检 | R:code:frontend/src/pages/MagicBox.tsx | A:LuaEditor,LuaEnv | S:不得发起网络请求；定时任务环境必须直接提示零能力。
+RadialWheel.tsx[AU5T]: F:轮盘 SVG 本地绘制 | R:- | A:RadialWheel | S:只根据 selected 渲染；无权限字段。
+Sidebar.tsx[AU5T]: F:左侧主导航：功能中心/按键宏/战利品/工具箱/工作流 + AI/设置 | R:code:frontend/src/App.tsx | A:Sidebar,ViewId | S:导航项与 App 的 ViewId 必须同步，改名会静默丢页
+StatusHud.tsx[AU4T]: F:覆盖层状态 HUD | R:- | A:StatusHud | S:只展示本地状态；不发请求。
+WindowControls.tsx[AU5T]: F:窗口显隐控制 | R:- | A:WindowControls | S:地图按钮始终可点；无权限判断。
+WorkflowCanvas.tsx[AU5T]: F:本地工作流画布：节点与连线渲染 | R:code:frontend/src/pages/WorkflowEditor.tsx | A:WorkflowCanvas,CanvasNode,CanvasEdge | S:只渲染节点与连线；不加载远端资源。
+
+===/<repository>/frontend/src/i18n/===
+en-US.json[AL5T]: F:英文界面文案 | R:- | A:- | S:与 zh-CN.json 的 key 必须同步增删
+zh-CN.json[AL5T]: F:中文界面文案 | R:- | A:- | S:key 结构必须与 en-US.json 完全一致，缺 key 会渲染成 undefined
+
+===/<repository>/frontend/src/pages/===
+AIAssistant.tsx[AU5T]: F:AI 助手页：本地规则判定演示与 BYOK 模式提示，不发网络请求 | R:code:frontend/src/api/invoke.ts | A:AIAssistant | S:默认模式显示 local-rules；不得在页面内直接发起 fetch 或 WebSocket 调用
+AntiCensor.tsx[AU4T]: F:一键反和谐页：风险提示、目录选择与计划校验 | R:code:crates/anhei-miaomiao-lib/src/application/anti_censor.rs | A:AntiCensor | S:未勾选确认时必须拒绝；页面不得内置任何资源下载
+Clicker.tsx[AU5T]: F:鼠标连点器页：间隔/次数/按键配置与时刻预览 | R:code:crates/anhei-miaomiao-lib/src/application/clicker.rs | A:Clicker | S:前端校验阈值必须与后端一致（10ms / 100000）
+Events.tsx[AU6S]: F:世界事件提醒页：本地时钟倒计时与进行中标记 | R:code:crates/anhei-miaomiao-lib/src/application/world_events_application.rs | A:Events | S:倒计时必须与后端 countdown 同算法；不得引入网络对时
+Home.tsx[AU5T]: F:功能中心入口墙：七个可用功能入口（被删交易入口不再出现） | R:code:frontend/src/components/Sidebar.tsx | A:Home | S:入口集合必须与后端已实现模块一致，不得为已删功能保留入口
+Loot.tsx[AU5T]: F:战利品筛选页：本地规则演示与装等过滤 | R:code:frontend/src/pages/Home.tsx | A:Loot | S:演示规则要与后端 loot_filter 默认规则同构，改规则需两端同步
+MacroWorkbench.tsx[AU7S]: F:按键宏页：步骤编辑、间隔调节与时间线预览 | R:code:frontend/src/pages/Home.tsx | A:MacroWorkbench | S:时间线只做预览，真实下发由后端宏调度器执行；停止提示必须标明 CTRL+F12
+MagicBox.tsx[AU6T]: F:魔盒页面：示例脚本选择与本地预检展示 | R:code:frontend/src/components/LuaEditor.tsx | A:MagicBox | S:页面只读本地示例，不请求后端；运行结果仅来自本地预检。
+Settings.tsx[AU5T]: F:设置页：仅本地开关与信息展示，无账号/会员/订阅/自动更新开关 | R:code:frontend/src/pages/AIAssistant.tsx | A:Settings | S:不得新增自动更新检查、埋点或账号相关开关；所有开关只影响本地行为
+ToolPages.tsx[AU7S]: F:轻量工具页集合：伤害对比、消息通知、截图录屏、巅峰盘 | R:code:frontend/src/pages/Home.tsx | A:DamageCompare,NotifyPanel,CapturePanel,ParagonPanel | S:四个组件共用同一文件，改动单个组件不要影响其它三个的导出名
+Toolbox.tsx[AU5T]: F:工具箱：三张主卡与六个更多工具入口 | R:code:frontend/src/pages/Home.tsx | A:Toolbox | S:卡片跳转 id 必须是 ViewId 的合法值
+WorkflowEditor.tsx[AU6T]: F:工作流页面：本地画布、演练与调试窗口 | R:code:frontend/src/components/WorkflowCanvas.tsx,code:frontend/src/components/DebugLogWindow.tsx | A:WorkflowEditor | S:演练只做本地计划；页面不发请求。
+WorldMap.tsx[AU6T]: F:世界地图页面：常驻开放 | R:code:frontend/src/components/StatusHud.tsx,code:frontend/src/components/WindowControls.tsx | A:WorldMap | S:地图面板无门槛；不加载远端资源。
+
+===/<repository>/frontend/src/ui/===
+Toast.tsx[AU5S]: F:全局轻提示：成功/失败/信息三色，带进出场动画与自动消失 | R:code:frontend/src/ui/sound.ts | A:ToastProvider,useToast | S:最多同时显示 3 条、错误 4.2s 成功 2.6s；提示不得替代页内错误详情
+sound.ts[AU4S]: F:界面音效：合成 WAV 播放与本地开关持久化 | R:code:frontend/src/ui/Toast.tsx | A:playSound,setSoundEnabled,isSoundEnabled | S:音效为程序合成原创短音(public/sounds/*.wav)，不得替换为第三方采样；音频不可用时静默降级
+
+===/<repository>/scripts/api/===
+input.luau[SE5T]: F:键鼠能力签名声明 | R:code:crates/anhei-miaomiao-lua/src/capabilities.rs | A:keyboard.tap,keyboard.down,keyboard.up,mouse.click,mouse.move | S:不暴露窗口或进程能力；不得访问网络。
+macro.luau[SE5T]: F:宏与状态发布能力签名声明 | R:code:crates/anhei-miaomiao-lua/src/capabilities.rs | A:macro.start,macro.stop,macro.interact,status.publish | S:status.publish 仅魔盒环境可用；不得把状态发布当成外部控制。
+notify.luau[SE5T]: F:系统通知能力签名声明 | R:code:crates/anhei-miaomiao-lua/src/capabilities.rs,code:crates/anhei-miaomiao-lib/src/application/lua_callbacks.rs | A:notify.send | S:只走系统通知，不接受远端通道路由。
+vision.luau[SE5T]: F:视觉能力签名声明（魔盒与工作流共享） | R:code:crates/anhei-miaomiao-lua/src/capabilities.rs | A:vision.find_text,vision.wait_text_gone,vision.read_text,vision.read_slot_grid | S:只声明签名，不实现；不得声明网络能力。
+
+===/<repository>/scripts/magic-box/===
+discard_junk.lua[AE4T]: F:一键丢弃示例：扫描槽位并丢弃杂物 | R:code:scripts/api/vision.luau,code:scripts/api/input.luau | A:discard_junk | S:只调用白名单能力；不得硬编码网络地址或外部进程。
+enchant_reroll.lua[EE4T]: F:自动附魔示例脚本：按权重表挑选候选并提交附魔 | R:code:scripts/magic-box/discard_junk.lua | A:- | S:只调用能力白名单内的 vision/item/input/notify；候选为空必须提示而不是盲点坐标
+stash_and_sell.lua[AE4T]: F:入库并出手示例：确认仓库后移动可出手装备 | R:code:scripts/api/vision.luau,code:scripts/api/input.luau | A:stash_and_sell | S:只调用白名单能力；不得访问仓库外的外部服务。
+temper_forge.lua[EE4T]: F:自动回火示例脚本：重试到上限并逐次播报结果 | R:code:scripts/magic-box/enchant_reroll.lua | A:- | S:必须设重试上限，否则找不到回火入口时会无限循环耗尽预算
+
+===/<repository>/scripts/workflow/nodes/===
+condition.lua[SW5T]: F:工作流条件节点示例 | R:code:scripts/workflow/nodes/vision_find_text.lua | A:condition | S:只读上下文并返回 result；不产生副作用。
+notify.lua[SW5T]: F:工作流通知节点示例 | R:code:crates/anhei-miaomiao-lib/src/application/lua_callbacks.rs | A:notify | S:固定调用系统通知；不接受远端路由参数。
+vision_find_text.lua[SW5T]: F:工作流视觉节点示例 | R:code:scripts/api/vision.luau | A:vision_find_text | S:只调用视觉白名单；不访问网络。
+
+===/<repository>/tests/fixtures/===
+offline_pack_bad.json[TQ4T]: F:离线包损坏样本：版本过高且字段类型错误 | R:code:crates/anhei-miaomiao-offline/src/snapshot.rs | A:schemaVersion | S:故意保持不可解析状态；若修好它会让兜底与版本校验测试失去意义
+
+===/<repository>/tests/integration/===
+command_scan.rs[TQ8S]: F:机械扫描：被删命令族与外部端点字符串必须为零，前端事件名必须在后端白名单内 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs,code:frontend/src/api/events.ts | A:forbidden_endpoints_and_removed_families_are_absent,frontend_event_names_are_declared_in_backend_whitelist | S:扫描范围排除 target/node_modules/dist；新增合法端点会立刻让该测试失败，这是刻意设计的回归闸门
+data_contract.rs[TQ7S]: F:数据契约测试：来源字段、版本、可信度分布与区间自洽 | R:code:data/offline/affixes.json,code:data/offline/d4-horadric-affixes-s16.json | A:schema_declares_provenance_policy_and_unsupported_sources,affixes_carry_source_version_and_confidence | S:断言 verified≥7 且未核对项恰为 affix.crit_damage；改数据时先改来源再改断言
+disconnect_regression.rs[TQ9S]: F:断网回归：宏/急停/视觉/工作流/离线地图/本地AI/通知/MCP 策略/手柄诊断九链路 | R:code:crates/anhei-miaomiao-lib/src/application/macro_engine/scheduler.rs,code:crates/anhei-miaomiao-lib/src/application/mcp_server.rs | A:chain_1_macro_start_and_stop_work_offline,chain_8_mcp_rejects_wildcard_and_accepts_loopback_policy | S:只用 Stub/Mock，不启动子进程；MCP 仅校验回环策略并立即 stop，避免占用端口
+loot_filter_smoke.rs[TQ7T]: F:P7 冒烟：离线词缀端到端筛选与缺失脚本提示 | R:code:crates/anhei-miaomiao-lib/src/application/loot_filter.rs,code:crates/anhei-miaomiao-lib/src/application/magic_box.rs | A:- | S:只允许内嵌原创数据，禁止读取用户目录或真实游戏，否则测试会污染本机状态
+macro_smoke.rs[TQ8M]: F:P3 端到端冒烟：加载夹具方案、启动宏、验证降级与急停逆序 | R:code:crates/anhei-miaomiao-lib/src/application/macro_engine/scheduler.rs,code:crates/anhei-miaomiao-input/src/emergency_stop.rs | A:- | S:只用 MockBackend 与临时目录，不触碰真实输入；启动路径禁用词扫描依赖 scheduler.rs 文本，改文件名会误报
+offline_contract.rs[TQ8S]: F:离线契约：完整数据集加载、损坏兜底、地图无门槛、倒计时确定性 | R:code:crates/anhei-miaomiao-offline/src/snapshot.rs,code:crates/anhei-miaomiao-lib/src/application/world_map_application.rs | A:full_offline_dataset_loads_without_warnings,map_panel_opens_repeatedly_without_any_gate | S:断言固定 1762 地名与 59 POI；替换数据集会让计数断言失败，需同步更新期望值
+
+===/<repository>/tools/===
+check_data_contract.py[XG6S]: F:离线数据契约校验脚本：来源、版本、可信度、区间自洽 | R:code:data/offline/offline-pack.schema.json,code:tests/integration/data_contract.rs | A:main,check_provenance,check_entries | S:退出码非 0 即视为契约破坏；unverified 条目只提示不阻断，但禁止参与判定
+gen_offline_data.py[XG5S]: F:离线数据生成脚本：按模板产出 1762 地名、59 POI 与事件/公告样例 | R:code:data/offline/world-map-names.json | A:main,gen_map_names,gen_pois | S:仅开发期使用，标准库实现；产物必须保持原创占位，不得写入受版权保护的真实数据

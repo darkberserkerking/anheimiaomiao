@@ -1,0 +1,435 @@
+//! Windows 真实能力：GDI 抓屏（BMP）、SendInput 鼠标与键盘。
+//!
+//! 只在显式 API 调用时执行；单元测试不触发任何真实输入。
+
+use std::ffi::c_void;
+
+use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::Graphics::Gdi::{
+    BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits,
+    ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, HGDIOBJ, SRCCOPY,
+};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP,
+    MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP,
+    MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEINPUT, VK_ESCAPE, VK_F1, VK_RETURN,
+    VK_SPACE, VK_TAB,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, FindWindowW, GetSystemMetrics, GetWindowRect, GetWindowTextLengthW,
+    GetWindowTextW, IsWindowVisible, SetCursorPos, SetForegroundWindow, ShowWindow, SM_CXSCREEN,
+    SM_CYSCREEN, SW_RESTORE,
+};
+
+/// 截图结果。
+pub struct ScreenShot {
+    pub path: String,
+    pub name: String,
+    pub width: i32,
+    pub height: i32,
+    pub bytes: usize,
+}
+
+/// 一个可见窗口的描述。
+#[derive(Debug, Clone)]
+pub struct WindowInfo {
+    pub title: String,
+    pub width: i32,
+    pub height: i32,
+}
+
+extern "system" fn enum_proc(hwnd: HWND, lparam: isize) -> i32 {
+    unsafe {
+        if IsWindowVisible(hwnd) == 0 {
+            return 1;
+        }
+        let len = GetWindowTextLengthW(hwnd);
+        if len <= 0 {
+            return 1;
+        }
+        let mut buffer = vec![0u16; (len + 1) as usize];
+        let copied = GetWindowTextW(hwnd, buffer.as_mut_ptr(), len + 1);
+        if copied <= 0 {
+            return 1;
+        }
+        let title = String::from_utf16_lossy(&buffer[..copied as usize]);
+        let mut rect: windows_sys::Win32::Foundation::RECT = std::mem::zeroed();
+        if GetWindowRect(hwnd, &mut rect) == 0 {
+            return 1;
+        }
+        let width = rect.right - rect.left;
+        let height = rect.bottom - rect.top;
+        if width < 200 || height < 200 {
+            return 1;
+        }
+        let list = &mut *(lparam as *mut Vec<WindowInfo>);
+        list.push(WindowInfo {
+            title,
+            width,
+            height,
+        });
+        1
+    }
+}
+
+/// 列出所有可见且有标题的窗口（含尺寸），供上层挑选目标窗口。
+pub fn list_windows() -> Vec<WindowInfo> {
+    let mut list: Vec<WindowInfo> = Vec::new();
+    unsafe {
+        EnumWindows(Some(enum_proc), &mut list as *mut Vec<WindowInfo> as isize);
+    }
+    list
+}
+
+/// 屏幕矩形。
+#[derive(Debug, Clone, Copy)]
+struct Rect {
+    left: i32,
+    top: i32,
+    width: i32,
+    height: i32,
+}
+
+/// 按标题查找可见窗口并取其屏幕矩形。
+fn find_window_rect(title: &str) -> Option<Rect> {
+    let mut wide: Vec<u16> = title.encode_utf16().collect();
+    wide.push(0);
+    unsafe {
+        let hwnd = FindWindowW(std::ptr::null(), wide.as_ptr());
+        if hwnd.is_null() || IsWindowVisible(hwnd) == 0 {
+            return None;
+        }
+        let mut rect: windows_sys::Win32::Foundation::RECT = std::mem::zeroed();
+        if GetWindowRect(hwnd, &mut rect) == 0 {
+            return None;
+        }
+        let width = rect.right - rect.left;
+        let height = rect.bottom - rect.top;
+        if width <= 0 || height <= 0 {
+            return None;
+        }
+        Some(Rect {
+            left: rect.left,
+            top: rect.top,
+            width,
+            height,
+        })
+    }
+}
+
+/// 主屏尺寸。
+pub fn screen_size() -> (i32, i32) {
+    unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) }
+}
+
+/// 抓取主屏并保存为 BMP。
+pub fn capture_screen() -> Result<ScreenShot, String> {
+    let (width, height) = screen_size();
+    capture_region(0, 0, width, height, "screen")
+}
+
+/// 把指定标题的窗口还原并置前；成功返回窗口矩形。
+pub fn focus_window(title: &str) -> Result<(i32, i32, i32, i32), String> {
+    let mut wide: Vec<u16> = title.encode_utf16().collect();
+    wide.push(0);
+    unsafe {
+        let hwnd = FindWindowW(std::ptr::null(), wide.as_ptr());
+        if hwnd.is_null() {
+            return Err(format!("未找到窗口：{title}"));
+        }
+        ShowWindow(hwnd, SW_RESTORE);
+        SetForegroundWindow(hwnd);
+    }
+    window_rect(title)
+}
+
+/// 按标题返回窗口在屏幕上的矩形（left, top, width, height）。
+pub fn window_rect(title: &str) -> Result<(i32, i32, i32, i32), String> {
+    let rect = find_window_rect(title).ok_or_else(|| format!("未找到可见窗口：{title}"))?;
+    Ok((rect.left, rect.top, rect.width, rect.height))
+}
+
+/// 按窗口标题抓取该窗口区域；窗口不存在时返回明确错误。
+pub fn capture_window(title: &str) -> Result<ScreenShot, String> {
+    let rect = find_window_rect(title)
+        .ok_or_else(|| format!("未找到可见窗口：{title}"))?;
+    capture_region(rect.left, rect.top, rect.width, rect.height, "window")
+}
+
+/// 抓取屏幕上的指定区域并保存为 BMP。
+fn capture_region(offset_x: i32, offset_y: i32, width: i32, height: i32, tag: &str) -> Result<ScreenShot, String> {
+    unsafe {
+        if width <= 0 || height <= 0 {
+            return Err("区域尺寸无效".to_owned());
+        }
+
+        let screen_dc = GetDC(std::ptr::null_mut() as HWND);
+        if screen_dc.is_null() {
+            return Err("GetDC 失败".to_owned());
+        }
+        let mem_dc = CreateCompatibleDC(screen_dc);
+        if mem_dc.is_null() {
+            ReleaseDC(std::ptr::null_mut() as HWND, screen_dc);
+            return Err("CreateCompatibleDC 失败".to_owned());
+        }
+        let bitmap = CreateCompatibleBitmap(screen_dc, width, height);
+        if bitmap.is_null() {
+            DeleteDC(mem_dc);
+            ReleaseDC(std::ptr::null_mut() as HWND, screen_dc);
+            return Err("CreateCompatibleBitmap 失败".to_owned());
+        }
+        let previous = SelectObject(mem_dc, bitmap as HGDIOBJ);
+        if BitBlt(mem_dc, 0, 0, width, height, screen_dc, offset_x, offset_y, SRCCOPY) == 0 {
+            SelectObject(mem_dc, previous);
+            DeleteObject(bitmap as HGDIOBJ);
+            DeleteDC(mem_dc);
+            ReleaseDC(std::ptr::null_mut() as HWND, screen_dc);
+            return Err("BitBlt 失败".to_owned());
+        }
+
+        let mut info: BITMAPINFO = std::mem::zeroed();
+        info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        info.bmiHeader.biWidth = width;
+        info.bmiHeader.biHeight = -height;
+        info.bmiHeader.biPlanes = 1;
+        info.bmiHeader.biBitCount = 32;
+        info.bmiHeader.biCompression = 0;
+
+        let pixel_bytes = (width as usize) * (height as usize) * 4;
+        let mut pixels = vec![0u8; pixel_bytes];
+        let scanned = GetDIBits(
+            mem_dc,
+            bitmap,
+            0,
+            height as u32,
+            pixels.as_mut_ptr() as *mut c_void,
+            &mut info,
+            DIB_RGB_COLORS,
+        );
+        SelectObject(mem_dc, previous);
+        DeleteObject(bitmap as HGDIOBJ);
+        DeleteDC(mem_dc);
+        ReleaseDC(std::ptr::null_mut() as HWND, screen_dc);
+
+        if scanned == 0 {
+            return Err("GetDIBits 失败".to_owned());
+        }
+
+        let dir = crate::state::shots_dir();
+        std::fs::create_dir_all(&dir).map_err(|error| format!("创建截图目录失败: {error}"))?;
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis();
+        let name = format!("{tag}-{stamp}.bmp");
+        let path = dir.join(&name);
+
+        let data = encode_bmp(width, height, &pixels);
+        std::fs::write(&path, &data).map_err(|error| format!("写入截图失败: {error}"))?;
+
+        Ok(ScreenShot {
+            path: path.to_string_lossy().to_string(),
+            name,
+            width,
+            height,
+            bytes: data.len(),
+        })
+    }
+}
+
+fn encode_bmp(width: i32, height: i32, pixels: &[u8]) -> Vec<u8> {
+    let pixel_bytes = pixels.len() as u32;
+    let file_size = 14 + 40 + pixel_bytes;
+    let mut out = Vec::with_capacity(file_size as usize);
+
+    out.extend_from_slice(b"BM");
+    out.extend_from_slice(&file_size.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&54u32.to_le_bytes());
+
+    out.extend_from_slice(&40u32.to_le_bytes());
+    out.extend_from_slice(&width.to_le_bytes());
+    out.extend_from_slice(&(-height).to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&pixel_bytes.to_le_bytes());
+    out.extend_from_slice(&2835i32.to_le_bytes());
+    out.extend_from_slice(&2835i32.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+
+    out.extend_from_slice(pixels);
+    out
+}
+
+/// 移动鼠标到指定坐标。
+pub fn move_to(x: i32, y: i32) -> Result<(), String> {
+    let (width, height) = screen_size();
+    if x < 0 || y < 0 || x >= width || y >= height {
+        return Err(format!("坐标越界：({x}, {y}) 不在 {width}×{height} 屏幕内"));
+    }
+    unsafe {
+        if SetCursorPos(x, y) == 0 {
+            return Err("SetCursorPos 失败".to_owned());
+        }
+    }
+    Ok(())
+}
+
+/// 在指定坐标执行真实点击，返回实际发送次数。
+pub fn click_at(
+    x: i32,
+    y: i32,
+    button: &str,
+    clicks: u32,
+    interval_ms: u64,
+    should_stop: &dyn Fn() -> bool,
+) -> Result<u32, String> {
+    let (down, up) = match button {
+        "left" => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
+        "right" => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+        "middle" => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
+        other => return Err(format!("未知鼠标键: {other}")),
+    };
+
+    move_to(x, y)?;
+
+    let mut sent = 0u32;
+    for index in 0..clicks {
+        if should_stop() {
+            break;
+        }
+        for flag in [down, up] {
+            let mut input: INPUT = unsafe { std::mem::zeroed() };
+            input.r#type = INPUT_MOUSE;
+            input.Anonymous = unsafe { std::mem::zeroed() };
+            input.Anonymous.mi = MOUSEINPUT {
+                dx: 0,
+                dy: 0,
+                mouseData: 0,
+                dwFlags: flag,
+                time: 0,
+                dwExtraInfo: 0,
+            };
+            let written = unsafe { SendInput(1, &input, std::mem::size_of::<INPUT>() as i32) };
+            if written == 0 {
+                return Err("SendInput 被系统拒绝".to_owned());
+            }
+        }
+        sent += 1;
+        if index + 1 < clicks {
+            std::thread::sleep(std::time::Duration::from_millis(interval_ms));
+        }
+    }
+    Ok(sent)
+}
+
+/// 解析按键名到虚拟键码。
+///
+/// 支持 `A`~`Z`、`0`~`9`、`F1`~`F12` 与常见功能键。
+pub fn parse_key(name: &str) -> Result<u16, String> {
+    let upper = name.trim().to_ascii_uppercase();
+    if upper.is_empty() {
+        return Err("按键名为空".to_owned());
+    }
+    if upper.len() == 1 {
+        let ch = upper.chars().next().unwrap_or(' ');
+        if ch.is_ascii_alphabetic() {
+            return Ok(ch.to_ascii_uppercase() as u16);
+        }
+        if ch.is_ascii_digit() {
+            return Ok(ch as u16);
+        }
+    }
+    let special = match upper.as_str() {
+        "ENTER" | "RETURN" => Some(VK_RETURN),
+        "ESC" | "ESCAPE" => Some(VK_ESCAPE),
+        "SPACE" => Some(VK_SPACE),
+        "TAB" => Some(VK_TAB),
+        other if other.starts_with('F') && other.len() <= 3 => other[1..]
+            .parse::<u16>()
+            .ok()
+            .filter(|index| (1..=12).contains(index))
+            .map(|index| VK_F1 + index - 1),
+        _ => None,
+    };
+    special.ok_or_else(|| format!("不支持的按键: {name}"))
+}
+
+/// 发送一次按键（可指定按住时长）。
+pub fn press_key(vk: u16, hold_ms: u64) -> Result<(), String> {
+    unsafe {
+        let mut down: INPUT = std::mem::zeroed();
+        down.r#type = INPUT_KEYBOARD;
+        down.Anonymous = std::mem::zeroed();
+        down.Anonymous.ki = KEYBDINPUT {
+            wVk: vk,
+            wScan: 0,
+            dwFlags: 0,
+            time: 0,
+            dwExtraInfo: 0,
+        };
+        if SendInput(1, &down, std::mem::size_of::<INPUT>() as i32) == 0 {
+            return Err("按下按键被系统拒绝".to_owned());
+        }
+        if hold_ms > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(hold_ms));
+        }
+        let mut up: INPUT = std::mem::zeroed();
+        up.r#type = INPUT_KEYBOARD;
+        up.Anonymous = std::mem::zeroed();
+        up.Anonymous.ki = KEYBDINPUT {
+            wVk: vk,
+            wScan: 0,
+            dwFlags: KEYEVENTF_KEYUP,
+            time: 0,
+            dwExtraInfo: 0,
+        };
+        if SendInput(1, &up, std::mem::size_of::<INPUT>() as i32) == 0 {
+            return Err("释放按键被系统拒绝".to_owned());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn letters_and_digits_map_to_vk() {
+        assert_eq!(parse_key("a").expect("A"), 'A' as u16);
+        assert_eq!(parse_key("Z").expect("Z"), 'Z' as u16);
+        assert_eq!(parse_key("7").expect("7"), '7' as u16);
+    }
+
+    #[test]
+    fn named_keys_map_to_vk() {
+        assert_eq!(parse_key("enter").expect("enter"), VK_RETURN);
+        assert_eq!(parse_key("esc").expect("esc"), VK_ESCAPE);
+        assert_eq!(parse_key("space").expect("space"), VK_SPACE);
+        assert_eq!(parse_key("tab").expect("tab"), VK_TAB);
+        assert_eq!(parse_key("f9").expect("f9"), VK_F1 + 8);
+    }
+
+    #[test]
+    fn unknown_key_is_rejected() {
+        assert!(parse_key("").is_err());
+        assert!(parse_key("F13").is_err());
+        assert!(parse_key("HYPER").is_err());
+    }
+
+    #[test]
+    fn bmp_header_is_well_formed() {
+        let pixels = vec![0u8; 4 * 2 * 2];
+        let data = encode_bmp(2, 2, &pixels);
+        assert_eq!(&data[0..2], b"BM");
+        assert_eq!(data.len(), 54 + 16);
+        assert_eq!(
+            u32::from_le_bytes([data[2], data[3], data[4], data[5]]) as usize,
+            data.len()
+        );
+    }
+}

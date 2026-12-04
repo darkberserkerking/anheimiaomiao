@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "transport": "127.0.0.1",
+  "tools": [
+    {
+      "name": "workflow.list",
+      "description": "列出本地工作流模板",
+      "write": false,
+      "result": "templates"
+    },
+    {
+      "name": "workflow.dry_run",
+      "description": "演练本地工作流，返回影响清单",
+      "write": false,
+      "result": "dry-run-report"
+    },
+    {
+      "name": "workflow.run",
+      "description": "运行本地工作流，需要二次确认",
+      "write": true,
+      "result": "run-report"
+    },
+    {
+      "name": "workflow.template.save",
+      "description": "保存本地工作流模板，需要二次确认",
+      "write": true,
+      "result": "saved-template"
+    },
+    {
+      "name": "mcp.tools.list",
+      "description": "列出本地回环工具清单",
+      "write": false,
+      "result": "tools"
+    }
+  ]
+}

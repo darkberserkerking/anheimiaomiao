@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "pois": [
+    {
+      "id": "poi.001",
+      "name": "altar点位001",
+      "kind": "altar",
+      "x": 80.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.002",
+      "name": "chest点位002",
+      "kind": "chest",
+      "x": 140.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.003",
+      "name": "event点位003",
+      "kind": "event",
+      "x": 200.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.004",
+      "name": "vendor点位004",
+      "kind": "vendor",
+      "x": 260.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.005",
+      "name": "boss点位005",
+      "kind": "boss",
+      "x": 320.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.006",
+      "name": "waypoint点位006",
+      "kind": "waypoint",
+      "x": 380.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.007",
+      "name": "shrine点位007",
+      "kind": "shrine",
+      "x": 440.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.008",
+      "name": "dungeon点位008",
+      "kind": "dungeon",
+      "x": 500.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.009",
+      "name": "quest点位009",
+      "kind": "quest",
+      "x": 560.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.010",
+      "name": "lore点位010",
+      "kind": "lore",
+      "x": 620.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.011",
+      "name": "altar点位011",
+      "kind": "altar",
+      "x": 680.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.012",
+      "name": "chest点位012",
+      "kind": "chest",
+      "x": 740.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.013",
+      "name": "event点位013",
+      "kind": "event",
+      "x": 800.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.014",
+      "name": "vendor点位014",
+      "kind": "vendor",
+      "x": 860.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.015",
+      "name": "boss点位015",
+      "kind": "boss",
+      "x": 920.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.016",
+      "name": "waypoint点位016",
+      "kind": "waypoint",
+      "x": 980.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.017",
+      "name": "shrine点位017",
+      "kind": "shrine",
+      "x": 1040.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.018",
+      "name": "dungeon点位018",
+      "kind": "dungeon",
+      "x": 1100.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.019",
+      "name": "quest点位019",
+      "kind": "quest",
+      "x": 1160.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.020",
+      "name": "lore点位020",
+      "kind": "lore",
+      "x": 1220.0,
+      "y": 80.0
+    },
+    {
+      "id": "poi.021",
+      "name": "altar点位021",
+      "kind": "altar",
+      "x": 80.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.022",
+      "name": "chest点位022",
+      "kind": "chest",
+      "x": 140.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.023",
+      "name": "event点位023",
+      "kind": "event",
+      "x": 200.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.024",
+      "name": "vendor点位024",
+      "kind": "vendor",
+      "x": 260.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.025",
+      "name": "boss点位025",
+      "kind": "boss",
+      "x": 320.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.026",
+      "name": "waypoint点位026",
+      "kind": "waypoint",
+      "x": 380.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.027",
+      "name": "shrine点位027",
+      "kind": "shrine",
+      "x": 440.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.028",
+      "name": "dungeon点位028",
+      "kind": "dungeon",
+      "x": 500.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.029",
+      "name": "quest点位029",
+      "kind": "quest",
+      "x": 560.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.030",
+      "name": "lore点位030",
+      "kind": "lore",
+      "x": 620.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.031",
+      "name": "altar点位031",
+      "kind": "altar",
+      "x": 680.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.032",
+      "name": "chest点位032",
+      "kind": "chest",
+      "x": 740.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.033",
+      "name": "event点位033",
+      "kind": "event",
+      "x": 800.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.034",
+      "name": "vendor点位034",
+      "kind": "vendor",
+      "x": 860.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.035",
+      "name": "boss点位035",
+      "kind": "boss",
+      "x": 920.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.036",
+      "name": "waypoint点位036",
+      "kind": "waypoint",
+      "x": 980.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.037",
+      "name": "shrine点位037",
+      "kind": "shrine",
+      "x": 1040.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.038",
+      "name": "dungeon点位038",
+      "kind": "dungeon",
+      "x": 1100.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.039",
+      "name": "quest点位039",
+      "kind": "quest",
+      "x": 1160.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.040",
+      "name": "lore点位040",
+      "kind": "lore",
+      "x": 1220.0,
+      "y": 140.0
+    },
+    {
+      "id": "poi.041",
+      "name": "altar点位041",
+      "kind": "altar",
+      "x": 80.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.042",
+      "name": "chest点位042",
+      "kind": "chest",
+      "x": 140.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.043",
+      "name": "event点位043",
+      "kind": "event",
+      "x": 200.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.044",
+      "name": "vendor点位044",
+      "kind": "vendor",
+      "x": 260.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.045",
+      "name": "boss点位045",
+      "kind": "boss",
+      "x": 320.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.046",
+      "name": "waypoint点位046",
+      "kind": "waypoint",
+      "x": 380.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.047",
+      "name": "shrine点位047",
+      "kind": "shrine",
+      "x": 440.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.048",
+      "name": "dungeon点位048",
+      "kind": "dungeon",
+      "x": 500.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.049",
+      "name": "quest点位049",
+      "kind": "quest",
+      "x": 560.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.050",
+      "name": "lore点位050",
+      "kind": "lore",
+      "x": 620.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.051",
+      "name": "altar点位051",
+      "kind": "altar",
+      "x": 680.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.052",
+      "name": "chest点位052",
+      "kind": "chest",
+      "x": 740.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.053",
+      "name": "event点位053",
+      "kind": "event",
+      "x": 800.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.054",
+      "name": "vendor点位054",
+      "kind": "vendor",
+      "x": 860.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.055",
+      "name": "boss点位055",
+      "kind": "boss",
+      "x": 920.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.056",
+      "name": "waypoint点位056",
+      "kind": "waypoint",
+      "x": 980.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.057",
+      "name": "shrine点位057",
+      "kind": "shrine",
+      "x": 1040.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.058",
+      "name": "dungeon点位058",
+      "kind": "dungeon",
+      "x": 1100.0,
+      "y": 200.0
+    },
+    {
+      "id": "poi.059",
+      "name": "quest点位059",
+      "kind": "quest",
+      "x": 1160.0,
+      "y": 200.0
+    }
+  ]
+}

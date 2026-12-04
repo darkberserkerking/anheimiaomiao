@@ -1,0 +1,15 @@
+[package]
+name = "anhei-miaomiao-macro"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anhei-miaomiao-domain = { workspace = true }
+anhei-miaomiao-input = { workspace = true }
+anhei-miaomiao-vision = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+anhei-miaomiao-store = { workspace = true }

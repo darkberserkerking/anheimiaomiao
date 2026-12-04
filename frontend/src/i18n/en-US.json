@@ -1,0 +1,13 @@
+{
+  "app": {
+    "title": "Anhei Miaomiao",
+    "subtitle": "Open source, free, fully local offline tool.",
+    "currentView": "Current view"
+  },
+  "actions": {
+    "openMainView": "Open main view"
+  },
+  "footer": {
+    "notice": "Anhei Miaomiao - local only, no network, no license bypass; use at your own risk."
+  }
+}

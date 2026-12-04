@@ -1,0 +1,15 @@
+[package]
+name = "anhei-miaomiao-lua"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+# 真实 Luau 执行仅在显式启用时引入；默认构建是纯 Rust 沙箱模型。
+luau = ["dep:mlua"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+mlua = { version = "0.10", features = ["luau", "vendored"], optional = true }

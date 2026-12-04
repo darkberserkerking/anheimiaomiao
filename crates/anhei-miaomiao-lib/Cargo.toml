@@ -1,0 +1,44 @@
+[package]
+name = "anhei-miaomiao-lib"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anhei-miaomiao-domain = { workspace = true }
+anhei-miaomiao-offline = { workspace = true }
+anhei-miaomiao-store = { workspace = true }
+anhei-miaomiao-vision = { workspace = true }
+anhei-miaomiao-platform = { workspace = true }
+anhei-miaomiao-input = { workspace = true }
+anhei-miaomiao-macro = { workspace = true }
+anhei-miaomiao-lua = { workspace = true }
+anhei-miaomiao-ai = { workspace = true }
+anhei-miaomiao-workflow = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = { workspace = true }
+
+[[test]]
+name = "macro_smoke"
+path = "../../tests/integration/macro_smoke.rs"
+
+[[test]]
+name = "loot_filter_smoke"
+path = "../../tests/integration/loot_filter_smoke.rs"
+
+[[test]]
+name = "offline_contract"
+path = "../../tests/integration/offline_contract.rs"
+
+[[test]]
+name = "command_scan"
+path = "../../tests/integration/command_scan.rs"
+
+[[test]]
+name = "disconnect_regression"
+path = "../../tests/integration/disconnect_regression.rs"
+
+[[test]]
+name = "data_contract"
+path = "../../tests/integration/data_contract.rs"

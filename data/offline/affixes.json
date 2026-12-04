@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 2,
+  "game": "diablo4",
+  "gameVersion": "3.3.0",
+  "season": "S16",
+  "locale": "zh-CN",
+  "retrievedAt": "2026-12-04",
+  "source": {
+    "site": "d2core.com",
+    "category": "affix",
+    "url": "https://www.d2core.com/d4/data/affix",
+    "query": "职业=野蛮人 · 部位=头盔",
+    "method": "人工核对页面文本"
+  },
+  "valueModel": {
+    "type": "item-power-scaled",
+    "note": "同名词缀数值随物品强度/物品等级缩放；本文件记录『野蛮人头盔』筛选下的显示区间，仅作离线演示与规则基准，不等于全等级区间。"
+  },
+  "confidenceLegend": {
+    "verified": "已在来源页面直接读到该区间",
+    "partial": "名称已确认，数值取自相近部位/分类，未逐项复核",
+    "unverified": "来源页面未展示或为占位值，禁止用于判定结论"
+  },
+  "affixes": [
+    {
+      "id": "affix.armor",
+      "name": "护甲值",
+      "unit": "flat",
+      "minValue": 981,
+      "maxValue": 1225,
+      "affixType": "normal",
+      "slots": ["helmet"],
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix"
+    },
+    {
+      "id": "affix.cooldown_reduction",
+      "name": "冷却时间缩减",
+      "unit": "percent",
+      "minValue": 5.0,
+      "maxValue": 8.0,
+      "affixType": "normal",
+      "slots": ["helmet"],
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix"
+    },
+    {
+      "id": "affix.max_life",
+      "name": "生命上限",
+      "unit": "flat",
+      "minValue": 1226,
+      "maxValue": 1450,
+      "affixType": "normal",
+      "slots": ["helmet"],
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix"
+    },
+    {
+      "id": "affix.all_resistance",
+      "name": "全元素抗性",
+      "unit": "flat",
+      "minValue": 325,
+      "maxValue": 400,
+      "affixType": "normal",
+      "slots": ["helmet"],
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix"
+    },
+    {
+      "id": "affix.resource_generation",
+      "name": "资源生成",
+      "unit": "percent",
+      "minValue": 11.0,
+      "maxValue": 15.0,
+      "affixType": "normal",
+      "slots": ["helmet"],
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix"
+    },
+    {
+      "id": "affix.thorns",
+      "name": "荆棘",
+      "unit": "flat",
+      "minValue": 1221,
+      "maxValue": 1526,
+      "affixType": "normal",
+      "slots": ["helmet"],
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix"
+    },
+    {
+      "id": "affix.resource_max",
+      "name": "资源上限",
+      "unit": "flat",
+      "minValue": 15,
+      "maxValue": 20,
+      "affixType": "normal",
+      "slots": ["helmet"],
+      "confidence": "verified",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix"
+    },
+    {
+      "id": "affix.attack_speed",
+      "name": "攻击速度",
+      "unit": "percent",
+      "minValue": 8.0,
+      "maxValue": 10.0,
+      "affixType": "transmute",
+      "slots": ["helmet"],
+      "confidence": "partial",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix",
+      "note": "取自『嬗变』分类，非普通词缀；分类归属需再核对"
+    },
+    {
+      "id": "affix.crit_chance",
+      "name": "暴击几率",
+      "unit": "percent",
+      "minValue": 3.5,
+      "maxValue": 5.0,
+      "affixType": "transmute",
+      "slots": ["helmet"],
+      "confidence": "partial",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix",
+      "note": "取自『嬗变』分类，非普通词缀；分类归属需再核对"
+    },
+    {
+      "id": "affix.crit_damage",
+      "name": "暴击伤害",
+      "unit": "percent",
+      "minValue": 10.0,
+      "maxValue": 30.0,
+      "affixType": "unclassified",
+      "slots": [],
+      "confidence": "unverified",
+      "sourceUrl": "https://www.d2core.com/d4/data/affix",
+      "note": "野蛮人头盔筛选结果中未出现该词缀，数值为占位，禁止据此下结论"
+    }
+  ],
+  "notes": [
+    "页面筛选条件会改变结果集：本文件对应『野蛮人 + 头盔』，其它部位/职业的区间不同。",
+    "嬗变（transmute）与回火（temper）是独立分类，不能与普通词缀混用。",
+    "百分比词缀在页面上带 % 或 %[x]；%[x] 为乘算，禁止与普通百分比相加。"
+  ]
+}

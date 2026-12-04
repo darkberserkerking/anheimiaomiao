@@ -1,0 +1,12 @@
+[package]
+name = "anhei-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "暗黑喵喵桌面外壳：托管前端静态资源、按需拉起回环桥、打开默认浏览器"
+
+[[bin]]
+name = "anhei-desktop"
+path = "src/main.rs"
+
+[dependencies]

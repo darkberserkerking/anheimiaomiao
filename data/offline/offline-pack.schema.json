@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "game": "diablo4",
+  "gameVersion": "3.3.0",
+  "season": "S16",
+  "retrievedAt": "2026-12-04",
+  "provenancePolicy": {
+    "requiredTopLevel": [
+      "schemaVersion",
+      "game",
+      "gameVersion",
+      "season",
+      "retrievedAt",
+      "source"
+    ],
+    "requiredSourceFields": ["site", "category", "url", "method"],
+    "requiredEntryFields": ["id", "name", "confidence", "sourceUrl"],
+    "confidenceValues": ["verified", "partial", "unverified"],
+    "notes": "任何面向游戏事实的数据文件都必须带来源与可信度；unverified 条目不得参与自动判定。"
+  },
+  "files": {
+    "world-map-names.json": {
+      "required": ["schemaVersion", "names"]
+    },
+    "regions.json": {
+      "required": ["schemaVersion", "regions"]
+    },
+    "poi-locations.json": {
+      "required": ["schemaVersion", "pois"]
+    },
+    "worm-routes.json": {
+      "required": ["schemaVersion", "routes"]
+    },
+    "worm-tours.json": {
+      "required": ["schemaVersion", "tours"]
+    },
+    "world-events-schedule.json": {
+      "required": ["schemaVersion", "anchorMs", "events"],
+      "provenance": "partial",
+      "note": "事件名称与节奏为本地配置，站点首页仅显示实时倒计时，没有公开时间表数据。"
+    },
+    "affixes.json": {
+      "required": ["schemaVersion", "game", "gameVersion", "season", "source", "affixes"],
+      "provenance": "required",
+      "note": "对应 d2core 词缀库『野蛮人+头盔』筛选；区间随物品强度缩放。"
+    },
+    "d4-horadric-affixes-s16.json": {
+      "required": ["schemaVersion", "game", "gameVersion", "season", "source", "affixes"],
+      "provenance": "required",
+      "note": "对应 d2core 赫拉迪姆词缀库 version=s16；本文件仅含 6 条已核对样本。"
+    },
+    "enchant-candidates.json": {
+      "required": ["schemaVersion", "candidates"],
+      "provenance": "partial",
+      "note": "候选权重为本地演示参数，站点未提供附魔概率。"
+    },
+    "unique-items.json": {
+      "required": ["schemaVersion", "uniqueItems"],
+      "provenance": "unverified",
+      "note": "暗金页为前端渲染，当前抓取不到结构化字段；条目为占位，需人工补录。"
+    },
+    "mcp-tools.json": {
+      "required": ["schemaVersion", "tools"]
+    },
+    "announcements.json": {
+      "required": ["schemaVersion", "announcements"]
+    }
+  },
+  "unsupportedSources": [
+    {
+      "data": "技能（名称/标签/伤害/冷却/幸运一击/等级成长）",
+      "url": "https://www.d2core.com/d4/data/skill",
+      "reason": "默认无筛选时返回 0 条，数据由前端按职业异步加载，无法直接抓取。"
+    },
+    {
+      "data": "暗金（名称/部位/固有词缀/威能文本）",
+      "url": "https://www.d2core.com/d4/data/uniqueItem",
+      "reason": "页面显示『正在加载资料…』，结构化数据在客户端渲染。"
+    },
+    {
+      "data": "Boss 掉落表",
+      "url": "https://www.d2core.com/bbs/post?id=c25002a969cd21fb028607101325a046",
+      "reason": "以社区帖形式发布，无结构化字段，且随版本改动。"
+    },
+    {
+      "data": "世界事件时间表（世界首领/军团/狂潮）",
+      "url": "https://www.d2core.com/d4",
+      "reason": "首页仅显示当前倒计时，未公开可下载的时间表。"
+    },
+    {
+      "data": "巅峰盘节点与顺序",
+      "url": "https://www.d2core.com/d4/planner",
+      "reason": "在模拟器内交互生成，无独立数据库页。"
+    }
+  ],
+  "notes": "缺少必需字段时该文件按损坏处理，回退到内置默认副本并产生一条提示；带 provenance=required 的文件必须通过 tools/check_data_contract.py。"
+}

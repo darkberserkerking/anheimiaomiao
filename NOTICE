@@ -1,0 +1,24 @@
+暗黑喵喵 (anhei-miaomiao)
+
+本项目为原创开源实现，采用 MIT 许可证；不复制任何闭源软件的资产、配置或数据。
+
+运行时依赖（Rust）：
+- serde / serde_json (MIT OR Apache-2.0)：序列化与 JSON
+- parking_lot (MIT OR Apache-2.0)：进程内文件锁
+
+可选特性依赖：
+- mlua (MIT)，启用 `luau` feature 时链接，内含 Luau (MIT) 源码
+
+前端依赖：
+- React / Vite / TypeScript / MUI / Tailwind CSS (MIT)：界面与构建
+
+数据与素材：
+- assets/loot/*.json、assets/world-atlas/*.json、data/offline/*.json、
+  scripts/**/*.lua|luau、docs/**、i18n 文案：均为本项目原创最小数据集或占位数据，
+  不含任何游戏官方素材、图标、地图瓦片或受版权保护的文本。
+- 用户可自行替换 data/offline/ 下的 JSON；替换后的数据由用户自行承担合规责任。
+
+可分发但未随仓库分发的大文件（如 PP-OCR 模型、推理库）：
+- 遵循其各自许可（Apache-2.0 等），使用前请核对许可与出处，并在分发时保留原始许可文本。
+
+本程序运行时不访问外部网络，不包含任何遥测、账号或支付组件。

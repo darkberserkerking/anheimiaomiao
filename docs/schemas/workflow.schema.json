@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "暗黑喵喵工作流 IR",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schemaVersion", "id", "nodes", "edges"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "id": { "type": "string" },
+    "name": { "type": "string", "default": "" },
+    "dryRunDefault": { "type": "boolean", "default": false },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["id", "kind"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": ["timer", "visionFindText", "visionReadSlotGrid", "aiJudge", "notify", "stop", "unknown"]
+          },
+          "name": { "type": "string", "default": "" },
+          "config": { "type": "object", "default": {} },
+          "timeoutMs": { "type": "integer", "default": 0 }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["from", "to"],
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "candidates": [
+    { "affixId": "affix.crit_chance", "weight": 3 },
+    { "affixId": "affix.crit_damage", "weight": 3 },
+    { "affixId": "affix.attack_speed", "weight": 2 },
+    { "affixId": "affix.vulnerable_damage", "weight": 2 },
+    { "affixId": "affix.cooldown_reduction", "weight": 1 },
+    { "affixId": "affix.all_resistance", "weight": 1 }
+  ],
+  "disclaimer": "原创示例数据；weight 为本地附魔候选权重，仅用于离线演示。"
+}

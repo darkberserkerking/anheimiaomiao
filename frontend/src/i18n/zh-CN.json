@@ -1,0 +1,13 @@
+{
+  "app": {
+    "title": "暗黑喵喵",
+    "subtitle": "开源、免费、纯本地的单机工具。",
+    "currentView": "当前界面"
+  },
+  "actions": {
+    "openMainView": "进入主界面"
+  },
+  "footer": {
+    "notice": "暗黑喵喵 · 纯本地、不联网、不破解授权、封号风险自负。"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "candidates": [
+    {
+      "affixId": "affix.crit_chance",
+      "weight": 3
+    },
+    {
+      "affixId": "affix.crit_damage",
+      "weight": 3
+    },
+    {
+      "affixId": "affix.attack_speed",
+      "weight": 2
+    },
+    {
+      "affixId": "affix.vulnerable_damage",
+      "weight": 2
+    },
+    {
+      "affixId": "affix.cooldown_reduction",
+      "weight": 1
+    },
+    {
+      "affixId": "affix.all_resistance",
+      "weight": 1
+    }
+  ],
+  "disclaimer": "原创示例数据；weight 为本地附魔候选权重，仅用于离线演示。",
+  "game": "diablo4",
+  "gameVersion": "3.3.0",
+  "season": "S16",
+  "locale": "zh-CN",
+  "retrievedAt": "2026-12-04",
+  "source": {
+    "site": "d2core.com",
+    "category": "affix",
+    "url": "https://www.d2core.com/d4/data/affix",
+    "method": "词缀名核对；权重为本地演示参数",
+    "note": "站点未提供附魔概率数据"
+  },
+  "confidence": "partial"
+}

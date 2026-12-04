@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "pois": [
+    { "id": "poi.altar_01", "name": "莉莉丝祭坛·壹", "kind": "altar", "x": 120.0, "y": 90.0 },
+    { "id": "poi.chest_01", "name": "秘藏宝箱", "kind": "chest", "x": 240.0, "y": 160.0 },
+    { "id": "poi.event_01", "name": "世界事件·灰烬风暴", "kind": "event", "x": 330.0, "y": 240.0 },
+    { "id": "poi.vendor_01", "name": "赛季商人", "kind": "vendor", "x": 410.0, "y": 300.0 },
+    { "id": "poi.boss_01", "name": "世界首领营地", "kind": "boss", "x": 520.0, "y": 380.0 },
+    { "id": "poi.waypoint_01", "name": "传送点·灰烬荒原", "kind": "waypoint", "x": 180.0, "y": 260.0 }
+  ],
+  "disclaimer": "原创示例 POI 数据，共 6 个样例；完整数据集由用户自行替换 assets/world-atlas/poi-locations.json。"
+}

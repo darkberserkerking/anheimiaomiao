@@ -1,0 +1,15 @@
+[package]
+name = "anhei-miaomiao-vision"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["stub"]
+stub = []
+# 预留位：后续阶段才链接 MNN 运行时；本阶段不引入任何模型依赖。
+mnn = []
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

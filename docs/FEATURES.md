@@ -1,0 +1,101 @@
+# 功能矩阵：五大域的实现状态
+
+> 对照对象：商业软件「暗黑妙妙屋 v1.9.0」（分析见仓库外的功能分析报告）。
+> 本文件只描述**本仓库实现了什么、以什么方式实现、哪些是接口桩**，避免把"有接口"说成"已实现"。
+> 状态口径：**可运行**＝有真实副作用与测试；**接口+桩**＝契约与降级行为完整，真实后端待替换；
+> **仅校验**＝只做计划/参数/资源校验，不触碰游戏。
+
+## 1. 按键宏（`anhei-miaomiao-macro` + `anhei-miaomiao-input` + `anhei-bridge`）
+
+| 能力 | 实现位置 | 状态 |
+|---|---|---|
+| 宏方案（游戏×职业、多方案切换） | `crates/anhei-miaomiao-domain/src/scheme.rs`（类型）、`macro/src/lib.rs`（装配） | 可运行 |
+| 技能槽与键位/手柄映射 | `crates/anhei-miaomiao-domain/src/scheme.rs`（`SkillSlot`） | 可运行 |
+| 循环时间线 + 定时施放（血量阈值/抖动/独立执行） | `crates/anhei-miaomiao-macro/src/timeline.rs`、`scheduler.rs` | 可运行 |
+| 智能战斗（检测半径、最少怪数、走位/闪避决策） | `crates/anhei-miaomiao-macro/src/smart_combat.rs`、`domain/src/scheme.rs` | 可运行（决策层；感知来自视觉域） |
+| 拟人化节奏与延迟剖面 | `crates/anhei-miaomiao-macro/src/scheduler.rs` | 可运行 |
+| 急停（CTRL+F12，逆序 cleanup、释放按键） | `crates/anhei-miaomiao-input/src/emergency_stop.rs`、`lib/src/interface/emergency_stop.rs` | 可运行 |
+| F9 技能栏校准 | `crates/anhei-miaomiao-macro/src/calibration.rs` | 接口+桩（依赖技能栏识别） |
+| 输入后端 Standard / Mock / 驱动 | `crates/anhei-miaomiao-input/src/{backend_trait,standard,mock}.rs`、`platform/src/input` | Standard 可运行；Interception/kmhid 为 feature 门控桩 |
+| 宏计划执行（点击/按键/等待/移动 + 进度） | `crates/anhei-bridge/src/macro_plan.rs` | 可运行（真实输入需 `confirm:true`） |
+
+与原版的差异：**没有**会员资格校验、没有 G HUB 共享输入、没有内核驱动交付；
+所有输入都在用户态完成，后台输入与驱动级注入不做。
+
+## 2. 视觉识别（`anhei-miaomiao-vision` + `anhei-bridge`）
+
+| 能力 | 实现位置 | 状态 |
+|---|---|---|
+| `VisionBackend` / `OcrEngine` / `TemplateMatcher` 契约 | `crates/anhei-miaomiao-vision/src/{backend_trait,ocr,template,yolo}.rs` | 可运行（trait + Stub） |
+| 录制回放（离线复现识别结果） | `vision/src/recorder.rs` | 可运行 |
+| worker 状态机（standby → warmed → supervising） | `lib/src/infrastructure/vision_client/runtime.rs` | 可运行 |
+| 真实抓屏（GDI → BMP） | `crates/anhei-bridge/src/win.rs` | 可运行（Windows） |
+| 屏幕尺寸/窗口查询 | `anhei-bridge` `/api/health` | 可运行 |
+| OCR（PP-OCR / MNN） | `vision` 的 `OcrEngine` 实现位 | 接口+桩：模型与运行时未随仓库分发 |
+| GPU 模板匹配、颜色匹配 | 同上 | 接口+桩 |
+| 专项识别器（技能栏/巅峰盘/拾取/Tooltip） | `lib/src/application/*` 消费视觉结果 | 逻辑可运行，感知为桩 |
+
+与原版的差异：原版用 Windows Graphics Capture + MNN PP-OCRv6 + D3D11 覆盖层；
+本项目保留同构契约，**不内置模型权重**，真实后端可按 trait 替换。
+
+## 3. 游戏内自动化（`anhei-miaomiao-lib/src/application`）
+
+| 能力 | 文件 | 状态 |
+|---|---|---|
+| 自动罗盘 / 箭头寻路 | `auto_compass.rs`、`arrow_nav.rs` | 决策与状态机可运行；依赖视觉输入 |
+| 自动攻击 | `auto_attack.rs` | 可运行（目标选择 + 施放决策） |
+| 智能拾取 | `smart_pickup.rs` | 可运行（白名单 + 名称匹配） |
+| 战利品筛选 | `loot_filter.rs` | 可运行（词缀目录 + 条件匹配 + 分解/入库/出售判定） |
+| 自动巅峰盘 | `paragon.rs` | 可运行（路径规划 + 逐点执行计划） |
+| 蠕虫巡游 | `worm_tour.rs` | 可运行（路线巡游状态机） |
+| 伤害对比 | `damage_compare.rs` | 可运行（面板/词缀计算） |
+| 截图 / 录屏 | `capture_tool.rs` | 可运行（经桥抓屏） |
+| 魔盒助手 | `magic_box.rs` | 可运行（Luau 脚本 + 功能注册） |
+| 鼠标连点器 | `clicker.rs` | 可运行（间隔/次数校验） |
+| 反和谐 | `anti_censor.rs` | 仅校验：只生成计划与校验，不改写游戏文件 |
+| TTS 播报 | `tts_stream.rs` | 接口+桩（本地回退文案） |
+| 最近背包装备 | `recent_inventory_item.rs` | 可运行（解析缓存） |
+
+与原版的差异：原版把上述能力与会员权益、云端数据（词缀/地图/事件）、千岛交易绑定；
+本项目全部去商业化，数据走 `data/offline/`。
+
+## 4. 工作流（`anhei-miaomiao-workflow` + `anhei-miaomiao-lua`）
+
+| 能力 | 实现位置 | 状态 |
+|---|---|---|
+| IR 执行器（节点、连线、分支、变量） | `crates/anhei-miaomiao-workflow/src/ir.rs` | 可运行 |
+| 执行引擎与观察器去抖 | `workflow/src/runner.rs`、`observer.rs` | 可运行 |
+| 演练模式（零副作用） | `workflow/src/runner.rs`（dry-run） | 可运行 |
+| 节点注册表与校验 | `workflow/src/lib.rs`、`templates.rs` | 可运行 |
+| 本地模板 | `workflow/src/templates.rs` | 可运行 |
+| Luau 三环境沙箱（魔盒/工作流/定时） | `crates/anhei-miaomiao-lua/src/*` | 可运行（能力白名单；定时环境零能力） |
+| 脚本 API（input/mouse/macro/vision/notify） | `lib/src/application/lua_callbacks.rs`、`scripts/api/*.luau` | 可运行 |
+| MCP 回环（127.0.0.1，写操作二次确认 + 审计） | `lib/src/application/mcp_server.rs` | 可运行 |
+| 云端方案 / 分享码 / 付费解锁 / 官方模板 | — | **按设计不存在**（去商业化） |
+| 独立 exe 导出 | `sprite-shell`（壳） | 仅骨架 |
+
+与原版的差异：原版工作流市场、云端同步、订阅、密码锁全部移除；只保留纯本地编排。
+
+## 5. 系统（`anhei-desktop` + `anhei-bridge` + `anhei-miaomiao-store` + 平台层）
+
+| 能力 | 实现位置 | 状态 |
+|---|---|---|
+| 桌面外壳（静态托管 + 拉桥 + 开浏览器） | `crates/anhei-desktop/src/main.rs` | 可运行（本版本新增） |
+| 本机回环桥（健康/状态/截图/点击/宏） | `crates/anhei-bridge/src/main.rs` | 可运行 |
+| 来源白名单 + confirm 二次确认 + 请求体上限 | `crates/anhei-bridge/src/http.rs` | 可运行 |
+| 本地存储（原子写 tmp→rename、按路径锁、容错反序列化） | `crates/anhei-miaomiao-store/src/json_store.rs` | 可运行 |
+| 命令信封与事件白名单 | `crates/anhei-miaomiao-lib/src/interface/*` | 可运行 |
+| 启动计划与日志（`[日期][时间][级别][模块]`） | `lib/src/interface/app_setup.rs` | 可运行 |
+| 离线数据快照（1762 地名 / 59 POI / 事件时间表） | `crates/anhei-miaomiao-offline`、`data/offline` | 可运行 |
+| 手柄诊断（拓扑/驱动/HidHide/虚拟手柄） | `crates/gamepad-probe` | 可运行（无驱动时优雅降级并写恢复 JSON） |
+| 托盘、覆盖层、全局热键注册（系统级） | `anhei-miaomiao-platform` | 接口+桩（需窗口宿主） |
+| 账号 / 会员 / 权益租约 / 埋点 / 自动更新 | — | **按设计不存在** |
+
+## 6. 测试与门禁
+
+- `cargo test --workspace`：领域、存储、输入、视觉、宏、Lua、AI、工作流、平台、集成层、AOCI、
+  桥与桌面外壳的单测/集成测试。
+- `cargo run -p anhei-miaomiao-aoci -- verify`：索引结构与基线校验（0 错误）。
+- `frontend`: `tsc --noEmit && vite build`。
+- 集成测试含 `command_scan`（扫描被删命令族与端点字符串，守住去商业化边界）、
+  `data_contract`（离线数据契约）、`macro_smoke`、`loot_filter_smoke`、`offline_contract`。

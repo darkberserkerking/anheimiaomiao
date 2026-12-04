@@ -1,0 +1,21 @@
+/target/
+**/target/
+Cargo.lock.bak
+*.store.json
+!*.example.json
+runtime/vision/*.mnn
+data/offline/*.user.json
+*.local.json
+*.log
+.DS_Store
+frontend/node_modules/
+frontend/dist/
+
+# AOCI：索引与基线必须入库；以下为本机治理状态，不入库
+.aoci/ledger.jsonl
+.aoci/fingerprints.json
+.aoci/verify_history/
+.aoci/drafts/
+.aoci/transactions/
+.aoci/*.tmp
+.aoci/*.bak

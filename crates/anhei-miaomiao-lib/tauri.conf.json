@@ -1,0 +1,27 @@
+{
+  "productName": "暗黑喵喵",
+  "mainBinaryName": "anhei-miaomiao",
+  "identifier": "com.anhei.miaomiao",
+  "version": "0.1.0",
+  "build": {
+    "frontendDist": "../../frontend/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "暗黑喵喵",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false
+  }
+}

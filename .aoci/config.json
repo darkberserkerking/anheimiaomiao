@@ -1,0 +1,107 @@
+{
+  "version": 2,
+  "locale": "zh-CN",
+  "indexPath": "aoci.txt",
+  "index_path": "aoci.txt",
+  "metaPath": "aoci.meta.txt",
+  "meta_path": "aoci.meta.txt",
+  "codePath": "aoci.code.txt",
+  "code_path": "aoci.code.txt",
+  "includeGlobs": [
+    "crates/**/*.rs",
+    "crates/**/Cargo.toml",
+    "crates/**/*.json",
+    "tests/integration/*.rs",
+    "frontend/src/**/*.ts",
+    "frontend/src/**/*.tsx",
+    "frontend/src/i18n/*.json",
+    "frontend/src/index.css",
+    "frontend/*.json",
+    "frontend/*.ts",
+    "frontend/*.js",
+    "frontend/index.html",
+    "docs/**/*.md",
+    "docs/schemas/*.json",
+    "data/offline/*.json",
+    "scripts/**/*.luau",
+    "scripts/**/*.lua",
+    "*.toml",
+    "*.md",
+    ".gitignore",
+    "LICENSE",
+    "NOTICE",
+    "Cargo.lock",
+    ".cargo/config.toml",
+    "aoci.txt",
+    "aoci.meta.txt",
+    "aoci.code.txt",
+    "assets/**/*.json",
+    "tests/fixtures/*.json",
+    "tools/**/*.py"
+  ],
+  "excludeDirs": [
+    "target",
+    "node_modules",
+    "__pycache__"
+  ],
+  "exclude_dirs": [
+    "target",
+    "node_modules",
+    "vendor",
+    "dist",
+    "build",
+    "tmp",
+    "uploads",
+    "backup",
+    "backups",
+    "artifacts",
+    "__pycache__",
+    ".venv",
+    "venv",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".tox",
+    ".nox",
+    "htmlcov",
+    ".next",
+    "coverage",
+    ".output",
+    ".git"
+  ],
+  "excludeRootDirs": [
+    "dist",
+    "build",
+    "tmp"
+  ],
+  "exclude_root_dirs": [
+    "dist",
+    "build",
+    "tmp"
+  ],
+  "excludeFiles": [
+    "*.log",
+    "*.tmp",
+    "*.bak",
+    "*.store.json"
+  ],
+  "exclude_files": [
+    "*.log",
+    "*.tmp",
+    "*.bak",
+    "*.backup.*",
+    ".coverage"
+  ],
+  "excludeExts": [
+    "png",
+    "jpg"
+  ],
+  "exclude_exts": [
+    "png",
+    "jpg"
+  ],
+  "lineEndingTolerance": true,
+  "line_ending_tolerance": true,
+  "ledgerEnabled": true,
+  "ledger_enabled": true
+}
