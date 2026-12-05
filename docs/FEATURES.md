@@ -32,6 +32,7 @@
 | 真实抓屏（GDI → BMP） | `crates/anhei-bridge/src/win.rs` | 可运行（Windows） |
 | BMP 解码（24/32 位、行对齐） | `crates/anhei-bridge/src/bmp.rs` | 可运行（零依赖，含 3 个单测） |
 | **截图模板匹配（端到端）** | `crates/anhei-bridge/src/match_template.rs` + `/api/vision/find` | **可运行**：抓屏→解码→ZNCC，返回坐标与置信度；模板放 `data/templates/` |
+| **取色 / 区域质心** | `crates/anhei-bridge/src/pixel_ops.rs` + `/api/vision/color`、`/api/vision/centroid` | **可运行**：颜色观察者与点击目标定位的感知原语（含容差与命中数） |
 | 屏幕尺寸/窗口查询 | `anhei-bridge` `/api/health`、`/api/windows` | 可运行 |
 | OCR（PP-OCR / MNN） | `vision` 的 `OcrEngine` 实现位 | 接口+桩：模型与运行时未随仓库分发 |
 | GPU 模板匹配、颜色匹配 | 同上 | 接口+桩；CPU ZNCC 已可用于真实截图（见上） |

@@ -9,6 +9,7 @@ mod bmp;
 mod http;
 mod macro_plan;
 mod match_template;
+mod pixel_ops;
 mod state;
 #[cfg(windows)]
 mod win;
@@ -161,6 +162,8 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/shots") => Response::json(200, &shots()),
         ("GET", "/api/shot") => shot(request),
         ("POST", "/api/vision/find") => Response::json(200, &vision_find(request)),
+        ("POST", "/api/vision/color") => Response::json(200, &vision_color(request)),
+        ("POST", "/api/vision/centroid") => Response::json(200, &vision_centroid(request)),
         ("POST", "/api/click") => Response::json(200, &click(request, app)),
         ("POST", "/api/move") => Response::json(200, &move_mouse(request)),
         ("POST", "/api/key") => Response::json(200, &press_key(request)),
@@ -218,6 +221,14 @@ fn vision_region(value: &Value) -> Result<Option<Region>, String> {
     Ok(Some(Region::new(x as u32, y as u32, width as u32, height as u32)))
 }
 
+/// 抓取整屏并解码为内存帧；失败信息可直接回给界面。
+#[cfg(windows)]
+fn capture_frame() -> Result<bmp::DecodedBmp, String> {
+    let shot = win::capture_screen()?;
+    let bytes = std::fs::read(&shot.path).map_err(|error| format!("读取截图失败：{error}"))?;
+    bmp::decode(&bytes)
+}
+
 /// 截屏模板匹配：`{template, threshold?, region?}` → 命中坐标与置信度。
 fn vision_find(request: &Request) -> Value {
     let value = match payload(request) {
@@ -245,15 +256,7 @@ fn vision_find(request: &Request) -> Value {
 
     #[cfg(windows)]
     {
-        let shot = match win::capture_screen() {
-            Ok(shot) => shot,
-            Err(error) => return json!({ "ok": false, "error": error }),
-        };
-        let frame_bytes = match std::fs::read(&shot.path) {
-            Ok(bytes) => bytes,
-            Err(error) => return json!({ "ok": false, "error": format!("读取截图失败：{error}") }),
-        };
-        let frame = match bmp::decode(&frame_bytes) {
+        let frame = match capture_frame() {
             Ok(frame) => frame,
             Err(error) => return json!({ "ok": false, "error": error }),
         };
@@ -300,8 +303,122 @@ fn vision_find(request: &Request) -> Value {
     }
 }
 
-fn capture() -> Value {
+/// 取色：`{x, y}` → 该像素 RGBA。
+fn vision_color(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let number = |key: &str| -> Result<u32, String> {
+        value
+            .get(key)
+            .and_then(|item| item.as_u64())
+            .map(|item| item as u32)
+            .ok_or_else(|| format!("{key} 缺失或不是非负整数"))
+    };
+    let (x, y) = match (number("x"), number("y")) {
+        (Ok(x), Ok(y)) => (x, y),
+        (Err(error), _) | (_, Err(error)) => return json!({ "ok": false, "error": error }),
+    };
+    if x > 16_384 || y > 16_384 {
+        return json!({ "ok": false, "error": "坐标超出允许范围（≤16384）" });
+    }
+
     #[cfg(windows)]
+    {
+        let frame = match capture_frame() {
+            Ok(frame) => frame,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        let frame_size = json!({ "width": frame.width, "height": frame.height });
+        match pixel_ops::color_at(&frame, x, y) {
+            Ok(rgba) => json!({
+                "ok": true,
+                "x": x,
+                "y": y,
+                "r": rgba[0],
+                "g": rgba[1],
+                "b": rgba[2],
+                "a": rgba[3],
+                "frame": frame_size,
+            }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (x, y);
+        json!({ "ok": false, "error": "vision only supports Windows" })
+    }
+}
+
+/// 区域质心：`{region, color:[r,g,b], tolerance?}` → 命中像素质心与数量。
+fn vision_centroid(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let region = match vision_region(&value) {
+        Ok(Some(region)) => region,
+        Ok(None) => return json!({ "ok": false, "error": "缺少 region" }),
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let color = match value.get("color").and_then(|item| item.as_array()) {
+        Some(items) if items.len() == 3 => {
+            let mut channels = [0u8; 3];
+            for (index, item) in items.iter().enumerate() {
+                match item.as_u64() {
+                    Some(channel) if channel <= 255 => channels[index] = channel as u8,
+                    _ => return json!({ "ok": false, "error": "color 必须是 0~255 的三个整数" }),
+                }
+            }
+            channels
+        }
+        _ => return json!({ "ok": false, "error": "color 必须是 0~255 的三个整数" }),
+    };
+    let tolerance = value
+        .get("tolerance")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(0)
+        .min(255) as u8;
+
+    #[cfg(windows)]
+    {
+        let frame = match capture_frame() {
+            Ok(frame) => frame,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        let frame_size = json!({ "width": frame.width, "height": frame.height });
+        match pixel_ops::centroid(&frame, region, color, tolerance) {
+            Ok(Some((x, y, hits))) => json!({
+                "ok": true,
+                "found": true,
+                "x": x,
+                "y": y,
+                "hits": hits,
+                "color": color,
+                "tolerance": tolerance,
+                "frame": frame_size,
+            }),
+            Ok(None) => json!({
+                "ok": true,
+                "found": false,
+                "hits": 0,
+                "color": color,
+                "tolerance": tolerance,
+                "frame": frame_size,
+            }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (region, color, tolerance);
+        json!({ "ok": false, "error": "vision only supports Windows" })
+    }
+}
+
+fn capture() -> Value {    #[cfg(windows)]
     {
         match win::capture_screen() {
             Ok(shot) => json!({
