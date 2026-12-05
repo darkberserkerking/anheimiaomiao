@@ -1,19 +1,13 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-05T02:20:08Z",
+  "updatedAt": "2026-12-05T02:22:25Z",
   "files": {
-    ".cargo/config.toml": {
-      "role": "index",
-      "sha256": "8ac7f0a574624252273a8f7237058975b1690249877e8458e0a1d50c48226e44",
-      "normalizedSha256": "8ac7f0a574624252273a8f7237058975b1690249877e8458e0a1d50c48226e44",
-      "size": 220
-    },
     ".gitignore": {
       "role": "index",
-      "sha256": "7743f13c05e0945a42056dcea38ef0ead7a5e62a98137da4ec7238a0cd12886d",
-      "normalizedSha256": "7743f13c05e0945a42056dcea38ef0ead7a5e62a98137da4ec7238a0cd12886d",
-      "size": 387
+      "sha256": "3c9e241bea0c4111275327cbd14ab58b5dabded8195916cb30a72b499e3a3dfb",
+      "normalizedSha256": "3c9e241bea0c4111275327cbd14ab58b5dabded8195916cb30a72b499e3a3dfb",
+      "size": 484
     },
     "Cargo.lock": {
       "role": "index",
@@ -41,15 +35,15 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "b2cc17f5e06bbb0609d3ee3ff4356b33ad4e51a84709d521d7bd94b012b88c4f",
-      "normalizedSha256": "b2cc17f5e06bbb0609d3ee3ff4356b33ad4e51a84709d521d7bd94b012b88c4f",
-      "size": 9291
+      "sha256": "3e181016b9ac396ee1476f11cddac51f58e08aef024f090a3e5ca6ed41b684f1",
+      "normalizedSha256": "3e181016b9ac396ee1476f11cddac51f58e08aef024f090a3e5ca6ed41b684f1",
+      "size": 9468
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "03cc1a0a905a456642eddf2fcb78b85deb7f727a382023ab216b4bb2c2638e6f",
-      "normalizedSha256": "03cc1a0a905a456642eddf2fcb78b85deb7f727a382023ab216b4bb2c2638e6f",
-      "size": 75673
+      "sha256": "0e5f359f1610bc3b15f88ab9f0225e557fa8fdaa9aef1c43395ffa8e8ea3b944",
+      "normalizedSha256": "0e5f359f1610bc3b15f88ab9f0225e557fa8fdaa9aef1c43395ffa8e8ea3b944",
+      "size": 75370
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1631,10 +1625,6 @@
     }
   },
   "entries": {
-    "code:.cargo/config.toml": {
-      "tag": "FV6T",
-      "fSha256": "93194704909c55524fc853f2c563558ffba60922ab33b7bcf3a432393d7883f8"
-    },
     "code:.gitignore": {
       "tag": "FV6T",
       "fSha256": "8d543578ecf65c411e2e2590b7d78e383c663b32273a5a2757872c615073f721"

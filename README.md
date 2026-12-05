@@ -120,6 +120,9 @@ npm run build
 > 在受限环境（沙箱/CI 容器）里若 `std::env::temp_dir()` 不可写，测试会报
 > `PermissionDenied`；把 `TEMP`/`TMP` 指到仓库内可写目录再跑即可，例如
 > `$env:TEMP="$PWD\target\tmp"`。这是环境问题，不是代码问题。
+>
+> 网络访问 crates.io 困难时，可在本机新建 `.cargo/config.toml` 指向镜像（该文件已
+> 加入 `.gitignore`，不随仓库分发）。CI 使用官方源。
 
 可选特性：
 

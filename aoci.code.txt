@@ -9,9 +9,6 @@ NOTICE[SC8T]: F:原创声明、第三方依赖许可与离线运行边界 | R:co
 README.md[SG7T]: F:项目定位、P0 能力清单、目录结构、认知索引用法与构建测试命令 | R:code:Cargo.toml,code:docs/aoci.md | A:- | S:零网络是硬约束：依赖清单不得出现 HTTP 客户端、TLS、WebSocket 服务端或 OpenSSL；MCP 只允许绑定 127.0.0.1；成员 crate 数量与文中数字必须同步，否则文档与工作区不一致
 rust-toolchain.toml[FV6T]: F:固定 stable 通道与 minimal profile | R:- | A:- | S:固定 stable 而非具体小版本；工具链变化后必须重跑全量测试，否则跨机器构建结果不可比
 
-===/<repository>/.cargo/===
-config.toml[FV6T]: F:Cargo 源替换与 git 传输的本机构建配置 | R:code:Cargo.toml | A:source.crates-io,source.rsproxy-sparse,registries.rsproxy,net.git-fetch-with-cli | S:只配置镜像与 git CLI 传输，不写入凭据；修改后必须重新生成 Cargo.lock
-
 ===/<repository>/assets/loot/===
 affixes.json[FC8T]: F:离线词缀目录：10 条原创词缀定义与数值区间 | R:code:crates/anhei-miaomiao-lib/src/application/loot_filter.rs | A:schemaVersion,affixes[].id,affixes[].name | S:被 loot_filter 以 include_str! 内嵌；增删词缀会改变筛选与 TTS 归类结果，必须同步升 schemaVersion
 enchant-candidates.json[FC5T]: F:附魔候选权重表：本地示例候选与权重 | R:code:scripts/magic-box/enchant_reroll.lua | A:candidates[].affixId,candidates[].weight | S:weight 仅在本地脚本内使用，缺失候选按权重 1 处理，不得据此推断官方掉率

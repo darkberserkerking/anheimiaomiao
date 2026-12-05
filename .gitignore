@@ -11,6 +11,8 @@ data/offline/*.user.json
 frontend/node_modules/
 frontend/dist/
 shots/
+# 本机 cargo 镜像配置（rsproxy 等）因人而异，不随仓库分发
+.cargo/config.toml
 
 # AOCI：索引与基线必须入库；以下为本机治理状态，不入库
 .aoci/ledger.jsonl

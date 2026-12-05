@@ -31,7 +31,6 @@
     "LICENSE",
     "NOTICE",
     "Cargo.lock",
-    ".cargo/config.toml",
     "aoci.txt",
     "aoci.meta.txt",
     "aoci.code.txt",
