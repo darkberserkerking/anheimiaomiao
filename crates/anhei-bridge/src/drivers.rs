@@ -13,6 +13,11 @@ fn drivers_dir() -> PathBuf {
     Path::new(&root).join("System32").join("drivers")
 }
 
+/// 驱动文件是否存在（只读探测）。
+pub fn driver_installed(name: &str) -> bool {
+    probe(name).0
+}
+
 fn probe(name: &str) -> (bool, String) {
     let path = drivers_dir().join(name);
     let present = path.is_file();

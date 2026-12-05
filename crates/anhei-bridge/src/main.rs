@@ -10,6 +10,10 @@ mod drivers;
 #[cfg(windows)]
 mod gpu_match;
 #[cfg(windows)]
+mod input_driver;
+#[cfg(windows)]
+mod interception;
+#[cfg(windows)]
 mod wgc;
 mod http;
 mod macro_plan;
@@ -196,6 +200,8 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/overlay/d3d/hide") => Response::json(200, &overlay_d3d_hide()),
         ("GET", "/api/overlay/d3d/status") => Response::json(200, &overlay_d3d_status()),
         ("GET", "/api/input/backends") => Response::json(200, &drivers::status()),
+        ("GET", "/api/input/backend") => Response::json(200, &input_driver::status()),
+        ("POST", "/api/input/backend") => Response::json(200, &input_backend(request)),
         ("POST", "/api/click") => Response::json(200, &click(request, app)),
         ("POST", "/api/move") => Response::json(200, &move_mouse(request)),
         ("POST", "/api/key") => Response::json(200, &press_key(request)),
@@ -757,6 +763,27 @@ fn overlay_d3d_status() -> Value {
     }
 }
 
+/// 选择输入后端：`{backend:"standard|interception|kmhid|auto"}`。
+fn input_backend(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let backend = value
+        .get("backend")
+        .and_then(|item| item.as_str())
+        .unwrap_or("standard");
+    #[cfg(windows)]
+    {
+        input_driver::select(backend)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = backend;
+        json!({ "ok": false, "error": "input backend only supports Windows" })
+    }
+}
+
 fn capture(request: &Request) -> Value {
     #[cfg(windows)]
     {
@@ -1012,8 +1039,15 @@ fn click(request: &Request, app: &App) -> Value {
         app.stop.store(false, Ordering::SeqCst);
         let stop = Arc::clone(&app.stop);
         let probe = move || stop.load(Ordering::SeqCst);
-        match win::click_at(x, y, &button, clicks as u32, interval, &probe) {
-            Ok(sent) => json!({ "ok": true, "sent": sent, "x": x, "y": y }),
+        match input_driver::click(x, y, &button, clicks as u32, interval, &probe) {
+            Ok((sent, backend, fallback)) => json!({
+                "ok": true,
+                "sent": sent,
+                "x": x,
+                "y": y,
+                "backend": backend,
+                "fallback": fallback,
+            }),
             Err(error) => json!({ "ok": false, "error": error }),
         }
     }
@@ -1063,8 +1097,14 @@ fn press_key(request: &Request) -> Value {
             Ok(vk) => vk,
             Err(error) => return json!({ "ok": false, "error": error }),
         };
-        match win::press_key(vk, hold) {
-            Ok(()) => json!({ "ok": true, "key": key, "vk": vk }),
+        match input_driver::press_key(vk, hold) {
+            Ok((backend, fallback)) => json!({
+                "ok": true,
+                "key": key,
+                "vk": vk,
+                "backend": backend,
+                "fallback": fallback,
+            }),
             Err(error) => json!({ "ok": false, "error": error }),
         }
     }

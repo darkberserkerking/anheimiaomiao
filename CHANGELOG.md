@@ -8,6 +8,37 @@
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-05
+
+### 新增
+
+- **驱动级输入注入（Interception）**：动态加载官方 `interception.dll`，用其 C API 发送
+  键盘扫描码与鼠标绝对移动/按键；`ANHEI_INTERCEPTION_DLL` 可覆盖 DLL 路径，默认走系统 PATH。
+- **输入后端选择**：`GET /api/input/backend`、`POST /api/input/backend`
+  （`standard | interception | kmhid | auto`）。默认 `standard`，`/api/key`、`/api/click`
+  行为与之前完全一致，响应新增 `backend` 与 `fallback` 字段。
+- **自动回退**：驱动/DLL 缺失时回退 SendInput，并返回具体原因；`auto` 依次尝试
+  interception → kmhid → standard。
+- **kmhid 探测**：检测 `kmhid.sys` 是否安装；因其注入协议未公开，本仓库未实现注入，
+  选中 `kmhid` 时明确回退 SendInput 并说明原因。
+
+### 实测
+
+- 本机未安装驱动：`interception/auto/kmhid` 均回退 `standard`，`fallback` 给出
+  "加载 interception.dll 失败…" / "kmhid 驱动未安装，已回退 SendInput"。
+- **桩 DLL 验证**（自制 `interception.dll` 语义相同的桩，记录调用不产生真实输入）：
+  - 选中 `interception` 后 `/api/key {"key":"a"}` → `backend=interception`，桩记录
+    `device=1`、扫描码 `0x1E`、`state=0x0000`（按下）与 `0x0001`（抬起）；
+  - `/api/click {"x":400,"y":500,"confirm":true}` → `backend=interception`，桩记录
+    `device=11`，绝对移动 `flags=0x0003`（MOVE_ABSOLUTE|VIRTUAL_DESKTOP），
+    左键 `state=0x0001`/`0x0002`（按下/抬起）。
+- 移除桩 DLL 后 `GET /api/input/backend` 恢复 `current=standard`，默认路径无回归。
+
+### 已知限制
+
+- 真实驱动注入需安装 Interception 并以管理员运行；本机无驱动，只能用桩验证协议与路由。
+- kmhid 仅做安装探测，注入未实现（协议未公开），需要时请告知或提供其 SDK。
+- Interception 每次按键/点击都会重新创建上下文（打开设备），高频场景可再优化为常驻上下文。
 ## [0.1.5] - 2026-12-05
 
 ### 新增
