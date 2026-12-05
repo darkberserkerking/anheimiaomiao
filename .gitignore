@@ -3,6 +3,8 @@
 Cargo.lock.bak
 *.store.json
 !*.example.json
+# 测试夹具必须入库，否则 CI 上 macro_smoke 读不到文件
+!tests/fixtures/*.store.json
 runtime/vision/*.mnn
 data/offline/*.user.json
 *.local.json

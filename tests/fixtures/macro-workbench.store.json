@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "selectedSchemeId": "scheme-main",
+  "schemes": [
+    {
+      "id": "scheme-main",
+      "classId": "original-class",
+      "gameId": "original-game",
+      "name": "原创旋风连招",
+      "enabled": true,
+      "requireGameForeground": true,
+      "inputBackend": "standard",
+      "outputMode": "keyboard",
+      "rotationTimingMode": "humanized",
+      "timingProfile": "compat",
+      "readyBaseline": 800,
+      "skillSlot": {
+        "id": "slot-legacy",
+        "name": "旧版技能槽",
+        "key": "Q",
+        "cooldownMs": 900,
+        "smartCombatMinMonsterCount": 2
+      },
+      "skillSlots": [
+        {
+          "id": "slot-q",
+          "name": "旋风斩",
+          "key": "Q",
+          "gamepadBinding": { "buttons": ["leftShoulder"] },
+          "stationaryWhirlwind": {
+            "enabled": true,
+            "triggerMode": "hold",
+            "castMode": "timed",
+            "mouseYOffsetPercent": 12.5
+          },
+          "cooldownMs": 900,
+          "smartCombatMinMonsterCount": 2
+        }
+      ],
+      "rotationSteps": [
+        { "id": "r1", "action": "down", "key": "Shift", "delayMs": 120, "enabled": true },
+        { "id": "r2", "action": "tap", "key": "Q", "delayMs": 240, "enabled": true },
+        { "id": "r3", "action": "up", "key": "Shift", "delayMs": 120, "enabled": true }
+      ],
+      "timedActions": [
+        { "id": "t1", "atMs": 240, "action": "mouseClick", "key": "LeftMouse", "enabled": true },
+        { "id": "t2", "atMs": 600, "action": "tap", "key": "E", "enabled": true }
+      ],
+      "smartCombat": {
+        "enabled": true,
+        "detectRadius": 420,
+        "minMonsterCount": 1,
+        "aimEnabled": true,
+        "aimYOffsetPx": -8,
+        "showRadius": false,
+        "requireGameForeground": true,
+        "movement": {
+          "pointerMode": "screen",
+          "engageMode": "keepDistance",
+          "autoTravel": false,
+          "desiredMinPx": 120,
+          "desiredMaxPx": 320,
+          "strafeMs": 180,
+          "attackWindowMs": 240,
+          "dodgeEnabled": true,
+          "dodgeKey": "Space",
+          "dodgeGapPx": 80,
+          "dodgeCooldownMs": 900,
+          "dodgeSide": "alternate",
+          "modePreset": "preset-a"
+        },
+        "dodgeFloorSkills": ["Q"],
+        "dodgeFloorKey": "Space",
+        "dodgeFloorMode": "smart",
+        "dodgeFloorIntervalMs": 600
+      },
+      "strategies": [],
+      "rotationProfiles": [],
+      "activeRotationProfileId": "",
+      "separateTriggerModeBindings": true,
+      "toggleTriggerBinding": "F6",
+      "holdTriggerBinding": "F7",
+      "forceMove": { "enabled": false, "binding": "Space" },
+      "trigger": {
+        "key": "F6",
+        "gamepadBinding": { "buttons": ["leftShoulder"] },
+        "mode": "toggle"
+      },
+      "gamepadBinding": { "buttons": ["leftShoulder"] }
+    }
+  ],
+  "customClasses": ["原创职业"],
+  "strategies": [],
+  "rotationProfiles": [],
+  "emergencyStopBinding": "CTRL+F12",
+  "targetProcessName": "Original Game.exe",
+  "gameProcessNames": ["Original Game.exe"],
+  "skillCalibrationBinding": "F9",
+  "macroStatusHud": {
+    "enabled": true,
+    "excludeFromCapture": true,
+    "fontSize": 14,
+    "backgroundOpacityPercent": 70,
+    "styleVersion": 2
+  }
+}
