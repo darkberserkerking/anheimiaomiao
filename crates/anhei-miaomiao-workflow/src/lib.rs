@@ -7,6 +7,7 @@ pub mod ir;
 pub mod observer;
 pub mod runner;
 pub mod templates;
+pub mod timing;
 
 pub use debug::{DebugEntry, DebugLog, DryRunReport};
 pub use ir::{config_region, config_string, config_strings, config_u64, validate, IrError};
@@ -16,6 +17,7 @@ pub use runner::{
     RunMode, RunReport, RunStatus, Runner, RuntimeStateDelta, WorkflowSink,
 };
 pub use templates::{TemplateStore, WorkflowTemplate};
+pub use timing::{random_delay_ms, TriggerLimit};
 
 /// crate 标识。
 pub const CRATE_ID: &str = "anhei-miaomiao-workflow";

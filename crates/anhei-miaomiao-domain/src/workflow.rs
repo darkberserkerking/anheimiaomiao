@@ -18,6 +18,9 @@ pub enum NodeKind {
     Condition,
     Loop,
     Stop,
+    Delay,
+    TimerStart,
+    TimerStop,
     #[default]
     Unknown,
 }
@@ -35,6 +38,9 @@ impl<'de> Deserialize<'de> for NodeKind {
             "condition" => Self::Condition,
             "loop" => Self::Loop,
             "stop" => Self::Stop,
+            "delay" => Self::Delay,
+            "timerStart" => Self::TimerStart,
+            "timerStop" => Self::TimerStop,
             _ => Self::Unknown,
         })
     }

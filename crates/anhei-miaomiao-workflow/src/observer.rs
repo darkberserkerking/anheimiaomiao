@@ -1,8 +1,10 @@
 //! 视觉触发器观察器：颜色/文字/图像采样与连续帧去抖。
 
 use anhei_miaomiao_vision::{Region, VisionBackend};
+
+use crate::timing::TriggerLimit;
 use serde::{Deserialize, Serialize};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// 触发源类型。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -49,6 +51,7 @@ pub struct TriggerEvent {
 pub struct Observer {
     spec: TriggerSpec,
     previous: Option<String>,
+    limit: Option<TriggerLimit>,
 }
 
 impl Observer {
@@ -57,6 +60,16 @@ impl Observer {
         Self {
             spec,
             previous: None,
+            limit: None,
+        }
+    }
+
+    /// 带触发限制（次数 / 定时停止）的观察器。
+    pub fn with_limit(spec: TriggerSpec, limit: TriggerLimit) -> Self {
+        Self {
+            spec,
+            previous: None,
+            limit: Some(limit),
         }
     }
 
@@ -99,6 +112,11 @@ impl Observer {
             return None;
         }
         self.previous = Some(observation.clone());
+        if let Some(limit) = self.limit.as_mut() {
+            if !limit.allow(Instant::now()) {
+                return None;
+            }
+        }
         Some(TriggerEvent {
             kind: self.spec.kind,
             value: self.spec.value.clone(),
@@ -162,6 +180,20 @@ mod tests {
             ..StubResponses::default()
         });
         assert!(observer.sample(&vision).is_none());
+    }
+
+    #[test]
+    fn limited_observer_stops_after_max_fires() {
+        use crate::timing::TriggerLimit;
+        let (mut observer, vision) = color_observer();
+        let spec = observer.spec().clone();
+        let mut limited = Observer::with_limit(spec, TriggerLimit::new(Some(2), None));
+        assert!(limited.sample(&vision).is_some());
+        limited.reset();
+        assert!(limited.sample(&vision).is_some());
+        limited.reset();
+        assert!(limited.sample(&vision).is_none());
+        let _ = &mut observer;
     }
 
     #[test]

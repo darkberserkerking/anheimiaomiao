@@ -277,9 +277,10 @@ Cargo.toml[FV6T]: F:工作流引擎 crate 清单 | R:code:crates/anhei-miaomiao-
 debug.rs[OO6S]: F:调试日志与演练报告 | R:code:crates/anhei-miaomiao-workflow/src/ir.rs | A:DebugLog,DryRunReport,DebugEntry | S:日志序号单调递增；演练报告只列节点，不执行。
 ir.rs[DW8S]: F:工作流 IR 校验与配置读取 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:validate,IrError,config_string,config_region | S:AI 选项 2~8；未知节点拒绝；悬空边拒绝。
 lib.rs[LW8T]: F:工作流引擎入口：IR/执行/观察/模板 | R:code:crates/anhei-miaomiao-workflow/src/runner.rs,code:crates/anhei-miaomiao-workflow/src/ir.rs | A:Runner,RunMode,Observer,TemplateStore | S:只依赖视觉/输入/AI 的 trait 桩；无网络、驱动或 GPU。
-observer.rs[MW7S]: F:视觉触发器观察与连续帧去抖 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:Observer,TriggerSpec,TriggerEvent | S:连续相同采样不重复触发；颜色值不匹配不触发。
-runner.rs[KW9L]: F:IR 执行器：图遍历、节点执行、演练与中断 | R:code:crates/anhei-miaomiao-workflow/src/ir.rs,code:crates/anhei-miaomiao-ai/src/lib.rs,code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:Runner,RunReport,RunStatus,RunMode | S:DryRun 零副作用；步数上限 10000；中断释放输入；Stop 结束执行。
+observer.rs[AW5T]: F:视觉触发器观察器：颜色/文字/图像采样、连续帧去抖与触发限流 | R:code:crates/anhei-miaomiao-workflow/src/timing.rs | A:Observer,with_limit,TriggerSpec,TriggerEvent | S:连续相同帧不得重复触发；with_limit 次数用尽或超时后不再返回事件；reset 只清去抖不清计数
+runner.rs[AW8M]: F:工作流执行器：节点执行、循环/条件分支、视觉/AI/通知节点与新增 delay/timerStart/timerStop | R:code:crates/anhei-miaomiao-workflow/src/ir.rs,code:crates/anhei-miaomiao-workflow/src/timing.rs | A:Runner,RunMode,RunStatus,NodeOutput,RunReport,delay,timerStart,timerStop | S:循环按 iterations 计数；delay 用随机区间并真睡眠；timer 状态按名字保存在一次运行内；步数上限 10000
 templates.rs[PW6S]: F:本地工作流模板存储 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:TemplateStore,WorkflowTemplate | S:原子写；无加密、云或权益字段；中文名往返。
+timing.rs[KA6S]: F:时间能力：随机延迟区间生成与触发器限流（次数 / 无限 / 定时停止） | R:code:crates/anhei-miaomiao-workflow/src/runner.rs,code:crates/anhei-miaomiao-workflow/src/observer.rs | A:random_delay_ms,TriggerLimit | S:延迟上限 60s、min/max 写反自动纠正；TriggerLimit 先计时后计次，超窗口立即拒绝；不引入 rand 依赖
 
 ===/<repository>/crates/anhei-runtime/===
 Cargo.toml[FV6T]: F:闭环运行时 crate 清单：仅 serde_json | R:code:crates/anhei-runtime/src/lib.rs | A:anhei-runtime | S:不得引入网络客户端库：HTTP 只用标准库 TcpStream，且只连 127.0.0.1
@@ -345,7 +346,7 @@ aoci.md[SG8S]: F:AOCI 集成说明：规范摘要、目录、命令、更新流�
 ===/<repository>/docs/schemas/===
 macro-workbench.schema.json[FC7T]: F:宏工作台 JSON Schema | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:- | S:旧字段必须继续被接受，不得标为 required，否则旧存档校验失败
 settings.schema.json[FC7T]: F:设置文件 JSON Schema | R:code:crates/anhei-miaomiao-store/src/schema.rs | A:- | S:additionalProperties 保持 true 以兼容未知字段；schemaVersion 的 const 必须与 SCHEMA_VERSION 同步
-workflow.schema.json[FC6T]: F:工作流 IR JSON Schema | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:- | S:kind 必须允许未知字符串，与 NodeKind::Unknown 的容错行为一致
+workflow.schema.json[FC6T]: F:工作流 IR JSON Schema：节点 kind 枚举与 IR 字段 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:- | S:kind 枚举必须与 NodeKind 的已知取值一致，未知值仍由 Unknown 容错；新增节点要同步 schema
 
 ===/<repository>/frontend/===
 index.html[EU6T]: F:Vite 前端 HTML 入口与挂载点 | R:code:frontend/src/main.tsx | A:#root | S:挂载点 id 必须是 root；脚本入口必须是 /src/main.tsx；标题保持「暗黑喵喵」

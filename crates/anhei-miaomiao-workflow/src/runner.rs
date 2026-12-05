@@ -8,10 +8,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::debug::DryRunReport;
 use crate::ir::{self, validate};
+use crate::timing::random_delay_ms;
 
 /// 运行模式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -193,6 +194,7 @@ impl Runner {
         let mut deltas = Vec::new();
         let mut outputs = Vec::new();
         let mut loop_counts: HashMap<String, u64> = HashMap::new();
+        let mut timers: HashMap<String, Instant> = HashMap::new();
         let mut steps = 0_usize;
         let mut last_output: Option<Value> = None;
 
@@ -235,7 +237,7 @@ impl Runner {
             deltas.push(entered_delta);
 
             let input_value = last_output.clone();
-            let output = match self.execute(node, input_value.as_ref(), &loop_counts) {
+            let output = match self.execute(node, input_value.as_ref(), &loop_counts, &mut timers) {
                 Ok(output) => output,
                 Err(message) => {
                     let _ = self.input.release_all();
@@ -292,6 +294,7 @@ impl Runner {
         node: &WorkflowNode,
         last_output: Option<&Value>,
         loop_counts: &HashMap<String, u64>,
+        timers: &mut HashMap<String, Instant>,
     ) -> Result<NodeOutput, String> {
         let value = match node.kind {
             NodeKind::Timer => json!({
@@ -366,6 +369,31 @@ impl Runner {
                 json!({"iteration": iteration})
             }
             NodeKind::Stop => json!({"stopped": true}),
+            NodeKind::Delay => {
+                let min_ms = ir::config_u64(node, "minMs")
+                    .or_else(|| ir::config_u64(node, "delayMs"))
+                    .unwrap_or(0);
+                let max_ms = ir::config_u64(node, "maxMs").unwrap_or(min_ms);
+                let seed = node.id.bytes().fold(0x9E37_79B9_7F4A_7C15u64, |acc, byte| {
+                    acc.wrapping_mul(1099511628211).wrapping_add(u64::from(byte))
+                }) ^ std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|value| value.as_nanos() as u64)
+                    .unwrap_or(0);
+                let delayed_ms = random_delay_ms(min_ms, max_ms, seed);
+                std::thread::sleep(Duration::from_millis(delayed_ms));
+                json!({ "delayedMs": delayed_ms, "minMs": min_ms.min(max_ms), "maxMs": min_ms.max(max_ms) })
+            }
+            NodeKind::TimerStart => {
+                let name = ir::config_string(node, "name").unwrap_or_else(|| "default".to_owned());
+                timers.insert(name.clone(), Instant::now());
+                json!({ "timer": name, "started": true })
+            }
+            NodeKind::TimerStop => {
+                let name = ir::config_string(node, "name").unwrap_or_else(|| "default".to_owned());
+                let elapsed_ms = timers.get(&name).map(|started| started.elapsed().as_millis() as u64);
+                json!({ "timer": name, "elapsedMs": elapsed_ms, "running": elapsed_ms.is_some() })
+            }
             NodeKind::Unknown => return Err("未知节点类型".to_owned()),
         };
         Ok(NodeOutput {
@@ -398,6 +426,9 @@ pub fn kind_name(kind: NodeKind) -> &'static str {
         NodeKind::Condition => "condition",
         NodeKind::Loop => "loop",
         NodeKind::Stop => "stop",
+        NodeKind::Delay => "delay",
+        NodeKind::TimerStart => "timerStart",
+        NodeKind::TimerStop => "timerStop",
         NodeKind::Unknown => "unknown",
     }
 }
@@ -772,6 +803,44 @@ mod tests {
         assert_eq!(kind_name(NodeKind::Timer), "timer");
         assert_eq!(kind_name(NodeKind::Stop), "stop");
         assert_eq!(kind_name(NodeKind::Condition), "condition");
+        assert_eq!(kind_name(NodeKind::Delay), "delay");
+        assert_eq!(kind_name(NodeKind::TimerStart), "timerStart");
+        assert_eq!(kind_name(NodeKind::TimerStop), "timerStop");
+    }
+
+    #[test]
+    fn timer_and_delay_nodes_report_timings() {
+        let workflow = WorkflowIR {
+            nodes: vec![
+                node("start", NodeKind::TimerStart, json!({"name": "run"})),
+                node("wait", NodeKind::Delay, json!({"minMs": 2, "maxMs": 2})),
+                node("elapsed", NodeKind::TimerStop, json!({"name": "run"})),
+                node("stop", NodeKind::Stop, json!({})),
+            ],
+            edges: vec![
+                edge("start", "wait"),
+                edge("wait", "elapsed"),
+                edge("elapsed", "stop"),
+            ],
+            ..WorkflowIR::default()
+        };
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed);
+        let delay = report
+            .outputs
+            .iter()
+            .find(|output| output.node_id == "wait")
+            .expect("delay output");
+        assert_eq!(delay.value["delayedMs"], json!(2));
+        let elapsed = report
+            .outputs
+            .iter()
+            .find(|output| output.node_id == "elapsed")
+            .expect("timer stop output");
+        assert_eq!(elapsed.value["running"], json!(true));
+        let elapsed_ms = elapsed.value["elapsedMs"].as_u64().expect("elapsedMs");
+        assert!(elapsed_ms >= 2, "elapsedMs={elapsed_ms}");
     }
 
     #[test]

@@ -42,7 +42,19 @@
   从任意 JSON 取值，返回 `found/type/value`；取不到时 `ok=true + found=false + reason=unparsed`
   （对应"未解析"出口，不打断流程）。
 
+- **工作流时间与触发能力（复刻原版 0.9.3/0.9.4/1.6.2）**：
+  `timing.rs` 新增 `random_delay_ms`（延迟节点随机区间，0..60s 收敛）与 `TriggerLimit`
+  （按次数 / 无限 / 定时停止，`Observer::with_limit` 接入视觉触发）；执行器新增
+  `delay`（随机延迟节点）、`timerStart`/`timerStop`（计时开始/停止，输出 `elapsedMs`）节点，
+  IR schema 的 `kind` 枚举同步补齐 `visionFindImage/condition/loop/delay/timerStart/timerStop`。
+
 ### 验证
+
+**工作流时间与触发**
+- 单测：随机延迟落在区间内/参数写反自动纠正/上限 60s；`TriggerLimit` 次数用尽、无限放行、定时窗口停止；
+  `Observer::with_limit` 触发 2 次后不再触发；执行器 `timerStart → delay(2ms) → timerStop → stop`
+  输出 `delayedMs=2` 且 `elapsedMs≥2`、`running=true`。
+- `cargo test -p anhei-miaomiao-workflow`：34 个测试通过；clippy 无警告。
 
 **JSON 解析**
 - 单测：路径解析（点/下标/`$`/非法括号）、嵌套取值、缺失路径返回 None、类型标签（text/number/bool/object/array/null）。
