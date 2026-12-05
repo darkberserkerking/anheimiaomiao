@@ -58,7 +58,17 @@
   执行器新增 `textInput` 节点（文本可来自配置或上游 `text`，字符间隔 ≤500ms），
   IR schema 的 `kind` 同步加入 `textInput`。
 
+- **桥端 Unicode 文本键入（复刻原版 1.6.1 文本输入的系统输入通道）**：
+  `POST /api/input/text` 用 `SendInput(KEYEVENTF_UNICODE)` 逐码元键入中文/英文/符号/表情，
+  字符间隔 ≤500ms、单次 ≤1000 字符；`dryRun:true` 只换算码元不发送，便于调试与自动化断言。
+
 ### 验证
+
+**桥端文本键入**
+- 单测：`utf16_units`（ASCII/中文/表情两码元）、空文本/超长/间隔上限校验。
+- 实机 dryRun：`冰霜 123` → `length=6, units=6`；`中😀` → `length=2, units=3`（代理对）；
+  空文本返回 `text 不能为空`。
+- 真实键入未在本会话实测（沙箱对输入注入有限制，且会干扰当前窗口），代码路径与既有 SendInput 一致。
 
 **文本输入节点**
 - 单测：`utf16_units`（ASCII/中文/表情两码元/空串）；Mock/Standard 的文本记录。

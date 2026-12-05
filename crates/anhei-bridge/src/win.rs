@@ -10,7 +10,7 @@ use windows_sys::Win32::Graphics::Gdi::{
     ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, HGDIOBJ, SRCCOPY,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP,
+    SendInput, INPUT, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
     MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN,
     MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEINPUT,
     VK_ESCAPE, VK_F1, VK_RETURN,
@@ -474,6 +474,43 @@ pub fn parse_key(name: &str) -> Result<u16, String> {
 }
 
 /// 发送一次按键（可指定按住时长）。
+/// 键入一段文本（SendInput Unicode，字符间隔 `interval_ms`）。
+pub fn type_text(text: &str, interval_ms: u64) -> Result<(), String> {
+    if text.is_empty() {
+        return Err("text 不能为空".to_owned());
+    }
+    for unit in text.encode_utf16() {
+        send_unicode_unit(unit, false)?;
+        send_unicode_unit(unit, true)?;
+        if interval_ms > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(interval_ms));
+        }
+    }
+    Ok(())
+}
+
+fn send_unicode_unit(unit: u16, up: bool) -> Result<(), String> {
+    let mut input: INPUT = unsafe { std::mem::zeroed() };
+    input.r#type = INPUT_KEYBOARD;
+    input.Anonymous = unsafe { std::mem::zeroed() };
+    input.Anonymous.ki = KEYBDINPUT {
+        wVk: 0,
+        wScan: unit,
+        dwFlags: if up {
+            KEYEVENTF_UNICODE | KEYEVENTF_KEYUP
+        } else {
+            KEYEVENTF_UNICODE
+        },
+        time: 0,
+        dwExtraInfo: 0,
+    };
+    let written = unsafe { SendInput(1, &input, std::mem::size_of::<INPUT>() as i32) };
+    if written == 0 {
+        return Err("SendInput（Unicode）被系统拒绝".to_owned());
+    }
+    Ok(())
+}
+
 pub fn press_key(vk: u16, hold_ms: u64) -> Result<(), String> {
     unsafe {
         let mut down: INPUT = std::mem::zeroed();

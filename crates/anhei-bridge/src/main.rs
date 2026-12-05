@@ -10,6 +10,7 @@ mod bmp;
 mod json_path;
 mod move_path;
 mod red_button;
+mod text_input;
 mod wait_condition;
 mod drivers;
 #[cfg(windows)]
@@ -227,6 +228,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/cursor") => Response::json(200, &cursor_status()),
         ("POST", "/api/move") => Response::json(200, &move_mouse(request)),
         ("POST", "/api/key") => Response::json(200, &press_key(request)),
+        ("POST", "/api/input/text") => Response::json(200, &input_text(request)),
         ("POST", "/api/macro/run") => Response::json(200, &macro_run(request, app)),
         ("POST", "/api/macro/stop") => Response::json(200, &stop_all(app)),
         ("GET", "/api/macro/status") => Response::json(200, &macro_status(app)),
@@ -1548,6 +1550,61 @@ fn json_pick(request: &Request) -> Value {
             "reason": "unparsed",
         }),
         Err(error) => json!({ "ok": false, "error": error }),
+    }
+}
+
+/// 文本输入：`{text, intervalMs?, dryRun?}`；dryRun 只换算码元不发送。
+fn input_text(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let text = value
+        .get("text")
+        .and_then(|item| item.as_str())
+        .unwrap_or("")
+        .to_owned();
+    let interval_ms = value
+        .get("intervalMs")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(0)
+        .min(text_input::MAX_INTERVAL_MS);
+    if let Err(error) = text_input::validate(&text, interval_ms) {
+        return json!({ "ok": false, "error": error });
+    }
+    let dry_run = value
+        .get("dryRun")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(false);
+    let units = text_input::utf16_units(&text).len();
+
+    #[cfg(windows)]
+    {
+        if dry_run {
+            return json!({
+                "ok": true,
+                "dryRun": true,
+                "typed": false,
+                "units": units,
+                "length": text.chars().count(),
+                "intervalMs": interval_ms,
+            });
+        }
+        match win::type_text(&text, interval_ms) {
+            Ok(()) => json!({
+                "ok": true,
+                "typed": true,
+                "units": units,
+                "length": text.chars().count(),
+                "intervalMs": interval_ms,
+            }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (interval_ms, dry_run, units);
+        json!({ "ok": false, "error": "input only supports Windows" })
     }
 }
 
