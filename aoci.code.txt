@@ -206,7 +206,7 @@ Cargo.toml[FV6T]: F:宏调度 crate 的包清单与测试依赖 | R:code:crates/
 calibration.rs[DB7S]: F:F9 技能基准校准状态机，四种校准模式 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:Calibration::begin,sample,finish,SKILL_CALIBRATION_BINDING | S:采样为空时 finish 必须失败而不是给出 0 基准；绑定键固定为 F9，与看板提示一致
 lib.rs[LG6T]: F:宏调度层入口：调度器、时间线、回放、智能战斗、校准与再导出 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-miaomiao-macro/src/replay.rs | A:Scheduler,ReplayPlan,Timeline,SmartCombatDecider | S:只依赖输入/视觉抽象；默认桩构建不触碰驱动、GPU 或模型
 replay.rs[KA6T]: F:键鼠录制回放：速度缩放、相对时间轴、按序下发与可取消播放 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-miaomiao-input/src/recorder.rs | A:ReplayPlan,from_recording,next_due,play,apply_event | S:首事件归零到 0ms；同一事件不得重复下发；sleep 后再次检查取消；回放失败立即返回 InputError
-scheduler.rs[AB8M]: F:宏调度器：状态机、tick 下发、执行节奏（兼容/极速）与急停 | R:code:crates/anhei-miaomiao-macro/src/timeline.rs,code:crates/anhei-miaomiao-macro/src/smart_combat.rs | A:Scheduler,ExecutionMode,set_execution_mode,tick,tick_ms | S:启动只做状态迁移；Compat=8ms/Turbo=1ms；tick 只下发到期事件；停止必须 release_all
+scheduler.rs[AB8M]: F:宏调度器：状态机、tick 下发、循环回放（跨轮保持按住）、节奏与急停 | R:code:crates/anhei-miaomiao-macro/src/timeline.rs,code:crates/anhei-miaomiao-macro/src/replay.rs | A:Scheduler,set_loop_enabled,loop_enabled,ExecutionMode,tick | S:循环默认关闭保持单趟语义；循环时 elapsed 归零重新计时；按下的键不主动释放；关闭循环后已复位时间线还会完整跑最后一趟
 smart_combat.rs[KB8M]: F:智能战斗判定：怪物数、前台进程与距离条件 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:SmartCombatDecider::decide,CombatSnapshot | S:requireGameForeground 为真时前台进程不匹配一律不施放；半径与数量阈值取方案配置，不得硬编码
 timeline.rs[AB5T]: F:时间线：方案生成动作序列、绝对时间推进与滚轮动作 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs | A:Timeline,TimelineAction::MouseWheel,action_from,key_code | S:同一事件不得重复下发；wheelUp/Down 映射 ±120；时刻按毫秒绝对时间比较
 

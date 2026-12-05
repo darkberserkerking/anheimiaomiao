@@ -122,6 +122,7 @@ struct SchedulerInner {
     allowed_processes: Vec<String>,
     elapsed_ms: u64,
     tick_ms: u64,
+    loop_enabled: bool,
     degraded_reason: Option<String>,
 }
 
@@ -135,6 +136,7 @@ impl Default for SchedulerInner {
             allowed_processes: Vec::new(),
             elapsed_ms: 0,
             tick_ms: 16,
+            loop_enabled: false,
             degraded_reason: None,
         }
     }
@@ -168,6 +170,11 @@ impl Scheduler {
     }
 
     /// 设置每次 `tick()` 推进的毫秒数。
+    /// 是否循环回放时间线（默认开启；回放期间按住的键跨循环保持按下）。
+    pub fn set_loop_enabled(&self, enabled: bool) {
+        self.inner.lock().unwrap_or_else(|error| error.into_inner()).loop_enabled = enabled;
+    }
+
     /// 当前调度周期（毫秒）。
     pub fn tick_ms(&self) -> u64 {
         self.inner.lock().unwrap_or_else(|error| error.into_inner()).tick_ms
@@ -281,6 +288,11 @@ impl Scheduler {
         }
         for entry in &due {
             apply_entry(self.backend.as_ref(), entry)?;
+        }
+        if inner.loop_enabled && !inner.timeline.is_empty() && inner.timeline.cursor() >= inner.timeline.len() {
+            inner.timeline.reset_cursor();
+            // 回到时间线起点重新计时；按下的键不主动释放，形成「跨循环保持按住」。
+            inner.elapsed_ms = 0;
         }
         Ok(due)
     }
@@ -424,6 +436,51 @@ mod tests {
         assert!(events
             .iter()
             .any(|event| event.kind == InputEventKind::Wheel && event.x == 120));
+    }
+
+    #[test]
+    fn loop_replays_and_keeps_held_keys() {
+        let (backend, _log, scheduler) = new_scheduler();
+        let scheme = Scheme {
+            enabled: true,
+            rotation_steps: vec![
+                RotationStep {
+                    id: "hold".to_owned(),
+                    action: "down".to_owned(),
+                    key: "Shift".to_owned(),
+                    delay_ms: 1,
+                    enabled: true,
+                },
+                RotationStep {
+                    id: "tap".to_owned(),
+                    action: "tap".to_owned(),
+                    key: "Q".to_owned(),
+                    delay_ms: 1,
+                    enabled: true,
+                },
+            ],
+            timed_actions: vec![],
+            ..Scheme::default()
+        };
+        scheduler.start(scheme).expect("start");
+        scheduler.set_loop_enabled(true);
+        let snapshot = CombatSnapshot::new(1, "game.exe", 100);
+        let _ = scheduler.tick(&snapshot).expect("tick 1");
+        let _ = scheduler.tick(&snapshot).expect("tick 2");
+        let events = backend.events();
+        assert_eq!(events.len(), 4, "events={events:?}");
+        assert_eq!(events[0].kind, InputEventKind::Down);
+        assert_eq!(events[1].kind, InputEventKind::Tap);
+        assert_eq!(events[2].kind, InputEventKind::Down);
+        assert_eq!(events[3].kind, InputEventKind::Tap);
+        // 跨循环 Shift 仍保持按下，没有被释放。
+        assert!(backend.pressed_keys().contains(&16));
+        // 关闭循环后，已复位的时间线还会完整跑最后一遍，再之后不再下发。
+        scheduler.set_loop_enabled(false);
+        let _ = scheduler.tick(&snapshot).expect("tick 3");
+        assert_eq!(backend.events().len(), 6);
+        let _ = scheduler.tick(&snapshot).expect("tick 4");
+        assert_eq!(backend.events().len(), 6);
     }
 
     #[test]
