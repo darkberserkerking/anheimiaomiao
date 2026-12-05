@@ -35,7 +35,8 @@
 | **截图模板匹配（端到端）** | `crates/anhei-bridge/src/match_template.rs` + `/api/vision/find` | **可运行**：抓屏→解码→ZNCC，返回坐标与置信度；模板放 `data/templates/` |
 | **取色 / 区域质心** | `crates/anhei-bridge/src/pixel_ops.rs` + `/api/vision/color`、`/api/vision/centroid` | **可运行**：颜色观察者与点击目标定位的感知原语（含容差与命中数） |
 | 屏幕尺寸/窗口查询 | `anhei-bridge` `/api/health`、`/api/windows` | 可运行 |
-| **OCR（Windows 原生）** | `crates/anhei-bridge/src/ocr_win.rs` + `/api/vision/ocr` | **可运行**：`Windows.Media.Ocr`，内存位图直识，返回行/词与包围盒；不随仓库分发模型 |
+| **OCR（Windows 原生，默认）** | `crates/anhei-bridge/src/ocr_win.rs` + `/api/vision/ocr` | **可运行**：`Windows.Media.Ocr`，内存位图直识，返回行/词与包围盒 |
+| **OCR（PP-OCRv6 + MNN，可选）** | `ocr_mnn.rs`、`mnn.rs`、`mnn_shim/` | **可运行**：`ocrEngine=mnn|auto`；模型与 MNN.dll 由用户自备，缺失时自动回退并给原因 |
 | **GPU 模板匹配（D3D11 计算着色器）** | `crates/anhei-bridge/src/gpu_match.rs` + `gpu_match.hlsl` | **可运行**：`backend=cpu/gpu/auto`，设备不可用回退 CPU |
 | 颜色匹配 | 同上 | 接口+桩 |
 | 专项识别器（技能栏/巅峰盘/拾取/Tooltip） | `lib/src/application/*` 消费视觉结果 | 逻辑可运行，感知为桩 |

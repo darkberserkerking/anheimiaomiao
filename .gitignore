@@ -24,3 +24,11 @@ shots/
 .aoci/transactions/
 .aoci/*.tmp
 .aoci/*.bak
+
+# MNN 运行时与 PP-OCRv6 模型由用户自备，不随仓库分发
+runtime/mnn/
+
+crates/anhei-bridge/mnn_shim/*.lib
+crates/anhei-bridge/mnn_shim/*.exp
+crates/anhei-bridge/mnn_shim/*.dll
+crates/anhei-bridge/mnn_shim/*.obj

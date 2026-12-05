@@ -16,6 +16,10 @@ mod macro_plan;
 mod match_template;
 mod ocr;
 #[cfg(windows)]
+mod mnn;
+#[cfg(windows)]
+mod ocr_mnn;
+#[cfg(windows)]
 mod ocr_win;
 #[cfg(windows)]
 mod overlay;
@@ -182,6 +186,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/vision/color") => Response::json(200, &vision_color(request)),
         ("POST", "/api/vision/centroid") => Response::json(200, &vision_centroid(request)),
         ("POST", "/api/vision/ocr") => Response::json(200, &vision_ocr(request)),
+        ("GET", "/api/vision/ocr/status") => Response::json(200, &vision_ocr_status()),
         ("POST", "/api/overlay/show") => Response::json(200, &overlay_show(request)),
         ("POST", "/api/overlay/hide") => Response::json(200, &overlay_hide()),
         ("GET", "/api/overlay/status") => Response::json(200, &overlay_status()),
@@ -564,7 +569,13 @@ fn vision_ocr(request: &Request) -> Value {
             Ok(frame) => frame,
             Err(error) => return json!({ "ok": false, "error": error }),
         };
-        match ocr::recognize(&frame, region, &language) {
+        let root = state::root_dir();
+        let ocr_engine = value
+            .get("ocrEngine")
+            .and_then(|item| item.as_str())
+            .unwrap_or("windows")
+            .to_owned();
+        match ocr::recognize(&root, &frame, region, &language, &ocr_engine) {
             Ok(result) => result,
             Err(error) => json!({ "ok": false, "error": error }),
         }
@@ -634,6 +645,25 @@ fn overlay_status() -> Value {
     {
         json!({ "ok": false, "error": "overlay only supports Windows" })
     }
+}
+
+/// OCR 后端状态：MNN 目录是否齐全、Windows OCR 是否可用。
+fn vision_ocr_status() -> Value {
+    let root = state::root_dir();
+    let configured = mnn::model_dir(&root);
+    let missing = mnn::missing_files(&configured);
+
+    json!({
+        "ok": true,
+        "mnn": {
+            "dir": configured.display().to_string(),
+            "available": missing.is_empty(),
+            "missing": missing,
+        },
+        "windows": { "available": cfg!(windows) },
+        "default": "windows",
+        "engines": ["windows", "mnn", "auto"],
+    })
 }
 
 fn capture(request: &Request) -> Value {

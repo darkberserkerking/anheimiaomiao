@@ -1,7 +1,10 @@
-//! OCR 编排：裁剪区域 → 转 BGRA → 调用 Windows 原生 OCR → 返回 JSON。
+//! OCR 编排：裁剪区域 → 选择引擎（Windows 系统 OCR / PP-OCRv6+MNN）→ 统一 JSON。
 //!
-//! 不随仓库分发模型权重：识别能力来自系统 OCR 语言包（`zh-Hans-CN` / `en-GB` 等）。
-//! 真正的识别在 `ocr_win.rs`；本文件只管几何与数据形状。
+//! 默认仍是 Windows 系统 OCR，行为与之前完全一致；`ocrEngine: "mnn"` 显式走 MNN，
+//! `"auto"` 先试 MNN、失败自动回退 Windows 并在响应里带 `fallback` 原因。
+
+use std::path::Path;
+use std::time::Instant;
 
 use anhei_miaomiao_vision::Region;
 use serde_json::{json, Value};
@@ -43,47 +46,104 @@ pub fn to_bgra(frame: &DecodedBmp) -> Vec<u8> {
 }
 
 /// 识别画面（或其中一块区域）里的文字。
-pub fn recognize(frame: &DecodedBmp, region: Option<Region>, language: &str) -> Result<Value, String> {
+///
+/// `engine`：`windows`（默认）/ `mnn` / `auto`。
+pub fn recognize(
+    root: &Path,
+    frame: &DecodedBmp,
+    region: Option<Region>,
+    language: &str,
+    engine: &str,
+) -> Result<Value, String> {
+    let engine = engine.trim().to_ascii_lowercase();
+    let engine = if engine.is_empty() { "windows".to_owned() } else { engine };
+    if engine != "windows" && engine != "mnn" && engine != "auto" {
+        return Err(format!("ocrEngine 只支持 windows/mnn/auto，收到 {engine}"));
+    }
     let cropped = match region {
         Some(region) => crop(frame, region)?,
         None => frame.clone(),
     };
-    let bgra = to_bgra(&cropped);
+    let started = Instant::now();
 
     #[cfg(windows)]
-    {
-        let started = std::time::Instant::now();
-        let result = crate::ocr_win::recognize(&bgra, cropped.width, cropped.height, language)?;
-        Ok(json!({
-            "ok": true,
-            "text": result.text,
-            "language": result.language,
-            "lines": result.lines.iter().map(|line| json!({
-                "text": line.text,
-                "x": line.x,
-                "y": line.y,
-                "width": line.width,
-                "height": line.height,
-                "words": line.words.iter().map(|word| json!({
-                    "text": word.text,
-                    "x": word.x,
-                    "y": word.y,
-                    "width": word.width,
-                    "height": word.height,
-                })).collect::<Vec<_>>(),
-            })).collect::<Vec<_>>(),
-            "elapsedMs": started.elapsed().as_millis(),
-            "region": region.map(|region| json!({
+    if engine == "mnn" || engine == "auto" {
+        match crate::ocr_mnn::recognize_cached(root, &cropped) {
+            Ok(lines) => {
+                let mut value =
+                    crate::ocr_mnn::to_json(&lines, started.elapsed().as_millis(), language);
+                attach_geometry(&mut value, region, &cropped);
+                return Ok(value);
+            }
+            Err(error) => {
+                if engine == "mnn" {
+                    return Err(format!("MNN OCR 失败：{error}"));
+                }
+                return windows_ocr(&cropped, language, started, Some(error));
+            }
+        }
+    }
+
+    windows_ocr(&cropped, language, started, None)
+}
+
+fn attach_geometry(value: &mut Value, region: Option<Region>, frame: &DecodedBmp) {
+    value["region"] = region
+        .map(|region| {
+            json!({
                 "x": region.x, "y": region.y, "width": region.width, "height": region.height
-            })),
-            "image": { "width": cropped.width, "height": cropped.height },
-        }))
+            })
+        })
+        .unwrap_or(Value::Null);
+    value["image"] = json!({ "width": frame.width, "height": frame.height });
+}
+
+#[cfg(windows)]
+fn windows_ocr(
+    frame: &DecodedBmp,
+    language: &str,
+    started: Instant,
+    fallback: Option<String>,
+) -> Result<Value, String> {
+    let bgra = to_bgra(frame);
+    let result = crate::ocr_win::recognize(&bgra, frame.width, frame.height, language)?;
+    let mut value = json!({
+        "ok": true,
+        "ocrEngine": "windows",
+        "text": result.text,
+        "language": result.language,
+        "lines": result.lines.iter().map(|line| json!({
+            "text": line.text,
+            "x": line.x,
+            "y": line.y,
+            "width": line.width,
+            "height": line.height,
+            "words": line.words.iter().map(|word| json!({
+                "text": word.text,
+                "x": word.x,
+                "y": word.y,
+                "width": word.width,
+                "height": word.height,
+            })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
+        "elapsedMs": started.elapsed().as_millis(),
+        "image": { "width": frame.width, "height": frame.height },
+    });
+    if let Some(reason) = fallback {
+        value["fallback"] = json!(reason);
     }
-    #[cfg(not(windows))]
-    {
-        let _ = (bgra, language, region);
-        Err("OCR 仅支持 Windows".to_owned())
-    }
+    Ok(value)
+}
+
+#[cfg(not(windows))]
+fn windows_ocr(
+    frame: &DecodedBmp,
+    _language: &str,
+    _started: Instant,
+    _fallback: Option<String>,
+) -> Result<Value, String> {
+    let _ = frame;
+    Err("OCR 仅支持 Windows".to_owned())
 }
 
 #[cfg(test)]

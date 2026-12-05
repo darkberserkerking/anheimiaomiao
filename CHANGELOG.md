@@ -8,6 +8,32 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-05
+
+### 新增
+
+- **PP-OCRv6 + MNN 推理**：`POST /api/vision/ocr` 新增 `ocrEngine: "windows" | "mnn" | "auto"`，
+  默认仍是 Windows 系统 OCR（行为不变）；`mnn` 走自带的 C++ shim + `MNN.dll` + PP-OCRv6 模型，
+  检测（DBNet 概率图 → 连通域取框）与识别（CTC 贪心解码）在 Rust 里完成。
+- **`GET /api/vision/ocr/status`**：报告 MNN 目录、缺失文件与可用引擎。
+- shim 源码与构建脚本入库：`crates/anhei-bridge/mnn_shim/`（shim.cpp、gen_def.py、build.ps1、
+  内置 MNN 头文件与 Apache-2.0 LICENSE）。
+
+### 变更
+
+- MNN 模型走 `createFromBuffer` 内存加载，规避 MNN 对非 ASCII 路径的限制（本仓库路径就是中文）。
+- `auto` 在 MNN 不可用时回退 Windows OCR，并在响应里带 `fallback` 原因；显式 `mnn` 则直接报错。
+
+### 实测
+
+- 同一块 1200×400 屏幕区域：Windows OCR 26 行 / 101 ms；MNN 33 行 / 98 ms（首次含模型加载约 650 ms）。
+- 断链测试：移除 shim 后 `auto` 返回 `ocrEngine=windows` + `fallback=MNN 目录缺少文件…`；`mnn` 返回明确错误。
+
+### 已知限制
+
+- 仓库不分发 `MNN.dll` 与 PP-OCRv6 模型权重：需按 `crates/anhei-bridge/mnn_shim/README.md` 自备。
+- 检测后处理为轴对齐连通域 + 固定外扩，未做透视矫正/方向分类；倾斜文本会退化。
+- OCR 引擎首次加载后常驻，暂不支持热切换目录。
 ## [0.1.3] - 2026-12-05
 
 ### 新增
