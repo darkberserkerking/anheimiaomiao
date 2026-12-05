@@ -8,6 +8,7 @@
 mod beacon;
 mod bmp;
 mod move_path;
+mod red_button;
 mod wait_condition;
 mod drivers;
 #[cfg(windows)]
@@ -197,6 +198,8 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/shot") => shot(request),
         ("POST", "/api/vision/find") => Response::json(200, &vision_find(request)),
         ("POST", "/api/vision/color") => Response::json(200, &vision_color(request)),
+        ("POST", "/api/vision/colors") => Response::json(200, &vision_colors(request)),
+        ("POST", "/api/vision/red-buttons") => Response::json(200, &vision_red_buttons(request)),
         ("POST", "/api/vision/centroid") => Response::json(200, &vision_centroid(request)),
         ("POST", "/api/vision/ocr") => Response::json(200, &vision_ocr(request)),
         ("POST", "/api/vision/ocr/warmup") => Response::json(200, &vision_ocr_warmup()),
@@ -456,6 +459,145 @@ fn vision_find(request: &Request) -> Value {
     }
 }
 /// 取色：`{x, y}` → 该像素 RGBA。
+/// 多点取色：`{points: [[x,y], ...] 或 [{x,y}, ...]}`，最多 64 点。
+fn vision_colors(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let points = match value.get("points").and_then(|item| item.as_array()) {
+        Some(points) => points,
+        None => return json!({ "ok": false, "error": "缺少 points 数组" }),
+    };
+    if points.is_empty() || points.len() > 64 {
+        return json!({ "ok": false, "error": "points 数量必须在 1..64" });
+    }
+    let mut parsed: Vec<(u32, u32)> = Vec::with_capacity(points.len());
+    for point in points {
+        let (x, y) = match point {
+            serde_json::Value::Array(items) if items.len() >= 2 => (
+                items[0].as_u64(),
+                items[1].as_u64(),
+            ),
+            serde_json::Value::Object(_) => (
+                point.get("x").and_then(|item| item.as_u64()),
+                point.get("y").and_then(|item| item.as_u64()),
+            ),
+            _ => (None, None),
+        };
+        match (x, y) {
+            (Some(x), Some(y)) if x <= 16_384 && y <= 16_384 => parsed.push((x as u32, y as u32)),
+            _ => return json!({ "ok": false, "error": "每个点需要非负整数 x/y（≤16384）" }),
+        }
+    }
+
+    #[cfg(windows)]
+    {
+        let frame = match capture_frame_for(&value) {
+            Ok(frame) => frame,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        let mut colors = Vec::with_capacity(parsed.len());
+        for (x, y) in &parsed {
+            match pixel_ops::color_at(&frame, *x, *y) {
+                Ok(rgba) => colors.push(json!({
+                    "x": x, "y": y, "r": rgba[0], "g": rgba[1], "b": rgba[2], "a": rgba[3]
+                })),
+                Err(error) => return json!({ "ok": false, "error": error }),
+            }
+        }
+        json!({
+            "ok": true,
+            "count": colors.len(),
+            "colors": colors,
+            "frame": { "width": frame.width, "height": frame.height },
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = parsed;
+        json!({ "ok": false, "error": "vision only supports Windows" })
+    }
+}
+
+/// 检测红色按钮：`{region?, minArea?, maxSize?, maxCount?, minRed?, redDominance?}`。
+fn vision_red_buttons(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let region = match vision_region(&value) {
+        Ok(region) => region,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let options = red_button::RedButtonOptions {
+        min_area: value
+            .get("minArea")
+            .and_then(|item| item.as_u64())
+            .unwrap_or(60)
+            .clamp(4, 100_000) as u32,
+        max_size: value
+            .get("maxSize")
+            .and_then(|item| item.as_u64())
+            .unwrap_or(600)
+            .clamp(8, 4096) as u32,
+        max_count: value
+            .get("maxCount")
+            .and_then(|item| item.as_u64())
+            .unwrap_or(16)
+            .clamp(1, 64) as usize,
+        min_red: value
+            .get("minRed")
+            .and_then(|item| item.as_u64())
+            .unwrap_or(120)
+            .clamp(0, 255) as u8,
+        red_dominance: value
+            .get("redDominance")
+            .and_then(|item| item.as_u64())
+            .unwrap_or(50)
+            .clamp(0, 255) as i32,
+    };
+
+    #[cfg(windows)]
+    {
+        let frame = match capture_frame_for(&value) {
+            Ok(frame) => frame,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        let cropped = match region {
+            Some(region) => match ocr::crop(&frame, region) {
+                Ok(cropped) => cropped,
+                Err(error) => return json!({ "ok": false, "error": error }),
+            },
+            None => frame.clone(),
+        };
+        let buttons = red_button::detect(&cropped.rgba, cropped.width, cropped.height, &options);
+        json!({
+            "ok": true,
+            "count": buttons.len(),
+            "buttons": buttons.iter().map(|button| json!({
+                "x": button.x,
+                "y": button.y,
+                "width": button.width,
+                "height": button.height,
+                "centerX": button.center_x,
+                "centerY": button.center_y,
+                "pixels": button.pixels,
+                "fillRatio": button.fill_ratio,
+            })).collect::<Vec<_>>(),
+            "region": region.map(|region| json!({
+                "x": region.x, "y": region.y, "width": region.width, "height": region.height
+            })).unwrap_or(Value::Null),
+            "image": { "width": cropped.width, "height": cropped.height },
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (region, options);
+        json!({ "ok": false, "error": "vision only supports Windows" })
+    }
+}
+
 fn vision_color(request: &Request) -> Value {
     let value = match payload(request) {
         Ok(value) => value,
