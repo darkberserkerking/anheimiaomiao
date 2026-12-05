@@ -23,6 +23,8 @@ mod ocr_mnn;
 mod ocr_win;
 #[cfg(windows)]
 mod overlay;
+#[cfg(windows)]
+mod overlay_d3d;
 mod pixel_ops;
 mod state;
 #[cfg(windows)]
@@ -190,6 +192,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/overlay/show") => Response::json(200, &overlay_show(request)),
         ("POST", "/api/overlay/hide") => Response::json(200, &overlay_hide()),
         ("GET", "/api/overlay/status") => Response::json(200, &overlay_status()),
+        ("POST", "/api/overlay/draw") => Response::json(200, &overlay_draw(request)),
+        ("POST", "/api/overlay/d3d/hide") => Response::json(200, &overlay_d3d_hide()),
+        ("GET", "/api/overlay/d3d/status") => Response::json(200, &overlay_d3d_status()),
         ("GET", "/api/input/backends") => Response::json(200, &drivers::status()),
         ("POST", "/api/click") => Response::json(200, &click(request, app)),
         ("POST", "/api/move") => Response::json(200, &move_mouse(request)),
@@ -664,6 +669,92 @@ fn vision_ocr_status() -> Value {
         "default": "windows",
         "engines": ["windows", "mnn", "auto"],
     })
+}
+
+/// D3D 绘制：`{x,y,width,height,shapes:[...],fallbackToGdi?}`。
+fn overlay_draw(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let shapes = match overlay_d3d::parse_shapes(value.get("shapes").unwrap_or(&Value::Null)) {
+        Ok(shapes) => shapes,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let number = |key: &str, fallback: i64| {
+        value
+            .get(key)
+            .and_then(|item| item.as_i64())
+            .unwrap_or(fallback)
+    };
+    let x = number("x", 0).clamp(-8192, 16384) as i32;
+    let y = number("y", 0).clamp(-8192, 16384) as i32;
+    let width = number("width", 800).clamp(16, 4096) as u32;
+    let height = number("height", 600).clamp(16, 2160) as u32;
+    let fallback_to_gdi = value
+        .get("fallbackToGdi")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(true);
+
+    #[cfg(windows)]
+    {
+        match overlay_d3d::draw(x, y, width, height, &shapes) {
+            Ok(()) => json!({
+                "ok": true,
+                "backend": "d3d",
+                "width": width,
+                "height": height,
+                "shapes": shapes.len(),
+            }),
+            Err(error) => {
+                if !fallback_to_gdi {
+                    return json!({ "ok": false, "error": error });
+                }
+                let summary = format!("D3D 绘制不可用：{error}");
+                match overlay::show(&summary, x, y, width as i32, height.min(48) as i32, 220) {
+                    Ok(()) => json!({
+                        "ok": true,
+                        "backend": "gdi",
+                        "fallback": error,
+                        "width": width,
+                        "height": height,
+                        "shapes": shapes.len(),
+                    }),
+                    Err(gdi_error) => json!({ "ok": false, "error": format!("{error}；GDI 回退也失败：{gdi_error}") }),
+                }
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (x, y, width, height, fallback_to_gdi);
+        json!({ "ok": false, "error": "overlay draw only supports Windows" })
+    }
+}
+
+fn overlay_d3d_hide() -> Value {
+    #[cfg(windows)]
+    {
+        match overlay_d3d::hide() {
+            Ok(()) => overlay_d3d::status(),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay draw only supports Windows" })
+    }
+}
+
+fn overlay_d3d_status() -> Value {
+    #[cfg(windows)]
+    {
+        overlay_d3d::status()
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay draw only supports Windows" })
+    }
 }
 
 fn capture(request: &Request) -> Value {

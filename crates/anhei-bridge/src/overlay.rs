@@ -11,13 +11,16 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use serde_json::{json, Value};
-use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, SIZE, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
-    BeginPaint, CreateFontW, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint, FillRect,
-    InvalidateRect, SelectObject, SetBkMode, SetTextColor, UpdateWindow, PAINTSTRUCT,
+    BeginPaint, CreateCompatibleDC, CreateDIBSection, CreateFontW, CreateSolidBrush, DeleteDC,
+    DeleteObject, DrawTextW, EndPaint, FillRect, GetDC, InvalidateRect, ReleaseDC, SelectObject,
+    SetBkMode, SetTextColor, UpdateWindow, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION, DIB_RGB_COLORS,
+    HGDIOBJ, PAINTSTRUCT,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
+    UpdateLayeredWindow, ULW_ALPHA,
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, GetWindowLongPtrW,
     IsWindowVisible, MoveWindow, PostQuitMessage, RegisterClassW, SetLayeredWindowAttributes,
     SetWindowLongPtrW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, GWLP_USERDATA, LWA_ALPHA,
@@ -251,6 +254,75 @@ pub fn status() -> Value {
     }
 }
 
+
+/// 用预乘 BGRA 像素直接呈现覆盖层（供 D3D/D2D 绘制结果使用）。
+pub fn present_bgra(x: i32, y: i32, width: u32, height: u32, pixels: &[u8]) -> Result<(), String> {
+    if pixels.len() != (width as usize) * (height as usize) * 4 {
+        return Err("像素长度与尺寸不符".to_owned());
+    }
+    ensure()?;
+    let guard = slot().lock().map_err(|_| "覆盖层状态锁不可用".to_owned())?;
+    let overlay = guard.as_ref().ok_or("覆盖层未初始化")?;
+    let hwnd = overlay.hwnd as HWND;
+    unsafe {
+        MoveWindow(hwnd, x, y, width as i32, height as i32, 1);
+        let mut info: BITMAPINFO = std::mem::zeroed();
+        info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        info.bmiHeader.biWidth = width as i32;
+        info.bmiHeader.biHeight = -(height as i32);
+        info.bmiHeader.biPlanes = 1;
+        info.bmiHeader.biBitCount = 32;
+        info.bmiHeader.biCompression = 0;
+        let mut bits: *mut std::ffi::c_void = std::ptr::null_mut();
+        let dib = CreateDIBSection(
+            std::ptr::null_mut(),
+            &info,
+            DIB_RGB_COLORS,
+            &mut bits,
+            std::ptr::null_mut(),
+            0,
+        );
+        if dib.is_null() || bits.is_null() {
+            return Err("创建 DIB 失败".to_owned());
+        }
+        std::ptr::copy_nonoverlapping(pixels.as_ptr(), bits as *mut u8, pixels.len());
+        let screen = GetDC(std::ptr::null_mut());
+        let memory = CreateCompatibleDC(screen);
+        let previous = SelectObject(memory, dib as HGDIOBJ);
+        let destination = POINT { x, y };
+        let size = SIZE {
+            cx: width as i32,
+            cy: height as i32,
+        };
+        let source = POINT { x: 0, y: 0 };
+        let blend = BLENDFUNCTION {
+            BlendOp: 0,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: 1,
+        };
+        let ok = UpdateLayeredWindow(
+            hwnd,
+            screen,
+            &destination,
+            &size,
+            memory,
+            &source,
+            0,
+            &blend,
+            ULW_ALPHA,
+        );
+        SelectObject(memory, previous);
+        DeleteObject(dib as HGDIOBJ);
+        DeleteDC(memory);
+        ReleaseDC(std::ptr::null_mut(), screen);
+        if ok == 0 {
+            return Err("UpdateLayeredWindow 失败".to_owned());
+        }
+        ShowWindow(hwnd, SW_SHOW);
+    }
+    Ok(())
+}
 #[cfg(test)]
 mod tests {
     use super::{status, wide};

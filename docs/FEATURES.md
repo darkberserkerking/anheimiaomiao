@@ -94,7 +94,8 @@
 | 启动计划与日志（`[日期][时间][级别][模块]`） | `lib/src/interface/app_setup.rs` | 可运行 |
 | 离线数据快照（1762 地名 / 59 POI / 事件时间表） | `crates/anhei-miaomiao-offline`、`data/offline` | 可运行 |
 | 手柄诊断（拓扑/驱动/HidHide/虚拟手柄） | `crates/gamepad-probe` | 可运行（无驱动时优雅降级并写恢复 JSON） |
-| **覆盖层 HUD** | `crates/anhei-bridge/src/overlay.rs` + `/api/overlay/*` | **可运行**：置顶/点击穿透/分层透明，DPI 感知 |
+| **覆盖层 HUD（GDI）** | `crates/anhei-bridge/src/overlay.rs` + `/api/overlay/*` | **可运行**：置顶/点击穿透/分层透明，DPI 感知 |
+| **D3D 绘制/标注** | `crates/anhei-bridge/src/overlay_d3d.rs` + `/api/overlay/draw` | **可运行**：D3D11 离屏 + Direct2D 画框/线/十字/文字；失败回退 GDI |
 | **输入后端诊断** | `crates/anhei-bridge/src/drivers.rs` + `/api/input/backends` | **可运行**：SendInput 可用性 + Interception/kmhid 驱动存在性；不含注入实现 |
 | 托盘、全局热键注册（系统级） | `anhei-miaomiao-platform` | 接口+桩（需窗口宿主） |
 | 账号 / 会员 / 权益租约 / 埋点 / 自动更新 | — | **按设计不存在** |

@@ -57,7 +57,14 @@ Invoke-RestMethod -Method Post http://127.0.0.1:17890/api/overlay/show `
 Invoke-RestMethod -Method Post http://127.0.0.1:17890/api/overlay/hide
 ```
 
-更新日志见 [CHANGELOG.md](CHANGELOG.md)；每次改动都要在 `[Unreleased]` 下补一条。
+D3D 绘制（画框/十字/文字）：
+
+```powershell
+$body = '{"x":300,"y":300,"width":600,"height":300,"shapes":[{"type":"rect","x":10,"y":10,"width":300,"height":100,"color":[0,1,0,1],"stroke":4},{"type":"text","x":20,"y":140,"text":"D3D OK","size":28,"color":[0,0,0,1]}]}'
+Invoke-RestMethod -Method Post http://127.0.0.1:17890/api/overlay/draw -ContentType 'application/json' -Body $body
+```
+
+更新日志见 [CHANGELOG.md](CHANGELOG.md)；每次改动都要在 [Unreleased] 下补一条。
 ## 五大功能域
 
 | 功能域 | 本仓库实现 | 状态 |
