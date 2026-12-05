@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-05T06:08:18Z",
+  "updatedAt": "2026-12-05T06:09:33Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "3b486fc1aa6fc4b5c03598b8aa1005737b0a6778324fcba22b5904a43dd46c65",
-      "normalizedSha256": "70d06f3db9e670eff190af0ed124f3bec757644e7ba7447195f3e5bd55d318b4",
-      "size": 25926
+      "sha256": "b8471f52269b074b75df5ee5c25009f27a1086c3aa6bd7138d768350dc13a6eb",
+      "normalizedSha256": "8cd929ca2f133864fb6688d7e55881481c07b04ce703fc67012ed0d12a9f9011",
+      "size": 26629
     },
     "Cargo.lock": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "3679cbdd9aa658380c2d191e8a4165389295f9c7f15d3a9693921c5b62662304",
-      "normalizedSha256": "3679cbdd9aa658380c2d191e8a4165389295f9c7f15d3a9693921c5b62662304",
-      "size": 86155
+      "sha256": "fd2508fa6c80a49e4a7be1cff93237bf98a6a75ce53762aec7f94ce0002acde5",
+      "normalizedSha256": "fd2508fa6c80a49e4a7be1cff93237bf98a6a75ce53762aec7f94ce0002acde5",
+      "size": 86285
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -425,9 +425,9 @@
     },
     "crates/anhei-miaomiao-domain/src/workflow.rs": {
       "role": "index",
-      "sha256": "17ecf102ed9a3c320c8b938feb66b0ed0a5630f8b1cb6e0da8783a35c4302387",
-      "normalizedSha256": "b1d59cdef09d56c289c15d6df7ce11e5ab088cacbdba1eaea05ecf0f0ea74e5e",
-      "size": 2895
+      "sha256": "6ca3c1c18f522be372356121698f99008a122e603c63cf387f9cbb94c294505d",
+      "normalizedSha256": "5ce8a3e2bdc444f92aecb9599c95e0c71167b05a9323c03a91a26a0e939280be",
+      "size": 2956
     },
     "crates/anhei-miaomiao-input/Cargo.toml": {
       "role": "index",
@@ -437,9 +437,9 @@
     },
     "crates/anhei-miaomiao-input/src/backend_trait.rs": {
       "role": "index",
-      "sha256": "741ea0e21313210b5807cd3c41e94816c72be699f409039c3729758d534e5e82",
-      "normalizedSha256": "741ea0e21313210b5807cd3c41e94816c72be699f409039c3729758d534e5e82",
-      "size": 5174
+      "sha256": "69edec67434e8d0cb79f21ce1038d1c60fd694894d7d6efb35b355adb88148b3",
+      "normalizedSha256": "5ac379efdcb039ee54a36a74c0869c98ae9f13d6a0228fd971746c6ee504f406",
+      "size": 6023
     },
     "crates/anhei-miaomiao-input/src/emergency_stop.rs": {
       "role": "index",
@@ -455,9 +455,9 @@
     },
     "crates/anhei-miaomiao-input/src/mock.rs": {
       "role": "index",
-      "sha256": "e9159ae796cac1fb6f62759aa345879304a7c157753d0fa4aee050fb91c54f80",
-      "normalizedSha256": "e9159ae796cac1fb6f62759aa345879304a7c157753d0fa4aee050fb91c54f80",
-      "size": 7369
+      "sha256": "e8965f7cb4b9fa9fb85cf5f881bba45ed100cd25db341e24bf7813e3cc6e080a",
+      "normalizedSha256": "b39de7fca42e76976439ed8d82cfcc9542c3a32c4c6736f8b3aa686d9a6c4860",
+      "size": 8322
     },
     "crates/anhei-miaomiao-input/src/recorder.rs": {
       "role": "index",
@@ -467,9 +467,9 @@
     },
     "crates/anhei-miaomiao-input/src/standard.rs": {
       "role": "index",
-      "sha256": "815b99b0e10a2b2cad34e13d4a3f23fcd4875efa86dd96eb5470a3b67bca1288",
-      "normalizedSha256": "815b99b0e10a2b2cad34e13d4a3f23fcd4875efa86dd96eb5470a3b67bca1288",
-      "size": 5855
+      "sha256": "95115c806a589bfc58f0e1af735a58701a7770c3a25852029178dc0498d29449",
+      "normalizedSha256": "a4e0c21f62afe92fa0715615a121cb6e4455dd088c5be00dd38a75fe8873c251",
+      "size": 6819
     },
     "crates/anhei-miaomiao-lib/Cargo.toml": {
       "role": "index",
@@ -1139,9 +1139,9 @@
     },
     "crates/anhei-miaomiao-workflow/src/runner.rs": {
       "role": "index",
-      "sha256": "57a94b1faa82c1b0f10cae247ef4dd104bfa59e2ad12c713e18ae54ca02c89e3",
-      "normalizedSha256": "2830fa04394c85d134fb1ebc7b5cac9ef59cbbca24d8bef83cf1ceb4f2920709",
-      "size": 35007
+      "sha256": "69319a2ab2e39f59334a33f32029db41163b003ad756bb35f8aab0dfeeb2657a",
+      "normalizedSha256": "422e46e238d5708749ef3b9d5abc01e0432cf37968c28f90650df14fa4f1153a",
+      "size": 36774
     },
     "crates/anhei-miaomiao-workflow/src/templates.rs": {
       "role": "index",
@@ -1421,9 +1421,9 @@
     },
     "docs/schemas/workflow.schema.json": {
       "role": "index",
-      "sha256": "4bb82f2dbfcff5c4e245296fc2253f329e70fee2c5927deb996a56c4e47190f6",
-      "normalizedSha256": "8b429a36cb917ae4b133b3d031da29375316607b5bc6a136aa9b0e2ae2708e45",
-      "size": 1446
+      "sha256": "caaeded07abc1d504af63a70f2d44ca56b1b24c8d8aad4df366505666bd49720",
+      "normalizedSha256": "53187daa04fcde63f16769c4650467fd4c824a6d05fad79dd847fa753ff16af4",
+      "size": 1459
     },
     "frontend/index.html": {
       "role": "index",
@@ -2065,7 +2065,7 @@
     },
     "code:crates/anhei-miaomiao-input/src/backend_trait.rs": {
       "tag": "LG8S",
-      "fSha256": "49229e17b4f582928d38a5c16008d3ae67754f0959855262b787dfad8f58a731"
+      "fSha256": "00f4952573c58cca3b5f757d92d30236389b71668ff66cb26908038e9e2d2904"
     },
     "code:crates/anhei-miaomiao-input/src/emergency_stop.rs": {
       "tag": "RG9M",
@@ -2077,7 +2077,7 @@
     },
     "code:crates/anhei-miaomiao-input/src/mock.rs": {
       "tag": "TQ7M",
-      "fSha256": "af4577c7e009afccfa781ea8d1c06ff57f172de094e04e551de5b7f7b371130e"
+      "fSha256": "973fca1e358ced8787e202c99c9e4e0a7e48a4af4c62f14b000803e0b4032ed1"
     },
     "code:crates/anhei-miaomiao-input/src/recorder.rs": {
       "tag": "LM7M",
@@ -2533,7 +2533,7 @@
     },
     "code:crates/anhei-miaomiao-workflow/src/runner.rs": {
       "tag": "AW8M",
-      "fSha256": "fdf1eb7e9d3a9cf9560e0cc01fa82f99b92528991e7d97ff13b5caffadc51508"
+      "fSha256": "b3846f7a5a8c397508d93b4309f5f231507d3956a714d819c7332e95e0817171"
     },
     "code:crates/anhei-miaomiao-workflow/src/templates.rs": {
       "tag": "PW6S",

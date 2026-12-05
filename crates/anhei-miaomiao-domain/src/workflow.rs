@@ -23,6 +23,7 @@ pub enum NodeKind {
     TimerStop,
     TextTemplate,
     TextToNumber,
+    TextInput,
     #[default]
     Unknown,
 }
@@ -45,6 +46,7 @@ impl<'de> Deserialize<'de> for NodeKind {
             "timerStop" => Self::TimerStop,
             "textTemplate" => Self::TextTemplate,
             "textToNumber" => Self::TextToNumber,
+            "textInput" => Self::TextInput,
             _ => Self::Unknown,
         })
     }

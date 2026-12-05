@@ -101,10 +101,10 @@ workflow.rs[DB7T]: F:工作流 IR：节点、边与根对象 | R:code:crates/anh
 Cargo.toml[FV5T]: F:输入抽象 crate 的包清单 | R:code:crates/anhei-miaomiao-input/src/lib.rs | A:anhei-miaomiao-input | S:运行时只依赖 serde；serde_json 仅测试使用，不得把测试依赖提升为运行时依赖
 
 ===/<repository>/crates/anhei-miaomiao-input/src/===
-backend_trait.rs[LG8S]: F:输入事件、错误、可注入时钟与后端 trait | R:code:crates/anhei-miaomiao-input/src/lib.rs | A:InputBackend,InputEvent,Clock,FakeClock | S:事件时间戳一律毫秒；FakeClock 用于确定性时序测试，业务代码不得直接读 SystemTime
+backend_trait.rs[LG8S]: F:输入事件、错误、可注入时钟、后端 trait 与 UTF-16 文本码元 | R:code:crates/anhei-miaomiao-input/src/lib.rs | A:InputBackend,InputEvent,Clock,FakeClock,type_text,utf16_units | S:type_text 默认拒绝（平台后端才支持）；UTF-16 代理对自然拆两个码元；事件时间戳毫秒且业务不得直读 SystemTime
 emergency_stop.rs[RG9M]: F:CTRL+F12 急停注册中心：逆序执行 cleanup 并释放全部按键 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:EmergencyStop,register,fire,handle_hotkey | S:cleanup 必须逆序执行；fire 幂等，重复触发不得重复释放；注册后端后必须能 release_all，否则急停会留下按下状态
 lib.rs[LG6T]: F:输入抽象层入口与统一再导出 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs,code:crates/anhei-miaomiao-input/src/emergency_stop.rs | A:InputBackend,EmergencyStop,CTRL_F12 | S:默认实现全部在内存运行，不触碰真实输入设备或任何外部服务
-mock.rs[TQ7M]: F:内存输入后端，记录事件序列与当前按下状态 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:MockBackend,events,pressed_keys | S:仅用于测试；断言应基于事件序列而非内部字段，否则重构会误报
+mock.rs[TQ7M]: F:内存输入后端：记录事件序列/按下状态/文本输入 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:MockBackend,events,pressed_keys,typed_texts,type_text | S:仅测试用；空白文本拒绝；typed_texts 按调用顺序返回；clear 同时清事件、按下与文本
 recorder.rs[LM7M]: F:输入事件录制与回放，支持速度缩放 | R:code:crates/anhei-miaomiao-input/src/mock.rs | A:EventRecorder,EventReplayer,rescale | S:回放按相对时间重算时间戳，不得复用录制时的绝对时刻；速度必须为正，否则时间轴倒流
 standard.rs[IG7S]: F:默认输入后端与进程绑定校验 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:StandardBackend,ProcessTarget | S:进程名比较必须大小写不敏感，否则 GAME.EXE 与 game.exe 会被判为不匹配而拒绝绑定
 
@@ -278,7 +278,7 @@ debug.rs[OO6S]: F:调试日志与演练报告 | R:code:crates/anhei-miaomiao-wor
 ir.rs[DW8S]: F:工作流 IR 校验与配置读取 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:validate,IrError,config_string,config_region | S:AI 选项 2~8；未知节点拒绝；悬空边拒绝。
 lib.rs[LW8T]: F:工作流引擎入口：IR/执行/观察/模板 | R:code:crates/anhei-miaomiao-workflow/src/runner.rs,code:crates/anhei-miaomiao-workflow/src/ir.rs | A:Runner,RunMode,Observer,TemplateStore | S:只依赖视觉/输入/AI 的 trait 桩；无网络、驱动或 GPU。
 observer.rs[AW5T]: F:视觉触发器观察器：颜色/文字/图像采样、连续帧去抖与触发限流 | R:code:crates/anhei-miaomiao-workflow/src/timing.rs | A:Observer,with_limit,TriggerSpec,TriggerEvent | S:连续相同帧不得重复触发；with_limit 次数用尽或超时后不再返回事件；reset 只清去抖不清计数
-runner.rs[AW8M]: F:工作流执行器：节点执行、循环/条件分支、视觉/AI/通知/时间/文本节点 | R:code:crates/anhei-miaomiao-workflow/src/text.rs,code:crates/anhei-miaomiao-workflow/src/timing.rs | A:Runner,textTemplate,textToNumber,delay,timerStart,timerStop | S:文本模板从 vars 与上游 text 取值；文本转数字无数字输出 found=false；步数上限 10000
+runner.rs[AW8M]: F:工作流执行器：节点执行、循环/条件、视觉/AI/通知/时间/文本/文本输入节点 | R:code:crates/anhei-miaomiao-workflow/src/text.rs,code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:Runner,textInput,textTemplate,textToNumber,delay,timerStart | S:textInput 文本为空报错；间隔夹到 ≤500ms；输入失败转节点错误；步数上限 10000
 templates.rs[PW6S]: F:本地工作流模板存储 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:TemplateStore,WorkflowTemplate | S:原子写；无加密、云或权益字段；中文名往返。
 text.rs[KA6T]: F:文本能力：模板占位符渲染与提取第一段数字（千分位/负号/小数） | R:code:crates/anhei-miaomiao-workflow/src/runner.rs | A:render_template,extract_first_number | S:缺失变量保留 {name} 不静默吞掉；非法花括号原样输出；数字忽略千分位逗号，负数与小数保留符号
 timing.rs[KA6S]: F:时间能力：随机延迟区间生成与触发器限流（次数 / 无限 / 定时停止） | R:code:crates/anhei-miaomiao-workflow/src/runner.rs,code:crates/anhei-miaomiao-workflow/src/observer.rs | A:random_delay_ms,TriggerLimit | S:延迟上限 60s、min/max 写反自动纠正；TriggerLimit 先计时后计次，超窗口立即拒绝；不引入 rand 依赖
@@ -347,7 +347,7 @@ aoci.md[SG8S]: F:AOCI 集成说明：规范摘要、目录、命令、更新流�
 ===/<repository>/docs/schemas/===
 macro-workbench.schema.json[FC7T]: F:宏工作台 JSON Schema | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:- | S:旧字段必须继续被接受，不得标为 required，否则旧存档校验失败
 settings.schema.json[FC7T]: F:设置文件 JSON Schema | R:code:crates/anhei-miaomiao-store/src/schema.rs | A:- | S:additionalProperties 保持 true 以兼容未知字段；schemaVersion 的 const 必须与 SCHEMA_VERSION 同步
-workflow.schema.json[FC6T]: F:工作流 IR JSON Schema：节点 kind 枚举与 IR 字段 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:- | S:kind 枚举必须与 NodeKind 已知取值一致；新增节点（delay/timer/文本节点等）要同步 schema
+workflow.schema.json[FC6T]: F:工作流 IR JSON Schema：节点 kind 枚举与 IR 字段 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:- | S:kind 枚举必须与 NodeKind 已知取值一致（新增 delay/timer/文本/textInput 均需同步）
 
 ===/<repository>/frontend/===
 index.html[EU6T]: F:Vite 前端 HTML 入口与挂载点 | R:code:frontend/src/main.tsx | A:#root | S:挂载点 id 必须是 root；脚本入口必须是 /src/main.tsx；标题保持「暗黑喵喵」

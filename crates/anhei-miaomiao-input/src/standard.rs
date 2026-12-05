@@ -49,6 +49,7 @@ impl ProcessTarget {
 pub struct StandardBackend {
     target: Mutex<ProcessTarget>,
     events: Mutex<Vec<InputEvent>>,
+    texts: Mutex<Vec<String>>,
     clock: Arc<dyn Clock>,
 }
 
@@ -64,6 +65,7 @@ impl StandardBackend {
         Self {
             target: Mutex::new(ProcessTarget::default()),
             events: Mutex::new(Vec::new()),
+            texts: Mutex::new(Vec::new()),
             clock,
         }
     }
@@ -83,6 +85,11 @@ impl StandardBackend {
     /// 已派发的事件（用于审计，不触发真实输入）。
     pub fn events(&self) -> Vec<InputEvent> {
         self.events.lock().unwrap_or_else(|error| error.into_inner()).clone()
+    }
+
+    /// 已记录的文本输入（审计用）。
+    pub fn typed_texts(&self) -> Vec<String> {
+        self.texts.lock().unwrap_or_else(|error| error.into_inner()).clone()
     }
 
     fn dispatch(&self, event: InputEvent) -> Result<(), InputError> {
@@ -134,6 +141,22 @@ impl InputBackend for StandardBackend {
 
     fn mouse_move(&self, x: i32, y: i32) -> Result<(), InputError> {
         self.dispatch(self.stamp(InputEventKind::MouseMove, 0, x, y))
+    }
+
+    fn type_text(&self, text: &str, interval_ms: u64) -> Result<(), InputError> {
+        self.target
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .validate()?;
+        if text.is_empty() {
+            return Err(InputError::Blocked("文本不能为空".to_owned()));
+        }
+        let _ = interval_ms;
+        self.texts
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .push(text.to_owned());
+        Ok(())
     }
 
     fn release_all(&self) -> Result<(), InputError> {

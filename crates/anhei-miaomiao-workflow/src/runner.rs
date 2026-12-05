@@ -410,6 +410,23 @@ impl Runner {
                 }
                 json!({ "text": render_template(&template, &variables) })
             }
+            NodeKind::TextInput => {
+                let text = ir::config_string(node, "text")
+                    .or_else(|| text_of(last_output))
+                    .unwrap_or_default();
+                if text.is_empty() {
+                    return Err("文本输入节点缺少文本".to_owned());
+                }
+                let interval_ms = ir::config_u64(node, "intervalMs").unwrap_or(0).min(500);
+                self.input
+                    .type_text(&text, interval_ms)
+                    .map_err(|error| format!("文本输入失败：{error}"))?;
+                json!({
+                    "typed": true,
+                    "length": text.chars().count(),
+                    "intervalMs": interval_ms,
+                })
+            }
             NodeKind::TextToNumber => {
                 let text = ir::config_string(node, "text")
                     .or_else(|| text_of(last_output))
@@ -456,6 +473,7 @@ pub fn kind_name(kind: NodeKind) -> &'static str {
         NodeKind::TimerStop => "timerStop",
         NodeKind::TextTemplate => "textTemplate",
         NodeKind::TextToNumber => "textToNumber",
+        NodeKind::TextInput => "textInput",
         NodeKind::Unknown => "unknown",
     }
 }
@@ -847,6 +865,7 @@ mod tests {
         assert_eq!(kind_name(NodeKind::TimerStop), "timerStop");
         assert_eq!(kind_name(NodeKind::TextTemplate), "textTemplate");
         assert_eq!(kind_name(NodeKind::TextToNumber), "textToNumber");
+        assert_eq!(kind_name(NodeKind::TextInput), "textInput");
     }
 
     #[test]
@@ -928,6 +947,28 @@ mod tests {
             .expect("from_input output");
         // 上游 number 节点输出对象里含 "text": "一共 1,234 件"。
         assert_eq!(from_input.value["value"], json!(1234.0));
+    }
+
+    #[test]
+    fn text_input_node_types_into_backend() {
+        let workflow = WorkflowIR {
+            nodes: vec![
+                node("type", NodeKind::TextInput, json!({"text": "冰霜抗性 123", "intervalMs": 1})),
+                node("stop", NodeKind::Stop, json!({})),
+            ],
+            edges: vec![edge("type", "stop")],
+            ..WorkflowIR::default()
+        };
+        let (runner, _, _, input) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed);
+        assert_eq!(input.typed_texts(), vec!["冰霜抗性 123".to_owned()]);
+        let typed = report
+            .outputs
+            .iter()
+            .find(|output| output.node_id == "type")
+            .expect("typed output");
+        assert_eq!(typed.value["typed"], json!(true));
     }
 
     #[test]

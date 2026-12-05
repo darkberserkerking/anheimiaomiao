@@ -53,7 +53,17 @@
   （忽略千分位逗号、支持负号与小数）；执行器新增 `textTemplate`（可接上游文本到 `{t}`）
   与 `textToNumber`（输出 `value/found`，无数字走未找到）节点。
 
+- **文本输入节点（复刻原版 1.6.1）**：输入层 `InputBackend::type_text(text, intervalMs)`
+  （Mock/Standard 记录文本用于审计，`utf16_units` 覆盖中文/英文/符号/表情代理对）；
+  执行器新增 `textInput` 节点（文本可来自配置或上游 `text`，字符间隔 ≤500ms），
+  IR schema 的 `kind` 同步加入 `textInput`。
+
 ### 验证
+
+**文本输入节点**
+- 单测：`utf16_units`（ASCII/中文/表情两码元/空串）；Mock/Standard 的文本记录。
+- 执行器测试：`textInput("冰霜抗性 123")` 运行后 Mock 记录该文本、输出 `typed=true`。
+- 真实 Unicode 键入接口在下一提交（桥 `/api/input/text`）单独验证。
 
 **文本模板与文本转数字**
 - 单测：模板字符串/数字/缺失占位符/非法花括号；数字提取 `123`、`1,234`、`12.5`、`-20`、无数字返回 None。

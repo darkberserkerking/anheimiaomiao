@@ -19,7 +19,7 @@
           "id": { "type": "string" },
           "kind": {
             "type": "string",
-            "enum": ["timer", "visionFindText", "visionFindImage", "visionReadSlotGrid", "aiJudge", "notify", "condition", "loop", "stop", "delay", "timerStart", "timerStop", "textTemplate", "textToNumber", "unknown"]
+            "enum": ["timer", "visionFindText", "visionFindImage", "visionReadSlotGrid", "aiJudge", "notify", "condition", "loop", "stop", "delay", "timerStart", "timerStop", "textTemplate", "textToNumber", "textInput", "unknown"]
           },
           "name": { "type": "string", "default": "" },
           "config": { "type": "object", "default": {} },

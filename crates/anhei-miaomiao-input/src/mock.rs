@@ -12,6 +12,7 @@ use crate::backend_trait::{
 pub struct MockBackend {
     events: Mutex<Vec<InputEvent>>,
     pressed: Mutex<HashSet<u16>>,
+    texts: Mutex<Vec<String>>,
     clock: Arc<dyn Clock>,
 }
 
@@ -27,6 +28,7 @@ impl MockBackend {
         Self {
             events: Mutex::new(Vec::new()),
             pressed: Mutex::new(HashSet::new()),
+            texts: Mutex::new(Vec::new()),
             clock,
         }
     }
@@ -49,10 +51,16 @@ impl MockBackend {
         keys
     }
 
+    /// 已记录的文本输入（按调用顺序）。
+    pub fn typed_texts(&self) -> Vec<String> {
+        self.texts.lock().unwrap_or_else(|error| error.into_inner()).clone()
+    }
+
     /// 清空记录与按下状态。
     pub fn clear(&self) {
         self.events.lock().unwrap_or_else(|error| error.into_inner()).clear();
         self.pressed.lock().unwrap_or_else(|error| error.into_inner()).clear();
+        self.texts.lock().unwrap_or_else(|error| error.into_inner()).clear();
     }
 
     fn push(&self, event: InputEvent) {
@@ -100,6 +108,17 @@ impl InputBackend for MockBackend {
             key_code,
             self.clock.now_ms(),
         ));
+        Ok(())
+    }
+
+    fn type_text(&self, text: &str, _interval_ms: u64) -> Result<(), InputError> {
+        if text.is_empty() {
+            return Err(InputError::Blocked("文本不能为空".to_owned()));
+        }
+        self.texts
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .push(text.to_owned());
         Ok(())
     }
 

@@ -155,6 +155,19 @@ pub trait InputBackend: Send + Sync {
 
     /// 释放所有当前按下的键。
     fn release_all(&self) -> Result<(), InputError>;
+
+    /// 输入一段文本（复刻原版 1.6.1「文本输入」）；默认后端不支持。
+    ///
+    /// `interval_ms` 是字符间隔，0 表示不等待。平台后端可用 Unicode 事件实现，
+    /// 纯记录型后端只需记录文本，便于工作流断言。
+    fn type_text(&self, _text: &str, _interval_ms: u64) -> Result<(), InputError> {
+        Err(InputError::Blocked("当前输入后端不支持文本输入".to_owned()))
+    }
+}
+
+/// 文本转 UTF-16 码元（Windows Unicode 输入用，代理对自然拆成两个码元）。
+pub fn utf16_units(text: &str) -> Vec<u16> {
+    text.encode_utf16().collect()
 }
 
 /// 可被急停中止的录制会话。
