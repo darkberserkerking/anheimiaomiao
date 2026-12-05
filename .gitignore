@@ -32,3 +32,6 @@ crates/anhei-bridge/mnn_shim/*.lib
 crates/anhei-bridge/mnn_shim/*.exp
 crates/anhei-bridge/mnn_shim/*.dll
 crates/anhei-bridge/mnn_shim/*.obj
+
+# 工作流调试日志（运行时生成）
+workflow-logs/

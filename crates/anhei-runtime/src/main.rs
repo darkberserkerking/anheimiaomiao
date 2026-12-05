@@ -3,7 +3,7 @@
 use std::process::ExitCode;
 use std::time::Duration;
 
-use anhei_runtime::{run, Config, HttpBridge};
+use anhei_runtime::{runlog, run_with_log, Config, HttpBridge};
 use serde_json::json;
 
 struct Args {
@@ -14,6 +14,8 @@ struct Args {
     max_actions: Option<u32>,
     dry_run: Option<bool>,
     duration_ms: Option<u64>,
+    log_dir: Option<String>,
+    no_log: bool,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -25,6 +27,8 @@ fn parse_args() -> Result<Args, String> {
         max_actions: None,
         dry_run: None,
         duration_ms: None,
+        log_dir: None,
+        no_log: false,
     };
     let mut iter = std::env::args().skip(1);
     while let Some(arg) = iter.next() {
@@ -52,11 +56,13 @@ fn parse_args() -> Result<Args, String> {
                         .map_err(|_| "--duration-ms 不是数字".to_owned())?,
                 )
             }
+            "--log-dir" => args.log_dir = Some(value("--log-dir")?),
+            "--no-log" => args.no_log = true,
             "--dry-run" => args.dry_run = Some(true),
             "--no-dry-run" => args.dry_run = Some(false),
             "--help" | "-h" => {
                 return Err(
-                    "用法：anhei-runtime --config loop.json | --template x.bmp [--max-actions N] [--duration-ms N] [--dry-run|--no-dry-run] [--host 127.0.0.1] [--port 17890]"
+                    "用法：anhei-runtime --config loop.json | --template x.bmp [--max-actions N] [--duration-ms N] [--dry-run|--no-dry-run] [--log-dir DIR] [--no-log] [--host 127.0.0.1] [--port 17890]"
                         .to_owned(),
                 )
             }
@@ -119,9 +125,34 @@ fn main() -> ExitCode {
         args.port
     );
 
+    let mut log = if args.no_log {
+        None
+    } else {
+        let dir = args
+            .log_dir
+            .clone()
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from("workflow-logs"));
+        match runlog::RunLog::create(&dir) {
+            Ok(log) => {
+                println!("[runtime] 调试日志：{}", log.path().display());
+                Some(log)
+            }
+            Err(error) => {
+                eprintln!("[runtime] 调试日志不可用（继续运行）：{error}");
+                None
+            }
+        }
+    };
+
     let mut client = HttpBridge::new(&args.host, args.port);
     let duration = args.duration_ms.map(Duration::from_millis);
-    let report = run(&mut client, &config, duration, || false);
+    let report = run_with_log(&mut client, &config, duration, || false, log.as_mut());
+    if let Some(log) = log.as_mut() {
+        if let Some(dir) = log.path().parent() {
+            let _ = runlog::prune(dir, runlog::KEEP);
+        }
+    }
     println!(
         "{}",
         json!({

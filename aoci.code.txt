@@ -282,8 +282,9 @@ templates.rs[PW6S]: F:本地工作流模板存储 | R:code:crates/anhei-miaomiao
 Cargo.toml[FV6T]: F:闭环运行时 crate 清单：仅 serde_json | R:code:crates/anhei-runtime/src/lib.rs | A:anhei-runtime | S:不得引入网络客户端库：HTTP 只用标准库 TcpStream，且只连 127.0.0.1
 
 ===/<repository>/crates/anhei-runtime/src/===
-lib.rs[AR8M]: F:感知→决策→执行闭环：轮询视觉命中、演练/真实点击、动作上限与错误熔断 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-runtime/src/main.rs | A:run,BridgeClient,HttpBridge,Config,Report | S:dryRun 时绝不能调用 click；错误累计到 maxErrors 必须停止；find 的区域缺省为全屏，桥端有计算量护栏
-main.rs[EU7S]: F:闭环运行时命令行：--config 或 --template、演练开关、动作上限、时长上限 | R:code:crates/anhei-runtime/src/lib.rs | A:--config,--template,--dry-run,--max-actions,--duration-ms | S:参数错误退出码 2；熔断退出码 1；输出最后一行必须是 JSON 报告，便于脚本消费
+lib.rs[AR8M]: F:感知→决策→执行闭环：轮询视觉命中、演练/真实点击、动作上限与错误熔断，可选写调试日志 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-runtime/src/main.rs,code:crates/anhei-runtime/src/runlog.rs | A:run,run_with_log,BridgeClient,HttpBridge,Config,Report | S:dryRun 时绝不能调用 click；错误累计到 maxErrors 必须停止；run 不写日志、run_with_log 才写；日志写入失败不得影响运行
+main.rs[EU7S]: F:闭环运行时命令行：--config/--template、演练开关、动作上限、时长上限、调试日志目录 | R:code:crates/anhei-runtime/src/lib.rs,code:crates/anhei-runtime/src/runlog.rs | A:--config,--template,--dry-run,--max-actions,--duration-ms,--log-dir,--no-log | S:参数错误退出码 2；熔断退出码 1；输出最后一行必须是 JSON 报告；日志目录创建失败只告警、继续运行
+runlog.rs[IR6M]: F:工作流调试日志：每次运行写 run-*.txt（CONFIG/HIT/CLICK/DRY/MISS/ERR/summary），滚动保留 50 份 | R:code:crates/anhei-runtime/src/lib.rs,code:crates/anhei-runtime/src/main.rs | A:RunLog,format_timestamp,prune,KEEP | S:只用标准库；时间戳按 UTC 生成 YYYYMMDD-HHMMSS；每行带 epoch 前缀；prune 只删 run-*.txt 且保留最新 keep 份，不动其它文件
 
 ===/<repository>/crates/gamepad-probe/===
 Cargo.toml[FV5T]: F:手柄诊断辅助程序占位包的清单 | R:code:crates/gamepad-probe/src/main.rs | A:gamepad-probe | S:当前零依赖；接入真实设备前不得声明硬件驱动依赖

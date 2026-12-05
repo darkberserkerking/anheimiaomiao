@@ -13,6 +13,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+pub mod runlog;
+
 /// 屏幕矩形（物理像素）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rect {
@@ -134,14 +136,42 @@ pub struct Report {
     pub stop_reason: String,
 }
 
-/// 运行闭环。`should_stop` 每轮检查一次，返回 true 即优雅退出。
+/// 运行闭环（不写日志）。`should_stop` 每轮检查一次，返回 true 即优雅退出。
 pub fn run<C: BridgeClient, S: FnMut() -> bool>(
     client: &mut C,
     config: &Config,
     duration: Option<Duration>,
-    mut should_stop: S,
+    should_stop: S,
 ) -> Report {
+    run_with_log(client, config, duration, should_stop, None)
+}
+
+/// 运行闭环，可选写工作流调试日志（`runlog::RunLog`，逐轮记录命中/失败与最终原因）。
+pub fn run_with_log<C: BridgeClient, S: FnMut() -> bool>(
+    client: &mut C,
+    config: &Config,
+    duration: Option<Duration>,
+    mut should_stop: S,
+    mut log: Option<&mut runlog::RunLog>,
+) -> Report {
+    if let Some(log) = log.as_mut() {
+        log.line(
+            "CONFIG",
+            &format!(
+                "template={} threshold={} intervalMs={} settleMs={} maxActions={} maxErrors={} dryRun={} region={:?}",
+                config.template,
+                config.threshold,
+                config.interval_ms,
+                config.settle_ms,
+                config.max_actions,
+                config.max_errors,
+                config.dry_run,
+                config.region
+            ),
+        );
+    }
     let started = Instant::now();
+    let mut miss_logs = 0u32;
     let mut report = Report {
         actions: 0,
         misses: 0,
@@ -165,13 +195,30 @@ pub fn run<C: BridgeClient, S: FnMut() -> bool>(
         }
         match client.find(&config.template, config.threshold, config.region) {
             Ok(Some(hit)) => {
+                if let Some(log) = log.as_mut() {
+                    log.line(
+                        "HIT",
+                        &format!("x={:.1} y={:.1} conf={:.4}", hit.x, hit.y, hit.confidence),
+                    );
+                }
                 if config.dry_run {
                     report.actions += 1;
+                    if let Some(log) = log.as_mut() {
+                        log.line("DRY", &format!("would click x={:.1} y={:.1}", hit.x, hit.y));
+                    }
                 } else {
                     match client.click(hit.x, hit.y) {
-                        Ok(()) => report.actions += 1,
-                        Err(_) => {
+                        Ok(()) => {
+                            report.actions += 1;
+                            if let Some(log) = log.as_mut() {
+                                log.line("CLICK", &format!("ok x={:.1} y={:.1}", hit.x, hit.y));
+                            }
+                        }
+                        Err(error) => {
                             report.errors += 1;
+                            if let Some(log) = log.as_mut() {
+                                log.line("ERR", &format!("click failed: {error}"));
+                            }
                             if report.errors >= config.max_errors {
                                 report.stop_reason = "errors".to_owned();
                                 break;
@@ -185,10 +232,19 @@ pub fn run<C: BridgeClient, S: FnMut() -> bool>(
             }
             Ok(None) => {
                 report.misses += 1;
+                miss_logs += 1;
+                if miss_logs % 10 == 1 {
+                    if let Some(log) = log.as_mut() {
+                        log.line("MISS", &format!("no hit (misses={})", report.misses));
+                    }
+                }
                 std::thread::sleep(Duration::from_millis(config.interval_ms));
             }
-            Err(_) => {
+            Err(error) => {
                 report.errors += 1;
+                if let Some(log) = log.as_mut() {
+                    log.line("ERR", &format!("find failed: {error}"));
+                }
                 if report.errors >= config.max_errors {
                     report.stop_reason = "errors".to_owned();
                     break;
@@ -196,6 +252,16 @@ pub fn run<C: BridgeClient, S: FnMut() -> bool>(
                 std::thread::sleep(Duration::from_millis(config.interval_ms));
             }
         }
+    }
+    if let Some(log) = log.as_mut() {
+        log.finish(&format!(
+            "stop={} actions={} misses={} errors={} elapsedMs={}",
+            report.stop_reason,
+            report.actions,
+            report.misses,
+            report.errors,
+            started.elapsed().as_millis()
+        ));
     }
     report
 }
@@ -408,5 +474,29 @@ mod tests {
         let report = run(&mut bridge, &config(), Some(Duration::from_millis(5)), || false);
         assert_eq!(report.stop_reason, "duration");
         assert!(report.misses >= 1);
+    }
+
+    #[test]
+    fn run_with_log_records_hits_clicks_and_summary() {
+        use super::run_with_log;
+        let dir = std::env::temp_dir().join(format!("anhei-runlog-lib-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut log = super::runlog::RunLog::create(&dir).expect("log");
+        let hit = Hit { x: 3.0, y: 4.0, confidence: 0.8 };
+        let mut bridge = FakeBridge::new(vec![Some(hit), None, None]);
+        // 命中后桥一直返回 miss；用停止信号在 15 轮后结束，覆盖 MISS 日志与汇总。
+        let mut rounds = 0;
+        let report = run_with_log(&mut bridge, &config(), None, || {
+            rounds += 1;
+            rounds > 15
+        }, Some(&mut log));
+        let path = log.path().to_path_buf();
+        drop(log);
+        let text = std::fs::read_to_string(&path).expect("read");
+        assert!(text.contains("[HIT]"), "log={text}");
+        assert!(text.contains("[CLICK]"), "log={text}");
+        assert!(text.contains("stop=stopped"), "log={text}");
+        assert_eq!(report.stop_reason, "stopped");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

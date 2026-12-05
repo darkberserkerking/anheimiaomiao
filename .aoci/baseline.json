@@ -1,19 +1,19 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-05T05:12:00Z",
+  "updatedAt": "2026-12-05T05:36:18Z",
   "files": {
     ".gitignore": {
       "role": "index",
-      "sha256": "4d6c75647969bdb785fea68c25323b2c26d6958636d0c73eb81e3f8bdb21a0e5",
-      "normalizedSha256": "4d6c75647969bdb785fea68c25323b2c26d6958636d0c73eb81e3f8bdb21a0e5",
-      "size": 810
+      "sha256": "9a68d8c017c919e444b07ff854f84704a769322b0bc7cec7779b388dc274b76b",
+      "normalizedSha256": "9a68d8c017c919e444b07ff854f84704a769322b0bc7cec7779b388dc274b76b",
+      "size": 871
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "8127cbdf554f94605485cd598b079e386192e0636419f262da7bfdce427cddb6",
-      "normalizedSha256": "8127cbdf554f94605485cd598b079e386192e0636419f262da7bfdce427cddb6",
-      "size": 18087
+      "sha256": "005ab8bc9ed7c718d3061c2cbebe85599b037a856bca198afe7856ecd312a680",
+      "normalizedSha256": "005ab8bc9ed7c718d3061c2cbebe85599b037a856bca198afe7856ecd312a680",
+      "size": 18955
     },
     "Cargo.lock": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "b93da0639f049ac261d66e2d77693bbb6e7eb2d16046751dd386038bf6487614",
-      "normalizedSha256": "b93da0639f049ac261d66e2d77693bbb6e7eb2d16046751dd386038bf6487614",
-      "size": 82943
+      "sha256": "a99af0e87d862471c9f6368b7e98fa15c87ad8940a22f888f70b7c6448358980",
+      "normalizedSha256": "a99af0e87d862471c9f6368b7e98fa15c87ad8940a22f888f70b7c6448358980",
+      "size": 83557
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1139,15 +1139,21 @@
     },
     "crates/anhei-runtime/src/lib.rs": {
       "role": "index",
-      "sha256": "23414102e06047c28c0f02c9930d194fbe8acf424490bb028ac64e4b76caecb1",
-      "normalizedSha256": "23414102e06047c28c0f02c9930d194fbe8acf424490bb028ac64e4b76caecb1",
-      "size": 13305
+      "sha256": "55e317f3c675df43ab747b13811b712bc04161b7204e304318966cb554e3e019",
+      "normalizedSha256": "55e317f3c675df43ab747b13811b712bc04161b7204e304318966cb554e3e019",
+      "size": 16973
     },
     "crates/anhei-runtime/src/main.rs": {
       "role": "index",
-      "sha256": "5edcbbc46903acb6cdf3498219b9854263217d9fb56859253446a9dc1a14a3b4",
-      "normalizedSha256": "5edcbbc46903acb6cdf3498219b9854263217d9fb56859253446a9dc1a14a3b4",
-      "size": 4549
+      "sha256": "856d772b2d0811d0a5b12bd57c4973e798db61e6c55b90ebcc299cdd1883b389",
+      "normalizedSha256": "856d772b2d0811d0a5b12bd57c4973e798db61e6c55b90ebcc299cdd1883b389",
+      "size": 5585
+    },
+    "crates/anhei-runtime/src/runlog.rs": {
+      "role": "index",
+      "sha256": "f508e31a9e310bc9c2daf0798aa2d378ea38208e9f8e366803c7a24b2fa961ff",
+      "normalizedSha256": "f508e31a9e310bc9c2daf0798aa2d378ea38208e9f8e366803c7a24b2fa961ff",
+      "size": 6465
     },
     "crates/gamepad-probe/Cargo.toml": {
       "role": "index",
@@ -2497,11 +2503,15 @@
     },
     "code:crates/anhei-runtime/src/lib.rs": {
       "tag": "AR8M",
-      "fSha256": "021b13e96c653eba9a9235b68f7fbe93d343120d50c7a33855d67dd1c8bdbe2b"
+      "fSha256": "d6b425ee60dd9f6c19d1fb5d282e994d6acaeeedac3b45f62c17ef0b523c83ca"
     },
     "code:crates/anhei-runtime/src/main.rs": {
       "tag": "EU7S",
-      "fSha256": "400c36ae5edbbcbf93707f222b27e073ceb59a23155a8df9f019a9010015f615"
+      "fSha256": "f9d996726fcb40a27edc98af159f00f0aef66af74ce69fcb80dd0ec00cedb759"
+    },
+    "code:crates/anhei-runtime/src/runlog.rs": {
+      "tag": "IR6M",
+      "fSha256": "0c8c72a30e6afa8f15059b1235bead915ca5b195a3a2d1e527800075d0ecee12"
     },
     "code:crates/gamepad-probe/Cargo.toml": {
       "tag": "FV5T",

@@ -8,6 +8,19 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **工作流调试日志 TXT（复刻原版 1.8.1）**：`anhei-runtime` 每次运行写
+  `workflow-logs/run-<UTC时间>-<pid>.txt`，逐轮记录 CONFIG / HIT / CLICK / DRY / MISS / ERR
+  与最终 `stop=... actions=... misses=... errors=... elapsedMs=...`；运行结束按最新 50 份滚动清理。
+  CLI 新增 `--log-dir DIR` 与 `--no-log`（默认写当前目录下 `workflow-logs/`）。
+
+### 验证
+
+- `runlog` 单测：时间戳（epoch / 已知日期）、写入与结束行、prune 只保留最新 50 份且不动其它文件。
+- `run_with_log` 集成单测：命中/点击/超时停止都会落盘，`stop=` 汇总正确。
+- 实机：`anhei-runtime --template docs/FEATURES.md --log-dir target/wf-logs --duration-ms 500`
+  生成 `run-20261205-...txt`，含 CONFIG、`[ERR] find failed: 模板必须是 .bmp 文件`、`stop=duration`。
 ## [0.1.10] - 2026-12-05
 
 ### 新增
