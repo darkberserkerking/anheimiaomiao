@@ -30,6 +30,7 @@
 | 录制回放（离线复现识别结果） | `vision/src/recorder.rs` | 可运行 |
 | worker 状态机（standby → warmed → supervising） | `lib/src/infrastructure/vision_client/runtime.rs` | 可运行 |
 | 真实抓屏（GDI → BMP） | `crates/anhei-bridge/src/win.rs` | 可运行（Windows） |
+| **WGC 窗口抓屏** | `crates/anhei-bridge/src/wgc.rs` + `engine=wgc` | **可运行**：D3D11 + WinRT 帧池，按窗口标题抓取；路径含非 ASCII 时系统拒绝 |
 | BMP 解码（24/32 位、行对齐） | `crates/anhei-bridge/src/bmp.rs` | 可运行（零依赖，含 3 个单测） |
 | **截图模板匹配（端到端）** | `crates/anhei-bridge/src/match_template.rs` + `/api/vision/find` | **可运行**：抓屏→解码→ZNCC，返回坐标与置信度；模板放 `data/templates/` |
 | **取色 / 区域质心** | `crates/anhei-bridge/src/pixel_ops.rs` + `/api/vision/color`、`/api/vision/centroid` | **可运行**：颜色观察者与点击目标定位的感知原语（含容差与命中数） |

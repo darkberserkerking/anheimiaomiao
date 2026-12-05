@@ -9,6 +9,8 @@ mod bmp;
 mod drivers;
 #[cfg(windows)]
 mod gpu_match;
+#[cfg(windows)]
+mod wgc;
 mod http;
 mod macro_plan;
 mod match_template;
@@ -169,7 +171,7 @@ fn route(request: &Request, app: &App) -> Response {
     match (request.method.as_str(), request.path.as_str()) {
         ("GET", "/api/health") => Response::json(200, &health()),
         ("GET", "/api/state") => Response::json(200, &state::snapshot()),
-        ("POST", "/api/capture") => Response::json(200, &capture()),
+        ("POST", "/api/capture") => Response::json(200, &capture(request)),
         ("GET", "/api/window/capture") => Response::json(200, &window_capture(request)),
         ("GET", "/api/windows") => Response::json(200, &windows()),
         ("GET", "/api/window/rect") => Response::json(200, &window_rect(request)),
@@ -242,6 +244,35 @@ fn vision_region(value: &Value) -> Result<Option<Region>, String> {
 }
 
 /// 抓取整屏并解码为内存帧；失败信息可直接回给界面。
+/// 按请求里的 `engine` 选择抓屏方式：默认 GDI 全屏，`wgc` 按 `title` 抓窗口。
+#[cfg(windows)]
+fn capture_frame_for(value: &serde_json::Value) -> Result<bmp::DecodedBmp, String> {
+    let engine = value
+        .get("engine")
+        .and_then(|item| item.as_str())
+        .unwrap_or("gdi")
+        .to_ascii_lowercase();
+    if engine == "wgc" {
+        let title = value
+            .get("title")
+            .and_then(|item| item.as_str())
+            .unwrap_or("")
+            .trim();
+        if title.is_empty() {
+            return Err("engine=wgc 时必须提供 title".to_owned());
+        }
+        let frame = wgc::capture_window(title)?;
+        return Ok(bmp::DecodedBmp {
+            width: frame.width,
+            height: frame.height,
+            rgba: frame.rgba,
+        });
+    }
+    if engine != "gdi" {
+        return Err(format!("未知 engine：{engine}（只支持 gdi/wgc）"));
+    }
+    capture_frame()
+}
 #[cfg(windows)]
 fn capture_frame() -> Result<bmp::DecodedBmp, String> {
     let shot = win::capture_screen()?;
@@ -284,7 +315,7 @@ fn vision_find(request: &Request) -> Value {
         if backend != "cpu" && backend != "gpu" && backend != "auto" {
             return json!({ "ok": false, "error": "backend 只支持 auto/cpu/gpu" });
         }
-        let frame = match capture_frame() {
+        let frame = match capture_frame_for(&value) {
             Ok(frame) => frame,
             Err(error) => return json!({ "ok": false, "error": error }),
         };
@@ -410,7 +441,7 @@ fn vision_color(request: &Request) -> Value {
 
     #[cfg(windows)]
     {
-        let frame = match capture_frame() {
+        let frame = match capture_frame_for(&value) {
             Ok(frame) => frame,
             Err(error) => return json!({ "ok": false, "error": error }),
         };
@@ -468,7 +499,7 @@ fn vision_centroid(request: &Request) -> Value {
 
     #[cfg(windows)]
     {
-        let frame = match capture_frame() {
+        let frame = match capture_frame_for(&value) {
             Ok(frame) => frame,
             Err(error) => return json!({ "ok": false, "error": error }),
         };
@@ -529,7 +560,7 @@ fn vision_ocr(request: &Request) -> Value {
 
     #[cfg(windows)]
     {
-        let frame = match capture_frame() {
+        let frame = match capture_frame_for(&value) {
             Ok(frame) => frame,
             Err(error) => return json!({ "ok": false, "error": error }),
         };
@@ -605,12 +636,55 @@ fn overlay_status() -> Value {
     }
 }
 
-fn capture() -> Value {
+fn capture(request: &Request) -> Value {
     #[cfg(windows)]
     {
+        let engine = request
+            .param("engine")
+            .unwrap_or("gdi")
+            .to_ascii_lowercase();
+        if engine == "wgc" {
+            let title = request.param("title").unwrap_or("").trim().to_owned();
+            let value = json!({ "engine": "wgc", "title": title });
+            let frame = match capture_frame_for(&value) {
+                Ok(frame) => frame,
+                Err(error) => return json!({ "ok": false, "error": error }),
+            };
+            let bytes = match bmp::encode_rgba32(frame.width, frame.height, &frame.rgba) {
+                Ok(bytes) => bytes,
+                Err(error) => return json!({ "ok": false, "error": error }),
+            };
+            let dir = state::shots_dir();
+            if let Err(error) = std::fs::create_dir_all(&dir) {
+                return json!({ "ok": false, "error": format!("创建截图目录失败：{error}") });
+            }
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|value| value.as_millis())
+                .unwrap_or(0);
+            let name = format!("window-{stamp}.bmp");
+            let path = dir.join(&name);
+            if let Err(error) = std::fs::write(&path, &bytes) {
+                return json!({ "ok": false, "error": format!("写入截图失败：{error}") });
+            }
+            return json!({
+                "ok": true,
+                "engine": "wgc",
+                "title": title,
+                "name": name,
+                "path": path.to_string_lossy(),
+                "width": frame.width,
+                "height": frame.height,
+                "bytes": bytes.len(),
+            });
+        }
+        if engine != "gdi" {
+            return json!({ "ok": false, "error": format!("未知 engine：{engine}（只支持 gdi/wgc）") });
+        }
         match win::capture_screen() {
             Ok(shot) => json!({
                 "ok": true,
+                "engine": "gdi",
                 "name": shot.name,
                 "path": shot.path,
                 "width": shot.width,
@@ -622,10 +696,10 @@ fn capture() -> Value {
     }
     #[cfg(not(windows))]
     {
+        let _ = request;
         json!({ "ok": false, "error": "capture only supports Windows" })
     }
 }
-
 fn windows() -> Value {
     #[cfg(windows)]
     {

@@ -8,6 +8,26 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-05
+
+### 新增
+
+- **WGC 抓屏（Windows Graphics Capture）**：`/api/capture?engine=wgc&title=<窗口标题>`，
+  视觉接口（`find/ocr/color/centroid`）也支持 `engine: "wgc"` + `title`，按窗口抓取，
+  被遮挡的窗口也能拿到内容；默认仍为 GDI 全屏。
+- 抓屏响应新增 `engine` 字段；`title` 缺失或窗口不存在时返回明确错误。
+
+### 变更
+
+- WGC 走 D3D11 + WinRT 帧池，单次抓取比 GDI 慢；默认仍用 GDI，只有显式 `engine=wgc` 才走 WGC。
+- 每个处理线程独立 `RoInitialize`：桥的请求跑在 worker 线程上，只初始化主线程会得到 E_ACCESSDENIED。
+
+### 已知限制
+
+- **可执行文件路径含非 ASCII 字符时，系统会拒绝 WGC**（`E_ACCESSDENIED`）。本仓库开发路径
+  `Desktop\暗黑喵喵` 就属于这种情况；请把程序安装/复制到纯英文路径（发布包默认如此）。
+  错误信息里会附带这条提示。
+- WGC 每次捕获新建设备与帧池，尚未做与会话复用。
 ## [0.1.2] - 2026-12-05
 
 ### 新增

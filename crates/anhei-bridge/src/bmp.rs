@@ -99,6 +99,38 @@ pub fn decode(data: &[u8]) -> Result<DecodedBmp, String> {
     })
 }
 
+/// 把 RGBA 编码为 32 位 BMP（自上而下、alpha 置 255），供 WGC 抓屏落盘。
+pub fn encode_rgba32(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
+    if width == 0 || height == 0 {
+        return Err("尺寸无效".to_owned());
+    }
+    let expected = (width as usize) * (height as usize) * 4;
+    if rgba.len() != expected {
+        return Err(format!("像素长度不符：期望 {expected}，实际 {}", rgba.len()));
+    }
+    let pixel_bytes = expected;
+    let offset = 54usize;
+    let mut out = vec![0u8; offset + pixel_bytes];
+    out[0] = b'B';
+    out[1] = b'M';
+    out[2..6].copy_from_slice(&((offset + pixel_bytes) as u32).to_le_bytes());
+    out[10..14].copy_from_slice(&(offset as u32).to_le_bytes());
+    out[14..18].copy_from_slice(&40u32.to_le_bytes());
+    out[18..22].copy_from_slice(&(width as i32).to_le_bytes());
+    out[22..26].copy_from_slice(&(-(height as i32)).to_le_bytes());
+    out[26..28].copy_from_slice(&1u16.to_le_bytes());
+    out[28..30].copy_from_slice(&32u16.to_le_bytes());
+    for index in 0..width as usize * height as usize {
+        let source = index * 4;
+        let target = offset + index * 4;
+        out[target] = rgba[source + 2];
+        out[target + 1] = rgba[source + 1];
+        out[target + 2] = rgba[source];
+        out[target + 3] = 255;
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::decode;
