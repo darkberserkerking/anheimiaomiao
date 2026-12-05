@@ -15,9 +15,20 @@
   与最终 `stop=... actions=... misses=... errors=... elapsedMs=...`；运行结束按最新 50 份滚动清理。
   CLI 新增 `--log-dir DIR` 与 `--no-log`（默认写当前目录下 `workflow-logs/`）。
 
+- **窗口控制与失焦自动拉回（复刻原版 1.7.13）**：桥新增 `GET /api/window/foreground`、
+  `POST /api/window/topmost`（置顶 / 取消置顶）、`POST /api/window/activate`（还原并拉到前台）；
+  `anhei-runtime` 新增 `--pull-back TITLE`：运行中前台被其它窗口抢走时自动拉回，
+  限频 2 秒，日志写 `PULLBACK` 行。
+
 ### 验证
 
-- `runlog` 单测：时间戳（epoch / 已知日期）、写入与结束行、prune 只保留最新 50 份且不动其它文件。
+- 桥实机：`foreground` 返回标题/pid；对 `anhei-overlay` 置顶/取消置顶均返回 ok；
+  `activate` 对当前前台窗口返回 ok，对不存在窗口返回「未找到窗口」。
+- runtime 单测：`title_matches` 精确匹配（去空白）、2 秒限频只拉回一次、前台已匹配时不拉回；
+  实机 `--pull-back no-such-window` 日志出现 `PULLBACK failed` 且运行继续到 duration 停止。
+### 验证（调试日志）
+
+- unlog 单测：时间戳（epoch / 已知日期）、写入与结束行、prune 只保留最新 50 份且不动其它文件。
 - `run_with_log` 集成单测：命中/点击/超时停止都会落盘，`stop=` 汇总正确。
 - 实机：`anhei-runtime --template docs/FEATURES.md --log-dir target/wf-logs --duration-ms 500`
   生成 `run-20261205-...txt`，含 CONFIG、`[ERR] find failed: 模板必须是 .bmp 文件`、`stop=duration`。

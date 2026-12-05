@@ -189,6 +189,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/windows") => Response::json(200, &windows()),
         ("GET", "/api/window/rect") => Response::json(200, &window_rect(request)),
         ("POST", "/api/window/focus") => Response::json(200, &window_focus(request)),
+        ("GET", "/api/window/foreground") => Response::json(200, &window_foreground()),
+        ("POST", "/api/window/topmost") => Response::json(200, &window_topmost(request)),
+        ("POST", "/api/window/activate") => Response::json(200, &window_activate(request)),
         ("GET", "/api/shots") => Response::json(200, &shots()),
         ("GET", "/api/shot") => shot(request),
         ("POST", "/api/vision/find") => Response::json(200, &vision_find(request)),
@@ -1190,6 +1193,68 @@ fn windows() -> Value {
             .map(|info| json!({ "title": info.title, "width": info.width, "height": info.height }))
             .collect();
         json!({ "ok": true, "count": items.len(), "windows": items })
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "only supports Windows" })
+    }
+}
+
+fn window_foreground() -> Value {
+    #[cfg(windows)]
+    {
+        match win::foreground_window() {
+            Some(window) => json!({ "ok": true, "title": window.title, "pid": window.pid }),
+            None => json!({ "ok": true, "title": Value::Null, "pid": Value::Null }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "only supports Windows" })
+    }
+}
+
+/// 窗口置顶 / 取消置顶：`{title, topmost?}`。
+fn window_topmost(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let title = value.get("title").and_then(|item| item.as_str()).unwrap_or("").trim().to_owned();
+    if title.is_empty() || title.len() > 256 {
+        return json!({ "ok": false, "error": "title 必填且不超过 256 字符" });
+    }
+    let topmost = value.get("topmost").and_then(|item| item.as_bool()).unwrap_or(true);
+    #[cfg(windows)]
+    {
+        match win::set_topmost(&title, topmost) {
+            Ok(()) => json!({ "ok": true, "title": title, "topmost": topmost }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = topmost;
+        json!({ "ok": false, "error": "only supports Windows" })
+    }
+}
+
+/// 把窗口拉到前台：`{title}`（运行中失焦自动拉回复用）。
+fn window_activate(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let title = value.get("title").and_then(|item| item.as_str()).unwrap_or("").trim().to_owned();
+    if title.is_empty() || title.len() > 256 {
+        return json!({ "ok": false, "error": "title 必填且不超过 256 字符" });
+    }
+    #[cfg(windows)]
+    {
+        match win::activate_window(&title) {
+            Ok(()) => json!({ "ok": true, "title": title }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
     }
     #[cfg(not(windows))]
     {

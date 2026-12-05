@@ -36,6 +36,14 @@ pub struct Hit {
 pub trait BridgeClient {
     fn find(&mut self, template: &str, threshold: f32, region: Option<Rect>) -> Result<Option<Hit>, String>;
     fn click(&mut self, x: f32, y: f32) -> Result<(), String>;
+    /// 当前前台窗口标题（失焦拉回策略用）；默认不支持。
+    fn foreground_title(&mut self) -> Result<Option<String>, String> {
+        Ok(None)
+    }
+    /// 把指定标题窗口拉到前台；默认不支持。
+    fn activate_window(&mut self, _title: &str) -> Result<(), String> {
+        Err("当前客户端不支持窗口激活".to_owned())
+    }
 }
 
 /// 轮询配置。
@@ -49,6 +57,8 @@ pub struct Config {
     pub max_actions: u32,
     pub max_errors: u32,
     pub dry_run: bool,
+    /// 需要保持前台的窗口标题（None = 不启用失焦拉回）。
+    pub pull_back: Option<String>,
 }
 
 impl Default for Config {
@@ -62,6 +72,7 @@ impl Default for Config {
             max_actions: 10,
             max_errors: 3,
             dry_run: true,
+            pull_back: None,
         }
     }
 }
@@ -101,6 +112,15 @@ impl Config {
         if let Some(item) = value.get("dryRun").and_then(|item| item.as_bool()) {
             config.dry_run = item;
         }
+        if let Some(item) = value.get("pullBack").and_then(|item| item.as_str()) {
+            let title = item.trim();
+            if !title.is_empty() {
+                if title.chars().count() > 128 {
+                    return Err("pullBack 过长（≤128 字符）".to_owned());
+                }
+                config.pull_back = Some(title.to_owned());
+            }
+        }
         Ok(config)
     }
 }
@@ -134,6 +154,14 @@ pub struct Report {
     pub misses: u32,
     pub errors: u32,
     pub stop_reason: String,
+}
+
+/// 失焦拉回最小间隔（原版 1.7.13：限频 2 秒，避免与弹窗抢焦点）。
+pub const PULL_BACK_INTERVAL: Duration = Duration::from_secs(2);
+
+/// 前台标题与目标是否匹配（去首尾空白后精确比较）。
+pub fn title_matches(current: &str, target: &str) -> bool {
+    current.trim() == target.trim()
 }
 
 /// 运行闭环（不写日志）。`should_stop` 每轮检查一次，返回 true 即优雅退出。
@@ -172,6 +200,7 @@ pub fn run_with_log<C: BridgeClient, S: FnMut() -> bool>(
     }
     let started = Instant::now();
     let mut miss_logs = 0u32;
+    let mut last_pull_back: Option<Instant> = None;
     let mut report = Report {
         actions: 0,
         misses: 0,
@@ -192,6 +221,35 @@ pub fn run_with_log<C: BridgeClient, S: FnMut() -> bool>(
         if report.actions >= config.max_actions {
             report.stop_reason = "max-actions".to_owned();
             break;
+        }
+        if let Some(target) = config.pull_back.clone() {
+            let now = Instant::now();
+            let due = last_pull_back
+                .map(|last| now.duration_since(last) >= PULL_BACK_INTERVAL)
+                .unwrap_or(true);
+            if due {
+                last_pull_back = Some(now);
+                if let Ok(current) = client.foreground_title() {
+                    let mismatched = current
+                        .as_deref()
+                        .map(|title| !title_matches(title, &target))
+                        .unwrap_or(true);
+                    if mismatched {
+                        let outcome = client.activate_window(&target);
+                        if let Some(log) = log.as_mut() {
+                            match &outcome {
+                                Ok(()) => log.line(
+                                    "PULLBACK",
+                                    &format!("foreground={current:?} -> {target}"),
+                                ),
+                                Err(error) => {
+                                    log.line("PULLBACK", &format!("failed: {error}"))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
         match client.find(&config.template, config.threshold, config.region) {
             Ok(Some(hit)) => {
@@ -280,6 +338,31 @@ impl HttpBridge {
         }
     }
 
+    fn get(&self, path: &str) -> Result<Value, String> {
+        let request = format!(
+            "GET {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
+            self.address
+        );
+        let mut stream = TcpStream::connect(&self.address)
+            .map_err(|error| format!("连接回环桥失败：{error}"))?;
+        stream
+            .set_read_timeout(Some(self.timeout))
+            .map_err(|error| format!("设置超时失败：{error}"))?;
+        stream
+            .write_all(request.as_bytes())
+            .map_err(|error| format!("发送请求失败：{error}"))?;
+        let mut response = Vec::new();
+        stream
+            .read_to_end(&mut response)
+            .map_err(|error| format!("读取响应失败：{error}"))?;
+        let text = String::from_utf8_lossy(&response);
+        let body_start = text
+            .find("\r\n\r\n")
+            .ok_or_else(|| "响应没有正文".to_owned())?
+            + 4;
+        serde_json::from_str(&text[body_start..]).map_err(|error| format!("响应不是 JSON：{error}"))
+    }
+
     fn post(&self, path: &str, body: &Value) -> Result<Value, String> {
         let payload = body.to_string();
         let request = format!(
@@ -357,6 +440,34 @@ impl BridgeClient for HttpBridge {
                 .to_owned())
         }
     }
+
+    fn foreground_title(&mut self) -> Result<Option<String>, String> {
+        let response = self.get("/api/window/foreground")?;
+        if response.get("ok").and_then(|item| item.as_bool()) != Some(true) {
+            return Err(response
+                .get("error")
+                .and_then(|item| item.as_str())
+                .unwrap_or("前台窗口查询失败")
+                .to_owned());
+        }
+        Ok(response
+            .get("title")
+            .and_then(|item| item.as_str())
+            .map(|title| title.to_owned()))
+    }
+
+    fn activate_window(&mut self, title: &str) -> Result<(), String> {
+        let response = self.post("/api/window/activate", &json!({ "title": title }))?;
+        if response.get("ok").and_then(|item| item.as_bool()) == Some(true) {
+            Ok(())
+        } else {
+            Err(response
+                .get("error")
+                .and_then(|item| item.as_str())
+                .unwrap_or("窗口激活失败")
+                .to_owned())
+        }
+    }
 }
 
 #[cfg(test)]
@@ -368,6 +479,8 @@ mod tests {
         hits: Vec<Option<Hit>>,
         clicks: Vec<(f32, f32)>,
         fail_click: bool,
+        foreground: Option<String>,
+        activations: Vec<String>,
     }
 
     impl FakeBridge {
@@ -376,6 +489,8 @@ mod tests {
                 hits,
                 clicks: Vec::new(),
                 fail_click: false,
+                foreground: None,
+                activations: Vec::new(),
             }
         }
     }
@@ -393,6 +508,15 @@ mod tests {
                 return Err("点击被拒绝".to_owned());
             }
             self.clicks.push((x, y));
+            Ok(())
+        }
+
+        fn foreground_title(&mut self) -> Result<Option<String>, String> {
+            Ok(self.foreground.clone())
+        }
+
+        fn activate_window(&mut self, title: &str) -> Result<(), String> {
+            self.activations.push(title.to_owned());
             Ok(())
         }
     }
@@ -498,5 +622,67 @@ mod tests {
         assert!(text.contains("stop=stopped"), "log={text}");
         assert_eq!(report.stop_reason, "stopped");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn title_matches_trims_and_compares_exactly() {
+        assert!(super::title_matches("Game", "Game"));
+        assert!(super::title_matches("  Game  ", "Game"));
+        assert!(!super::title_matches("Game - 1.0", "Game"));
+        assert!(!super::title_matches("Other", "Game"));
+    }
+
+    #[test]
+    fn pull_back_activates_once_per_interval() {
+        use super::run_with_log;
+        let mut config = config();
+        config.pull_back = Some("Game".to_owned());
+        config.max_actions = 1000;
+        let mut bridge = FakeBridge::new(Vec::new());
+        bridge.foreground = Some("Other".to_owned());
+        let dir = std::env::temp_dir().join(format!("anhei-pullback-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut log = super::runlog::RunLog::create(&dir).expect("log");
+        let mut rounds = 0;
+        let report = run_with_log(
+            &mut bridge,
+            &config,
+            None,
+            || {
+                rounds += 1;
+                rounds > 6
+            },
+            Some(&mut log),
+        );
+        assert_eq!(report.stop_reason, "stopped");
+        // 2 秒限频：快速跑完 6 轮只应拉回 1 次。
+        assert_eq!(bridge.activations, vec!["Game".to_owned()]);
+        let path = log.path().to_path_buf();
+        drop(log);
+        let text = std::fs::read_to_string(&path).expect("read");
+        assert!(text.contains("PULLBACK"), "log={text}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pull_back_skips_when_foreground_matches() {
+        use super::run_with_log;
+        let mut config = config();
+        config.pull_back = Some("Game".to_owned());
+        config.max_actions = 1000;
+        let mut bridge = FakeBridge::new(Vec::new());
+        bridge.foreground = Some("Game".to_owned());
+        let mut rounds = 0;
+        let _ = run_with_log(
+            &mut bridge,
+            &config,
+            None,
+            || {
+                rounds += 1;
+                rounds > 4
+            },
+            None,
+        );
+        assert!(bridge.activations.is_empty());
     }
 }

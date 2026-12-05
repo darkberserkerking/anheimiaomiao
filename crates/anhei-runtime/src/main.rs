@@ -16,6 +16,7 @@ struct Args {
     duration_ms: Option<u64>,
     log_dir: Option<String>,
     no_log: bool,
+    pull_back: Option<String>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -29,6 +30,7 @@ fn parse_args() -> Result<Args, String> {
         duration_ms: None,
         log_dir: None,
         no_log: false,
+        pull_back: None,
     };
     let mut iter = std::env::args().skip(1);
     while let Some(arg) = iter.next() {
@@ -58,11 +60,12 @@ fn parse_args() -> Result<Args, String> {
             }
             "--log-dir" => args.log_dir = Some(value("--log-dir")?),
             "--no-log" => args.no_log = true,
+            "--pull-back" => args.pull_back = Some(value("--pull-back")?),
             "--dry-run" => args.dry_run = Some(true),
             "--no-dry-run" => args.dry_run = Some(false),
             "--help" | "-h" => {
                 return Err(
-                    "用法：anhei-runtime --config loop.json | --template x.bmp [--max-actions N] [--duration-ms N] [--dry-run|--no-dry-run] [--log-dir DIR] [--no-log] [--host 127.0.0.1] [--port 17890]"
+                    "用法：anhei-runtime --config loop.json | --template x.bmp [--max-actions N] [--duration-ms N] [--dry-run|--no-dry-run] [--log-dir DIR] [--no-log] [--pull-back TITLE] [--host 127.0.0.1] [--port 17890]"
                         .to_owned(),
                 )
             }
@@ -95,6 +98,13 @@ fn load_config(args: &Args) -> Result<Config, String> {
     }
     if let Some(dry_run) = args.dry_run {
         config.dry_run = dry_run;
+    }
+    if let Some(pull_back) = &args.pull_back {
+        let title = pull_back.trim();
+        if title.is_empty() {
+            return Err("--pull-back 不能为空".to_owned());
+        }
+        config.pull_back = Some(title.to_owned());
     }
     Ok(config)
 }

@@ -4,7 +4,7 @@
 
 use std::ffi::c_void;
 
-use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::Foundation::{GetLastError, HWND};
 use windows_sys::Win32::Graphics::Gdi::{
     BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits,
     ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, HGDIOBJ, SRCCOPY,
@@ -17,9 +17,10 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     VK_SPACE, VK_TAB,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, FindWindowW, GetSystemMetrics, GetWindowRect, GetWindowTextLengthW,
-    GetCursorPos, GetWindowTextW, IsWindowVisible, SetCursorPos, SetForegroundWindow, ShowWindow, SM_CXSCREEN,
-    SM_CYSCREEN, SW_RESTORE,
+    BringWindowToTop, EnumWindows, FindWindowW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
+    GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
+    IsWindowVisible, SetCursorPos, SetForegroundWindow, SetWindowPos, ShowWindow, HWND_NOTOPMOST,
+    HWND_TOPMOST, SM_CXSCREEN, SM_CYSCREEN, SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE,
 };
 
 /// 截图结果。
@@ -115,6 +116,77 @@ fn find_window_rect(title: &str) -> Option<Rect> {
             width,
             height,
         })
+    }
+}
+
+
+/// 前台窗口信息。
+pub struct ForegroundWindow {
+    pub title: String,
+    pub pid: u32,
+}
+
+fn find_hwnd(title: &str) -> Option<HWND> {
+    let mut wide: Vec<u16> = title.encode_utf16().collect();
+    wide.push(0);
+    let hwnd = unsafe { FindWindowW(std::ptr::null(), wide.as_ptr()) };
+    if hwnd.is_null() {
+        None
+    } else {
+        Some(hwnd)
+    }
+}
+
+/// 当前前台窗口（标题可能为空字符串，例如桌面）。
+pub fn foreground_window() -> Option<ForegroundWindow> {
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return None;
+        }
+        let len = GetWindowTextLengthW(hwnd);
+        let mut buffer = vec![0u16; (len + 1).max(1) as usize];
+        let copied = GetWindowTextW(hwnd, buffer.as_mut_ptr(), len + 1);
+        let title = String::from_utf16_lossy(&buffer[..copied.max(0) as usize]);
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        Some(ForegroundWindow { title, pid })
+    }
+}
+
+/// 窗口置顶 / 取消置顶（复刻原版 1.7.13「窗口控制节点」）。
+pub fn set_topmost(title: &str, topmost: bool) -> Result<(), String> {
+    let hwnd = find_hwnd(title).ok_or_else(|| format!("未找到窗口：{title}"))?;
+    let insert_after = if topmost { HWND_TOPMOST } else { HWND_NOTOPMOST };
+    let ok = unsafe { SetWindowPos(hwnd, insert_after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE) };
+    if ok == 0 {
+        return Err(format!(
+            "SetWindowPos 失败（Win32 错误 {}）",
+            unsafe { GetLastError() }
+        ));
+    }
+    Ok(())
+}
+
+/// 把窗口拉到前台（「运行中失焦自动拉回」复用）。
+pub fn activate_window(title: &str) -> Result<(), String> {
+    let hwnd = find_hwnd(title).ok_or_else(|| format!("未找到窗口：{title}"))?;
+    unsafe {
+        if IsIconic(hwnd) != 0 {
+            ShowWindow(hwnd, SW_RESTORE);
+        }
+        if SetForegroundWindow(hwnd) != 0 {
+            return Ok(());
+        }
+        // 前台锁较严格时先抬到 Z 序顶部再试一次。
+        let _ = BringWindowToTop(hwnd);
+        if SetForegroundWindow(hwnd) != 0 {
+            return Ok(());
+        }
+        Err(format!(
+            "SetForegroundWindow 失败（前台锁，Win32 错误 {}）",
+            GetLastError()
+        ))
     }
 }
 
