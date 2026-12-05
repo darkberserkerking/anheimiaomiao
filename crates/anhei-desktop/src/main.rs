@@ -62,17 +62,24 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<Options, St
     Ok(options)
 }
 
-/// 定位仓库根：优先 `ANHEI_HOME`，其次从可执行文件向上找带 `crates/` 与 `Cargo.toml` 的目录。
+/// 判断目录是否是"运行根"：交付包里没有 Cargo.toml，靠 `frontend/dist` + `data/offline` 识别。
+fn looks_like_runtime_root(dir: &Path) -> bool {
+    dir.join("frontend").join("dist").join("index.html").is_file()
+        && dir.join("data").join("offline").is_dir()
+}
+
+/// 定位仓库/安装根：优先 `ANHEI_HOME`，其次向上找运行根，最后找源码根（`crates/` + `Cargo.toml`）。
 pub fn locate_root(exe: &Path, env_home: Option<&str>) -> Option<PathBuf> {
     if let Some(home) = env_home {
         let path = PathBuf::from(home);
-        if path.join("Cargo.toml").is_file() {
+        if path.join("Cargo.toml").is_file() || looks_like_runtime_root(&path) {
             return Some(path);
         }
     }
     let mut current = exe.parent();
     while let Some(dir) = current {
-        if dir.join("Cargo.toml").is_file() && dir.join("crates").is_dir() {
+        if looks_like_runtime_root(dir) || (dir.join("Cargo.toml").is_file() && dir.join("crates").is_dir())
+        {
             return Some(dir.to_path_buf());
         }
         current = dir.parent();
@@ -379,6 +386,20 @@ mod tests {
         std::fs::write(dir.join("Cargo.toml"), "[workspace]").expect("toml");
         std::fs::create_dir_all(dir.join("crates")).expect("crates");
         let found = locate_root(Path::new("C:/nowhere/anhei-desktop.exe"), Some(dir.to_str().unwrap()));
+        assert_eq!(found.as_deref(), Some(dir.as_path()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn locates_packaged_root_without_cargo_manifest() {
+        // 交付包布局：可执行文件旁边就是 frontend/dist 与 data/offline。
+        let dir = std::env::temp_dir().join(format!("anhei-packaged-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("frontend").join("dist")).expect("dist");
+        std::fs::write(dir.join("frontend").join("dist").join("index.html"), "<html></html>")
+            .expect("index");
+        std::fs::create_dir_all(dir.join("data").join("offline")).expect("data");
+        let found = locate_root(&dir.join("anhei-desktop.exe"), None);
         assert_eq!(found.as_deref(), Some(dir.as_path()));
         let _ = std::fs::remove_dir_all(&dir);
     }

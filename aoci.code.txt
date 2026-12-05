@@ -41,7 +41,7 @@ win.rs[IH7S]: F:Windows 真实能力：GDI 抓屏写 BMP 与 SendInput 点击 | 
 Cargo.toml[FV6T]: F:桌面外壳 crate 清单：仅标准库，无第三方依赖 | R:code:crates/anhei-desktop/src/main.rs | A:anhei-desktop | S:不得引入 WebView/HTTP 框架依赖；外壳只做静态托管与拉起进程，不承载业务逻辑
 
 ===/<repository>/crates/anhei-desktop/src/===
-main.rs[EU8M]: F:桌面外壳：托管 frontend/dist、按需拉起 anhei-bridge、打开默认浏览器 | R:code:crates/anhei-bridge/src/main.rs,code:frontend/src/api/bridge.ts | A:anhei-desktop,/,/assets/* | S:只绑 127.0.0.1；拒绝 .. 与反斜杠路径；带扩展名缺失资源返回 404，无扩展名才回退 index.html；不得在此实现业务命令
+main.rs[EU8M]: F:桌面外壳：托管 frontend/dist、按需拉起 anhei-bridge、打开默认浏览器 | R:code:crates/anhei-bridge/src/main.rs,code:frontend/src/api/bridge.ts | A:anhei-desktop,/,/assets/* | S:根目录识别同时支持源码布局与交付包布局（frontend/dist + data/offline）；只绑 127.0.0.1；拒绝 .. 与反斜杠；带扩展名缺失资源返回 404，无扩展名才回退 index.html
 
 ===/<repository>/crates/anhei-miaomiao-ai/===
 Cargo.toml[FV5T]: F:本地规则引擎 crate 清单 | R:code:crates/anhei-miaomiao-ai/src/lib.rs | A:anhei-miaomiao-ai | S:仅 serde/serde_json；不得加入网络或模型客户端。
