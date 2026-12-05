@@ -9,6 +9,7 @@ mod bmp;
 mod drivers;
 #[cfg(windows)]
 mod gpu_match;
+mod healthbar;
 #[cfg(windows)]
 mod input_driver;
 #[cfg(windows)]
@@ -192,6 +193,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/vision/color") => Response::json(200, &vision_color(request)),
         ("POST", "/api/vision/centroid") => Response::json(200, &vision_centroid(request)),
         ("POST", "/api/vision/ocr") => Response::json(200, &vision_ocr(request)),
+        ("POST", "/api/vision/healthbar") => Response::json(200, &vision_healthbar(request)),
         ("GET", "/api/vision/ocr/status") => Response::json(200, &vision_ocr_status()),
         ("POST", "/api/overlay/show") => Response::json(200, &overlay_show(request)),
         ("POST", "/api/overlay/hide") => Response::json(200, &overlay_hide()),
@@ -844,6 +846,79 @@ fn overlay_hud_hide() -> Value {
     #[cfg(not(windows))]
     {
         json!({ "ok": false, "error": "overlay hud only supports Windows" })
+    }
+}
+
+/// 血条识别：`{region?, engine?, minWidth?, lowRatio?, maxHeight?}`。
+/// 按整条血条（含空槽）计算填充比例，低于 `lowRatio`（默认 0.5）标记残血。
+fn vision_healthbar(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let region = match vision_region(&value) {
+        Ok(region) => region,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let options = healthbar::HealthBarOptions {
+        min_width: value
+            .get("minWidth")
+            .and_then(|item| item.as_u64())
+            .unwrap_or(24)
+            .clamp(8, 400) as u32,
+        min_height: 3,
+        low_ratio: value
+            .get("lowRatio")
+            .and_then(|item| item.as_f64())
+            .unwrap_or(0.5)
+            .clamp(0.05, 0.95) as f32,
+        max_height: value
+            .get("maxHeight")
+            .and_then(|item| item.as_u64())
+            .unwrap_or(80)
+            .clamp(8, 400) as u32,
+    };
+
+    #[cfg(windows)]
+    {
+        let frame = match capture_frame_for(&value) {
+            Ok(frame) => frame,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        let cropped = match region {
+            Some(region) => match ocr::crop(&frame, region) {
+                Ok(cropped) => cropped,
+                Err(error) => return json!({ "ok": false, "error": error }),
+            },
+            None => frame.clone(),
+        };
+        let bars = healthbar::detect(&cropped.rgba, cropped.width, cropped.height, &options);
+        let low_count = bars.iter().filter(|bar| bar.low).count();
+        json!({
+            "ok": true,
+            "image": { "width": cropped.width, "height": cropped.height },
+            "region": region.map(|region| json!({
+                "x": region.x, "y": region.y, "width": region.width, "height": region.height
+            })).unwrap_or(Value::Null),
+            "lowRatio": options.low_ratio,
+            "count": bars.len(),
+            "lowCount": low_count,
+            "bars": bars.iter().map(|bar| json!({
+                "x": bar.x,
+                "y": bar.y,
+                "width": bar.width,
+                "height": bar.height,
+                "fillRatio": bar.fill_ratio,
+                "low": bar.low,
+                "redPixels": bar.red_pixels,
+                "trackPixels": bar.track_pixels,
+            })).collect::<Vec<_>>(),
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (region, options);
+        json!({ "ok": false, "error": "healthbar only supports Windows" })
     }
 }
 

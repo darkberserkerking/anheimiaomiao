@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "anhei-bridge"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anhei-miaomiao-vision",
  "serde_json",
@@ -14,11 +14,11 @@ dependencies = [
 
 [[package]]
 name = "anhei-desktop"
-version = "0.1.7"
+version = "0.1.8"
 
 [[package]]
 name = "anhei-miaomiao-ai"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -26,7 +26,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-aoci"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -34,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-domain"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -42,7 +42,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-input"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -50,7 +50,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-lib"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anhei-miaomiao-ai",
  "anhei-miaomiao-domain",
@@ -69,7 +69,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-lua"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "mlua",
  "serde",
@@ -78,7 +78,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-macro"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anhei-miaomiao-domain",
  "anhei-miaomiao-input",
@@ -90,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-offline"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -98,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-platform"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anhei-miaomiao-input",
  "anhei-miaomiao-vision",
@@ -108,7 +108,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-store"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anhei-miaomiao-domain",
  "parking_lot",
@@ -118,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-vision"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -126,7 +126,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-miaomiao-workflow"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anhei-miaomiao-ai",
  "anhei-miaomiao-domain",
@@ -138,7 +138,7 @@ dependencies = [
 
 [[package]]
 name = "anhei-runtime"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "serde_json",
 ]
@@ -211,7 +211,7 @@ checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
 name = "gamepad-probe"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anhei-miaomiao-platform",
  "serde",
@@ -472,14 +472,14 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "sprite-runner"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "sprite-shell"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anhei-miaomiao-platform",
  "serde",

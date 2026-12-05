@@ -43,6 +43,7 @@ pub enum Shape {
     Line { x1: f32, y1: f32, x2: f32, y2: f32, color: [f32; 4], stroke: f32 },
     Crosshair { x: f32, y: f32, size: f32, color: [f32; 4], stroke: f32 },
     Circle { x: f32, y: f32, radius: f32, color: [f32; 4], stroke: f32 },
+    Fill { x: f32, y: f32, width: f32, height: f32, color: [f32; 4] },
     Text { x: f32, y: f32, text: String, size: f32, color: [f32; 4] },
 }
 
@@ -123,6 +124,13 @@ pub fn parse_shapes(value: &Value) -> Result<Vec<Shape>, String> {
                 size: number("size").unwrap_or(20.0),
                 color,
                 stroke,
+            },
+            "fillRect" | "fill" => Shape::Fill {
+                x: number("x")?,
+                y: number("y")?,
+                width: number("width")?,
+                height: number("height")?,
+                color,
             },
             "circle" => Shape::Circle {
                 x: number("x")?,
@@ -340,6 +348,22 @@ fn draw_shapes(context: &ID2D1DeviceContext, shapes: &[Shape]) -> Result<(), Str
                         None,
                     );
                 }
+            }
+            Shape::Fill {
+                x,
+                y,
+                width,
+                height,
+                color,
+            } => {
+                let paint = brush(context, *color)?;
+                let rect = D2D_RECT_F {
+                    left: *x,
+                    top: *y,
+                    right: x + width,
+                    bottom: y + height,
+                };
+                unsafe { context.FillRectangle(&rect, &paint); }
             }
             Shape::Circle {
                 x,
