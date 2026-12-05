@@ -1,4 +1,4 @@
-# 开发模式：先起回环桥，再起 Vite 热更新（默认 http://localhost:5173）
+﻿# 开发模式：先起回环桥，再起 Vite 热更新（默认 http://localhost:5173）
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1
 
 $ErrorActionPreference = 'Stop'

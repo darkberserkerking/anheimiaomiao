@@ -33,15 +33,40 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1
 
 ---
 
+## 闭环运行（感知 → 决策 → 执行）
+
+先启动回环桥（`scripts\run.ps1`，或单独运行 `anhei-bridge.exe`），再按配置轮询视觉结果：
+
+```powershell
+# 演练模式：只决策、不点击
+cargo run -p anhei-runtime -- --config examples\runtime-loop.json --duration-ms 10000
+
+# 真正点击（去掉 dryRun 或显式 --no-dry-run）
+cargo run -p anhei-runtime -- --template target.bmp --max-actions 5 --no-dry-run
+```
+
+配置字段见 [examples/runtime-loop.json](examples/runtime-loop.json)：`template`（`data/templates/*.bmp`）、
+`threshold`、`region`、`intervalMs`、`maxActions`、`maxErrors`、`dryRun`。命中后调用 `/api/click`，
+桥端仍要求 `confirm:true`；连续失败超过 `maxErrors` 会熔断退出。
+
+覆盖层 HUD：
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:17890/api/overlay/show `
+  -ContentType 'application/json' -Body '{"text":"宏运行中","x":200,"y":200,"width":420,"height":40}'
+Invoke-RestMethod -Method Post http://127.0.0.1:17890/api/overlay/hide
+```
+
+更新日志见 [CHANGELOG.md](CHANGELOG.md)；每次改动都要在 `[Unreleased]` 下补一条。
 ## 五大功能域
 
 | 功能域 | 本仓库实现 | 状态 |
 |---|---|---|
 | **按键宏** | `anhei-miaomiao-macro`（方案/时间线/智能战斗决策）、`anhei-miaomiao-input`（Standard/Mock 后端 + CTRL+F12 急停）、`anhei-bridge` 宏计划执行 | 可运行；真实注入走 SendInput，驱动级后端为桩 |
-| **视觉识别** | `anhei-miaomiao-vision`（`VisionBackend`/`OcrEngine`/`TemplateMatcher` trait、Stub、录制回放、worker 状态机）；`anhei-bridge` 提供真实 GDI 抓屏、BMP 解码、**截图模板匹配**与**取色/区域质心**（`/api/vision/{find,color,centroid}`，零依赖） | 抓屏 + 模板匹配 + 取色/质心可运行；OCR/GPU 匹配为接口 + 桩 |
+| **视觉识别** | `anhei-miaomiao-vision`（`VisionBackend`/`OcrEngine`/`TemplateMatcher` trait、Stub、录制回放、worker 状态机）；`anhei-bridge` 提供真实 GDI 抓屏、BMP 解码、**截图模板匹配**、**取色/区域质心**、**Windows 原生 OCR**（`/api/vision/{find,color,centroid,ocr}`，零模型权重） | 抓屏/匹配/取色/质心/OCR 可运行；GPU 匹配待实现 |
 | **游戏内自动化** | `anhei-miaomiao-lib` 的 application 层：罗盘、箭头寻路、自动攻击、智能拾取、战利品筛选、巅峰盘、蠕虫巡游、伤害对比、截图/录屏、魔盒、连点器、反和谐 | 逻辑与校验可运行；依赖视觉/输入的环节在无游戏时降级 |
 | **工作流** | `anhei-miaomiao-workflow`（IR 执行器、演练模式、观察器去抖、节点校验）、`anhei-miaomiao-lua`（Luau 三环境沙箱）、本地模板、MCP 回环 | 可运行；云端方案与分享码按设计不存在 |
-| **系统** | `anhei-desktop`（静态托管 + 拉桥 + 开浏览器）、`anhei-bridge`（127.0.0.1 回环、来源白名单、confirm 二次确认）、`anhei-miaomiao-store`（原子写 + 路径锁）、离线数据、日志与诊断 | 可运行 |
+| **系统** | `anhei-desktop`（静态托管 + 拉桥 + 开浏览器）、`anhei-bridge`（127.0.0.1 回环、来源白名单、confirm 二次确认）、**覆盖层 HUD**、**输入后端诊断**、`anhei-miaomiao-store`（原子写 + 路径锁）、离线数据、日志与诊断 | 可运行 |
 
 更细的能力清单、与原版的差异、未实现项，见 [docs/FEATURES.md](docs/FEATURES.md)。
 
@@ -92,6 +117,7 @@ crates/anhei-miaomiao-platform    平台层（驱动/覆盖层/捕获，桩 + fe
 crates/anhei-miaomiao-lib         集成层：命令、事件、应用编排
 crates/anhei-miaomiao-aoci        AOCI 索引内核与 anhei-aoci 命令行
 crates/anhei-desktop              桌面外壳（静态托管 + 拉桥 + 开浏览器）
+crates/anhei-runtime              感知→决策→执行闭环（轮询视觉结果并点击）
 crates/anhei-bridge               本机回环桥（真实截图/点击/宏执行）
 crates/gamepad-probe              手柄诊断
 crates/sprite-runner              工作流运行辅助程序

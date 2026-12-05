@@ -1,0 +1,13 @@
+[package]
+name = "anhei-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "感知→决策→执行闭环：轮询回环桥的视觉结果，命中后点击，带急停与演练模式"
+
+[[bin]]
+name = "anhei-runtime"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = { workspace = true }

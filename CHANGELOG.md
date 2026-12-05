@@ -1,0 +1,60 @@
+# 更新日志
+
+本仓库遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与
+[语义化版本](https://semver.org/lang/zh-CN/)。
+
+**规则：每次改动都要在这里留下记录。** 未发布的内容写在 `[Unreleased]` 下，
+发版时把它改成版本号并补上日期；分类固定用：新增 / 变更 / 修复 / 移除 / 安全。
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-05
+
+首个可运行版本：纯本地、零外部网络、Windows 桌面。
+
+### 新增
+
+- **桌面外壳** `anhei-desktop`：托管 `frontend/dist`、按需拉起回环桥、打开默认浏览器；
+  SPA 回退、路径穿越防护、端口占用与产物缺失时的明确报错。
+- **本机回环桥** `anhei-bridge`：只绑 `127.0.0.1:17890`，来源白名单、写操作 `confirm` 二次确认、
+  请求体上限 1 MiB；提供健康检查、离线状态、截屏、窗口查询/置前、点击、按键、宏计划执行。
+- **视觉识别（真实可用）**：
+  - GDI 抓屏与零依赖 BMP 解码；
+  - 截图模板匹配 `POST /api/vision/find`（ZNCC，返回坐标与置信度，计算量护栏）；
+  - 取色 `POST /api/vision/color`、区域质心 `POST /api/vision/centroid`；
+  - **OCR `POST /api/vision/ocr`**：调用 Windows 自带 OCR（`Windows.Media.Ocr`），
+    直接从内存位图识别，不依赖文件代理，`zh-Hans-CN` / `en-GB` 等语言包可用；
+    返回行/词文本与包围盒。
+- **覆盖层窗口**：置顶、点击穿透、分层透明的 GDI HUD，
+  `POST /api/overlay/{show,hide}`、`GET /api/overlay/status`；DPI 感知，坐标与截图一致。
+- **感知→决策→执行闭环** `anhei-runtime`：轮询视觉结果 → 命中点击 → 统计；
+  支持演练模式（只决策不点击）、动作上限、错误熔断、时长上限，逻辑可用假客户端完整测试。
+- **输入后端诊断** `GET /api/input/backends`：报告 SendInput 可用性，以及
+  Interception / kmhid 驱动是否存在于系统。
+- 宏、输入、工作流、Luau 沙箱、离线数据、AOCI 索引等既有模块随仓库提供。
+- CI（Windows）：`cargo test`、`cargo clippy -D warnings`、AOCI `verify`、前端 `npm ci && build`。
+
+### 变更
+
+- 截图目录从系统临时目录改为仓库根 `shots/`，避免受限账户/沙箱下抓屏失败。
+- 桥进程启动时设置 Per-Monitor DPI 感知，坐标与截图像素一致。
+- PowerShell 脚本统一写为 UTF-8 with BOM，Windows PowerShell 5.1 下不再乱码。
+- 不再随仓库分发本机 cargo 镜像配置（`.cargo/config.toml` 已忽略）。
+
+### 修复
+
+- CI 中 AOCI `orphan`（缺失 `.cargo/config.toml`）与 `macro_smoke` 夹具未入库导致的失败。
+- 前端 `npm ci` 与锁文件在 Node 20/npm 10 下不同步的问题（CI 固定 Node 24）。
+
+### 已知限制
+
+- **GPU 模板匹配尚未实现**：当前是 CPU ZNCC（含计算量护栏），GPU 路径留待后续版本。
+- **驱动级注入尚未启用**：Interception / kmhid 只做探测与降级；注入需在安装签名驱动、
+  具备管理员权限的环境中验证后再开启，本仓库不分发驱动。
+- OCR 依赖系统语言包，未安装对应语言时返回明确错误。
+- 覆盖层为进程内窗口，暂不支持随游戏窗口移动。
+
+### 安全
+
+- 无数字签名；所有能力仅绑定 `127.0.0.1`，不发起任何外部网络请求。
+- 自动化可能违反游戏服务条款，风险自负，详见 `docs/COMPLIANCE.md`。

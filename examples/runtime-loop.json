@@ -1,0 +1,10 @@
+{
+  "template": "target.bmp",
+  "threshold": 0.85,
+  "region": { "x": 0, "y": 0, "width": 800, "height": 600 },
+  "intervalMs": 400,
+  "settleMs": 300,
+  "maxActions": 5,
+  "maxErrors": 3,
+  "dryRun": true
+}

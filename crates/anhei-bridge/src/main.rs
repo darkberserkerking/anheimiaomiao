@@ -6,9 +6,15 @@
 //! - 不发起任何外部网络请求。
 
 mod bmp;
+mod drivers;
 mod http;
 mod macro_plan;
 mod match_template;
+mod ocr;
+#[cfg(windows)]
+mod ocr_win;
+#[cfg(windows)]
+mod overlay;
 mod pixel_ops;
 mod state;
 #[cfg(windows)]
@@ -37,6 +43,13 @@ struct App {
 }
 
 fn main() {
+    #[cfg(windows)]
+    unsafe {
+        // 让坐标与截图都基于物理像素，避免 125%/150% 缩放下覆盖层与点击错位。
+        let _ = windows_sys::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
+            windows_sys::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+        );
+    }
     let port = std::env::var("ANHEI_BRIDGE_PORT")
         .ok()
         .and_then(|value| value.parse::<u16>().ok())
@@ -164,6 +177,11 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/vision/find") => Response::json(200, &vision_find(request)),
         ("POST", "/api/vision/color") => Response::json(200, &vision_color(request)),
         ("POST", "/api/vision/centroid") => Response::json(200, &vision_centroid(request)),
+        ("POST", "/api/vision/ocr") => Response::json(200, &vision_ocr(request)),
+        ("POST", "/api/overlay/show") => Response::json(200, &overlay_show(request)),
+        ("POST", "/api/overlay/hide") => Response::json(200, &overlay_hide()),
+        ("GET", "/api/overlay/status") => Response::json(200, &overlay_status()),
+        ("GET", "/api/input/backends") => Response::json(200, &drivers::status()),
         ("POST", "/api/click") => Response::json(200, &click(request, app)),
         ("POST", "/api/move") => Response::json(200, &move_mouse(request)),
         ("POST", "/api/key") => Response::json(200, &press_key(request)),
@@ -418,7 +436,111 @@ fn vision_centroid(request: &Request) -> Value {
     }
 }
 
-fn capture() -> Value {    #[cfg(windows)]
+/// OCR：`{region?, language?, timeoutMs?}` → 文字与行/词坐标。
+fn vision_ocr(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let region = match vision_region(&value) {
+        Ok(region) => region,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let language = value
+        .get("language")
+        .and_then(|item| item.as_str())
+        .unwrap_or("zh-Hans-CN")
+        .to_owned();
+    if language.len() > 32 {
+        return json!({ "ok": false, "error": "language 过长" });
+    }
+    let timeout_ms = value
+        .get("timeoutMs")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(15_000)
+        .clamp(1_000, 60_000);
+    let _ = timeout_ms;
+
+    #[cfg(windows)]
+    {
+        let frame = match capture_frame() {
+            Ok(frame) => frame,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        match ocr::recognize(&frame, region, &language) {
+            Ok(result) => result,
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (region, language);
+        json!({ "ok": false, "error": "ocr only supports Windows" })
+    }
+}
+
+fn overlay_show(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let text = value
+        .get("text")
+        .and_then(|item| item.as_str())
+        .unwrap_or("暗黑喵喵")
+        .to_owned();
+    let number = |key: &str, fallback: i64| value.get(key).and_then(|item| item.as_i64()).unwrap_or(fallback);
+    let x = number("x", 100).clamp(-8192, 16384) as i32;
+    let y = number("y", 100).clamp(-8192, 16384) as i32;
+    let width = number("width", 420).clamp(80, 4096) as i32;
+    let height = number("height", 36).clamp(24, 2160) as i32;
+    let alpha = value
+        .get("alpha")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(220)
+        .min(255) as u8;
+
+    #[cfg(windows)]
+    {
+        match overlay::show(&text, x, y, width, height, alpha) {
+            Ok(()) => overlay::status(),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (text, x, y, width, height, alpha);
+        json!({ "ok": false, "error": "overlay only supports Windows" })
+    }
+}
+
+fn overlay_hide() -> Value {
+    #[cfg(windows)]
+    {
+        match overlay::hide() {
+            Ok(()) => overlay::status(),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay only supports Windows" })
+    }
+}
+
+fn overlay_status() -> Value {
+    #[cfg(windows)]
+    {
+        overlay::status()
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay only supports Windows" })
+    }
+}
+
+fn capture() -> Value {
+    #[cfg(windows)]
     {
         match win::capture_screen() {
             Ok(shot) => json!({

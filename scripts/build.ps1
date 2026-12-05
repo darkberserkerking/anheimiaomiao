@@ -1,4 +1,4 @@
-# 构建脚本：后端 workspace + 前端静态产物
+﻿# 构建脚本：后端 workspace + 前端静态产物
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
 
 $ErrorActionPreference = 'Stop'

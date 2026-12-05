@@ -34,7 +34,7 @@
 | **截图模板匹配（端到端）** | `crates/anhei-bridge/src/match_template.rs` + `/api/vision/find` | **可运行**：抓屏→解码→ZNCC，返回坐标与置信度；模板放 `data/templates/` |
 | **取色 / 区域质心** | `crates/anhei-bridge/src/pixel_ops.rs` + `/api/vision/color`、`/api/vision/centroid` | **可运行**：颜色观察者与点击目标定位的感知原语（含容差与命中数） |
 | 屏幕尺寸/窗口查询 | `anhei-bridge` `/api/health`、`/api/windows` | 可运行 |
-| OCR（PP-OCR / MNN） | `vision` 的 `OcrEngine` 实现位 | 接口+桩：模型与运行时未随仓库分发 |
+| **OCR（Windows 原生）** | `crates/anhei-bridge/src/ocr_win.rs` + `/api/vision/ocr` | **可运行**：`Windows.Media.Ocr`，内存位图直识，返回行/词与包围盒；不随仓库分发模型 |
 | GPU 模板匹配、颜色匹配 | 同上 | 接口+桩；CPU ZNCC 已可用于真实截图（见上） |
 | 专项识别器（技能栏/巅峰盘/拾取/Tooltip） | `lib/src/application/*` 消费视觉结果 | 逻辑可运行，感知为桩 |
 
@@ -91,10 +91,25 @@
 | 启动计划与日志（`[日期][时间][级别][模块]`） | `lib/src/interface/app_setup.rs` | 可运行 |
 | 离线数据快照（1762 地名 / 59 POI / 事件时间表） | `crates/anhei-miaomiao-offline`、`data/offline` | 可运行 |
 | 手柄诊断（拓扑/驱动/HidHide/虚拟手柄） | `crates/gamepad-probe` | 可运行（无驱动时优雅降级并写恢复 JSON） |
-| 托盘、覆盖层、全局热键注册（系统级） | `anhei-miaomiao-platform` | 接口+桩（需窗口宿主） |
+| **覆盖层 HUD** | `crates/anhei-bridge/src/overlay.rs` + `/api/overlay/*` | **可运行**：置顶/点击穿透/分层透明，DPI 感知 |
+| **输入后端诊断** | `crates/anhei-bridge/src/drivers.rs` + `/api/input/backends` | **可运行**：SendInput 可用性 + Interception/kmhid 驱动存在性；不含注入实现 |
+| 托盘、全局热键注册（系统级） | `anhei-miaomiao-platform` | 接口+桩（需窗口宿主） |
 | 账号 / 会员 / 权益租约 / 埋点 / 自动更新 | — | **按设计不存在** |
 
-## 6. 测试与门禁
+## 6. 感知 → 决策 → 执行闭环（`anhei-runtime`）
+
+| 能力 | 实现位置 | 状态 |
+|---|---|---|
+| 轮询视觉命中并决策 | `crates/anhei-runtime/src/lib.rs`（`run` + `BridgeClient`） | 可运行（可用假客户端完整测试） |
+| 真实桥客户端 | 同上 `HttpBridge`（`/api/vision/find`、`/api/click`） | 可运行（只连 127.0.0.1） |
+| 演练模式 | `Config.dry_run` | 可运行：只累计动作、不点击 |
+| 熔断与上限 | `maxActions` / `maxErrors` / `duration` | 可运行 |
+| 命令行 | `crates/anhei-runtime/src/main.rs` | 可运行（`--config` 或 `--template`） |
+
+与原版的差异：原版把"感知→决策→执行"写在游戏内的自动罗盘/自动攻击里，并与会员权益绑定；
+本仓库把它做成可独立运行、可测试的本地闭环，任何模板/区域都能驱动。
+
+## 7. 测试与门禁
 
 - `cargo test --workspace`：领域、存储、输入、视觉、宏、Lua、AI、工作流、平台、集成层、AOCI、
   桥与桌面外壳的单测/集成测试。

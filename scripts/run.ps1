@@ -1,4 +1,4 @@
-# 启动脚本：构建产物存在时直接启动，否则先构建
+﻿# 启动脚本：构建产物存在时直接启动，否则先构建
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run.ps1 [--no-bridge] [--port 17891]
 
 $ErrorActionPreference = 'Stop'

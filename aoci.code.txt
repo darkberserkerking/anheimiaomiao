@@ -2,8 +2,9 @@
 
 ===/<repository>/===
 .gitignore[FV6T]: F:排除构建产物、本机存储与本机日志 | R:- | A:- | S:不得忽略 aoci.txt / aoci.meta.txt / aoci.code.txt 与 .aoci/baseline.json：被忽略的资产会被清单静默跳过；.aoci/ledger.jsonl 是本机审计，必须忽略
+CHANGELOG.md[SG8S]: F:更新日志：按 Keep a Changelog 记录每个版本的增删改与已知限制 | R:code:README.md | A:- | S:每次改动必须在 [Unreleased] 下补一条；发版时改成版本号并写日期，分类固定为新增/变更/修复/移除/安全
 Cargo.lock[FV7L]: F:工作区全部依赖的版本与校验和锁定 | R:code:Cargo.toml | A:Cargo.lock | S:由 cargo 生成，不手工编辑；Cargo.toml 变更后必须同步提交
-Cargo.toml[FV7T]: F:定义 16 个成员 crate 的工作区、统一版本与共享依赖 | R:- | A:workspace.members,workspace.dependencies | S:新增 crate 必须同时进 members；serde/serde_json 版本只在 workspace 声明，子 crate 用 workspace=true 继承
+Cargo.toml[FV7T]: F:定义 17 个成员 crate 的工作区、统一版本与共享依赖 | R:- | A:workspace.members,workspace.dependencies | S:新增 crate 必须同时进 members；serde/serde_json 版本只在 workspace 声明，子 crate 用 workspace=true 继承
 LICENSE[SC8T]: F:MIT 许可证全文与版权归属 | R:code:NOTICE | A:LICENSE | S:发行包必须保留本文件；再分发不得移除版权与许可声明
 NOTICE[SC8T]: F:原创声明、第三方依赖许可与离线运行边界 | R:code:LICENSE | A:NOTICE | S:依赖清单必须与实际 Cargo/npm 依赖一致，不得声称使用未列出的第三方资产
 README.md[SG7T]: F:项目定位、P0 能力清单、目录结构、认知索引用法与构建测试命令 | R:code:Cargo.toml,code:docs/aoci.md | A:- | S:零网络是硬约束：依赖清单不得出现 HTTP 客户端、TLS、WebSocket 服务端或 OpenSSL；MCP 只允许绑定 127.0.0.1；成员 crate 数量与文中数字必须同步，否则文档与工作区不一致
@@ -20,14 +21,18 @@ worm-routes.json[FC6T]: F:蠕虫巡游路线样集：2 条原创路线点列 | R
 worm-tours.json[FC5T]: F:巡游配置样例：路线绑定、是否停在事件、循环上限 | R:code:crates/anhei-miaomiao-lib/src/application/worm_tour.rs | A:tours[].routeId,tours[].maxLoops | S:routeId 必须与 worm-routes.json 中的路线 id 对应，悬空引用会导致巡游无路线可用
 
 ===/<repository>/crates/anhei-bridge/===
-Cargo.toml[FV6T]: F:回环桥 crate 清单：标准库 TCP + serde_json + 视觉 crate + Windows API | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-vision/src/template.rs | A:windows-sys,anhei-miaomiao-vision | S:仅在 cfg(windows) 下引入 windows-sys；视觉依赖只用于 ZNCC，不得引入网络客户端或图像库
+Cargo.toml[FV6T]: F:回环桥 crate 清单：标准库 TCP + serde_json + 视觉 crate + windows/windows-sys | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-vision/src/template.rs | A:windows-sys,windows,anhei-miaomiao-vision | S:windows/windows-sys 只在 cfg(windows) 下引入；windows 仅用于 OCR WinRT，不得引入网络客户端或图像库
 
 ===/<repository>/crates/anhei-bridge/src/===
 bmp.rs[ID7S]: F:BMP 解码：24/32 位、行对齐、自下而上行序转 RGBA | R:code:crates/anhei-bridge/src/match_template.rs | A:decode,DecodedBmp | S:只支持 BI_RGB 24/32 位；不完整、压缩或异常文件头必须返回错误，不得猜测像素
+drivers.rs[IO6S]: F:输入后端诊断：报告 SendInput 可用性与 Interception/kmhid 驱动文件是否存在 | R:code:crates/anhei-bridge/src/main.rs | A:status | S:只读探测，绝不加载驱动或修改系统；不得把驱动存在等同于可用，注入实现需另行验证
 http.rs[IG6S]: F:极简请求/响应结构与来源白名单 | R:code:crates/anhei-bridge/src/main.rs | A:Request,Response,origin_allowed | S:来源白名单只允许 localhost/127.0.0.1；放开到任意来源等于把本机能力暴露给网页
 macro_plan.rs[KA7S]: F:宏计划解析与校验：点击/按键/等待/移动，含进度结构 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:parse,Plan,Step,Progress | S:steps 最多 200、repeat 1~100、坐标 0~16384、点击 1~200 且间隔 10~5000ms；纯函数可测，不触发真实输入
-main.rs[IN8S]: F:本机回环 HTTP 桥：健康/离线状态/截图/窗口/点击键盘/宏执行/模板匹配与取色质心 | R:code:crates/anhei-bridge/src/http.rs,code:crates/anhei-bridge/src/state.rs,code:crates/anhei-bridge/src/win.rs,code:crates/anhei-bridge/src/match_template.rs,code:crates/anhei-bridge/src/pixel_ops.rs | A:/api/health,/api/capture,/api/click,/api/vision/find,/api/vision/color,/api/vision/centroid,/api/macro/run | S:只绑 127.0.0.1；点击必须 confirm:true；只接受本机页面来源；请求体上限 1MiB；模板路径只允许 data/templates 下的纯文件名
+main.rs[IN8S]: F:本机回环 HTTP 桥：健康/截图/窗口/点击键盘/宏/模板匹配/取色质心/OCR/覆盖层/驱动诊断 | R:code:crates/anhei-bridge/src/http.rs,code:crates/anhei-bridge/src/state.rs,code:crates/anhei-bridge/src/win.rs,code:crates/anhei-bridge/src/match_template.rs,code:crates/anhei-bridge/src/pixel_ops.rs,code:crates/anhei-bridge/src/ocr.rs,code:crates/anhei-bridge/src/overlay.rs,code:crates/anhei-bridge/src/drivers.rs | A:/api/health,/api/capture,/api/click,/api/vision/find,/api/vision/color,/api/vision/centroid,/api/vision/ocr,/api/overlay/show,/api/overlay/hide,/api/overlay/status,/api/input/backends,/api/macro/run | S:只绑 127.0.0.1；点击必须 confirm:true；只接受本机页面来源；请求体上限 1MiB；模板路径只允许 data/templates 下的纯文件名
 match_template.rs[IA8S]: F:截图模板匹配：校验模板名/尺寸/计算量，跑 ZNCC 返回坐标与置信度 | R:code:crates/anhei-bridge/src/bmp.rs,code:crates/anhei-miaomiao-vision/src/template.rs | A:template_path,find | S:模板只允许 data/templates 下的 .bmp 纯文件名；候选×模板像素超 2 亿必须拒绝；未命中返回 None 不是错误
+ocr.rs[ID7S]: F:OCR 编排：区域裁剪、RGBA 转 BGRA、调用 Windows 原生 OCR 并拼装 JSON | R:code:crates/anhei-bridge/src/ocr_win.rs,code:crates/anhei-bridge/src/bmp.rs | A:crop,to_bgra,recognize | S:裁剪区域超出画面按交集处理，空交集必须报错；转换后 alpha 置 255，避免 OCR 把透明当黑色
+ocr_win.rs[IH7S]: F:Windows.Media.Ocr 后端：内存 BGRA 直接构造 SoftwareBitmap 并识别，返回行/词与包围盒 | R:code:crates/anhei-bridge/src/ocr.rs | A:recognize,OcrText,OcrLine,OcrWord | S:不得改用 StorageFile 读文件：受限进程会因代理访问报拒绝访问；语言包缺失必须给出明确错误
+overlay.rs[EU7M]: F:覆盖层 HUD：置顶、点击穿透、分层透明的 GDI 文本窗口，带显示/隐藏/状态 | R:code:crates/anhei-bridge/src/main.rs | A:show,hide,status | S:窗口必须带 WS_EX_NOACTIVATE/TOOLWINDOW/TRANSPARENT，不能抢焦点或进任务栏；文本上限 500 字符；线程消息循环不得阻塞桥
 pixel_ops.rs[KA7S]: F:像素查询：单点取色与区域内目标颜色的质心 | R:code:crates/anhei-bridge/src/bmp.rs,code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:color_at,centroid | S:越界坐标必须返回错误；region 超出画面按交集裁剪；命中数为 0 返回 None 而不是错误
 state.rs[IG6S]: F:仓库根解析、截图目录与离线状态快照（规模/事件 id） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:root_dir,shots_dir,snapshot,count_array,event_ids | S:离线文件缺失或损坏必须返回 0 并给警告，不得 panic 或伪造数据；截图目录跟随仓库根，不写系统临时目录
 win.rs[IH7S]: F:Windows 真实能力：GDI 抓屏写 BMP 与 SendInput 点击 | R:code:crates/anhei-bridge/src/main.rs | A:capture_screen,click_at,encode_bmp | S:只有显式 API 调用才执行；截图写临时目录；点击次数与间隔在上层已钳制，禁止在测试中触发真实输入
@@ -257,6 +262,13 @@ lib.rs[LW8T]: F:工作流引擎入口：IR/执行/观察/模板 | R:code:crates/
 observer.rs[MW7S]: F:视觉触发器观察与连续帧去抖 | R:code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:Observer,TriggerSpec,TriggerEvent | S:连续相同采样不重复触发；颜色值不匹配不触发。
 runner.rs[KW9L]: F:IR 执行器：图遍历、节点执行、演练与中断 | R:code:crates/anhei-miaomiao-workflow/src/ir.rs,code:crates/anhei-miaomiao-ai/src/lib.rs,code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:Runner,RunReport,RunStatus,RunMode | S:DryRun 零副作用；步数上限 10000；中断释放输入；Stop 结束执行。
 templates.rs[PW6S]: F:本地工作流模板存储 | R:code:crates/anhei-miaomiao-domain/src/workflow.rs | A:TemplateStore,WorkflowTemplate | S:原子写；无加密、云或权益字段；中文名往返。
+
+===/<repository>/crates/anhei-runtime/===
+Cargo.toml[FV6T]: F:闭环运行时 crate 清单：仅 serde_json | R:code:crates/anhei-runtime/src/lib.rs | A:anhei-runtime | S:不得引入网络客户端库：HTTP 只用标准库 TcpStream，且只连 127.0.0.1
+
+===/<repository>/crates/anhei-runtime/src/===
+lib.rs[AR8M]: F:感知→决策→执行闭环：轮询视觉命中、演练/真实点击、动作上限与错误熔断 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-runtime/src/main.rs | A:run,BridgeClient,HttpBridge,Config,Report | S:dryRun 时绝不能调用 click；错误累计到 maxErrors 必须停止；find 的区域缺省为全屏，桥端有计算量护栏
+main.rs[EU7S]: F:闭环运行时命令行：--config 或 --template、演练开关、动作上限、时长上限 | R:code:crates/anhei-runtime/src/lib.rs | A:--config,--template,--dry-run,--max-actions,--duration-ms | S:参数错误退出码 2；熔断退出码 1；输出最后一行必须是 JSON 报告，便于脚本消费
 
 ===/<repository>/crates/gamepad-probe/===
 Cargo.toml[FV5T]: F:手柄诊断辅助程序占位包的清单 | R:code:crates/gamepad-probe/src/main.rs | A:gamepad-probe | S:当前零依赖；接入真实设备前不得声明硬件驱动依赖
