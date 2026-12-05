@@ -44,6 +44,12 @@ fn to_message(error: windows::core::Error) -> String {
 }
 
 /// 识别 BGRA 像素中的文字。`language` 为空时使用系统用户配置语言。
+/// 预热：跑一次极小的识别，让 OCR 引擎与语言包完成初始化。
+pub fn warmup(language: &str) -> Result<(), String> {
+    let bgra = vec![255u8; 8 * 8 * 4];
+    recognize(&bgra, 8, 8, language).map(|_| ())
+}
+
 pub fn recognize(bgra: &[u8], width: u32, height: u32, language: &str) -> Result<OcrText, String> {
     if width == 0 || height == 0 {
         return Err("图像尺寸无效".to_owned());

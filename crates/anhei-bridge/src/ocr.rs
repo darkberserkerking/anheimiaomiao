@@ -4,12 +4,63 @@
 //! `"auto"` 先试 MNN、失败自动回退 Windows 并在响应里带 `fallback` 原因。
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use anhei_miaomiao_vision::Region;
 use serde_json::{json, Value};
 
 use crate::bmp::DecodedBmp;
+
+static WARMED: AtomicBool = AtomicBool::new(false);
+
+/// OCR 是否已预热过（Windows 引擎初始化成功）。
+pub fn is_warmed() -> bool {
+    WARMED.load(Ordering::Relaxed)
+}
+
+/// 文本行中心点（复刻原版 1.7.0「OCR 输出文字位置」）。
+pub fn line_center(x: f32, y: f32, width: f32, height: f32) -> (f32, f32) {
+    (x + width / 2.0, y + height / 2.0)
+}
+
+/// 预热 OCR 引擎：Windows 引擎跑一次极小识别，MNN（若模型齐全）跑一次完整管线。
+pub fn warmup(root: &Path) -> Value {
+    let started = Instant::now();
+    let mut windows_ok = cfg!(not(windows));
+    let mut windows_error = None;
+    #[cfg(windows)]
+    {
+        match crate::ocr_win::warmup("zh-Hans-CN") {
+            Ok(()) => {
+                windows_ok = true;
+                WARMED.store(true, Ordering::Relaxed);
+            }
+            Err(error) => windows_error = Some(error),
+        }
+    }
+    let mut mnn_ok = false;
+    let mut mnn_error;
+    #[cfg(windows)]
+    {
+        mnn_error = None;
+        match crate::ocr_mnn::warmup(root) {
+            Ok(()) => mnn_ok = true,
+            Err(error) => mnn_error = Some(error),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        mnn_error = Some("OCR 仅支持 Windows".to_owned());
+    }
+    json!({
+        "ok": windows_ok || mnn_ok,
+        "warmed": windows_ok,
+        "windows": { "ok": windows_ok, "error": windows_error },
+        "mnn": { "ok": mnn_ok, "error": mnn_error },
+        "elapsedMs": started.elapsed().as_millis(),
+    })
+}
 
 /// 在画面内裁剪区域；区域必须与画面有交集，否则报错。
 pub fn crop(frame: &DecodedBmp, region: Region) -> Result<DecodedBmp, String> {
@@ -112,12 +163,16 @@ fn windows_ocr(
         "ocrEngine": "windows",
         "text": result.text,
         "language": result.language,
+        "found": !result.lines.is_empty(),
+        "lineCount": result.lines.len(),
         "lines": result.lines.iter().map(|line| json!({
             "text": line.text,
             "x": line.x,
             "y": line.y,
             "width": line.width,
             "height": line.height,
+            "centerX": line_center(line.x, line.y, line.width, line.height).0,
+            "centerY": line_center(line.x, line.y, line.width, line.height).1,
             "words": line.words.iter().map(|word| json!({
                 "text": word.text,
                 "x": word.x,
@@ -180,6 +235,12 @@ mod tests {
         );
         assert!(crop(&frame, Region::new(8, 8, 4, 4)).is_err());
         assert!(crop(&frame, Region::new(0, 0, 0, 4)).is_err());
+    }
+
+    #[test]
+    fn line_center_is_box_middle() {
+        assert_eq!(super::line_center(10.0, 20.0, 30.0, 10.0), (25.0, 25.0));
+        assert_eq!(super::line_center(0.0, 0.0, 0.0, 0.0), (0.0, 0.0));
     }
 
     #[test]

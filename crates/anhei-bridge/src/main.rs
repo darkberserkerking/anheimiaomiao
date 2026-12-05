@@ -198,6 +198,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/vision/color") => Response::json(200, &vision_color(request)),
         ("POST", "/api/vision/centroid") => Response::json(200, &vision_centroid(request)),
         ("POST", "/api/vision/ocr") => Response::json(200, &vision_ocr(request)),
+        ("POST", "/api/vision/ocr/warmup") => Response::json(200, &vision_ocr_warmup()),
         ("POST", "/api/vision/healthbar") => Response::json(200, &vision_healthbar(request)),
         ("GET", "/api/vision/ocr/status") => Response::json(200, &vision_ocr_status()),
         ("POST", "/api/overlay/show") => Response::json(200, &overlay_show(request)),
@@ -676,6 +677,12 @@ fn overlay_status() -> Value {
     }
 }
 
+/// OCR 预热：Windows 引擎 + MNN（模型齐全时）各跑一次。
+fn vision_ocr_warmup() -> Value {
+    let root = state::root_dir();
+    ocr::warmup(&root)
+}
+
 /// OCR 后端状态：MNN 目录是否齐全、Windows OCR 是否可用。
 fn vision_ocr_status() -> Value {
     let root = state::root_dir();
@@ -689,6 +696,7 @@ fn vision_ocr_status() -> Value {
             "available": missing.is_empty(),
             "missing": missing,
         },
+        "warmed": ocr::is_warmed(),
         "windows": { "available": cfg!(windows) },
         "default": "windows",
         "engines": ["windows", "mnn", "auto"],

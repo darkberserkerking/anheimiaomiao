@@ -135,6 +135,16 @@ impl MnnOcr {
     }
 }
 
+/// 预热：用一张小图跑完整管线（加载 det/rec 模型并做一次推理）。
+pub fn warmup(root: &Path) -> Result<(), String> {
+    let frame = DecodedBmp {
+        width: 64,
+        height: 64,
+        rgba: vec![0u8; 64 * 64 * 4],
+    };
+    recognize_cached(root, &frame).map(|_| ())
+}
+
 /// 全局单例：首次调用加载，失败结果缓存，避免反复重试拖慢接口。
 pub fn recognize_cached(root: &Path, frame: &DecodedBmp) -> Result<Vec<MnnLine>, String> {
     let mut slot = engine_slot().lock().map_err(|_| "OCR 引擎锁不可用".to_owned())?;
@@ -164,12 +174,16 @@ pub fn to_json(lines: &[MnnLine], elapsed_ms: u128, language: &str) -> Value {
         "ocrEngine": "mnn",
         "text": text,
         "language": language,
+        "found": !lines.is_empty(),
+        "lineCount": lines.len(),
         "lines": lines.iter().map(|line| json!({
             "text": line.text,
             "x": line.x,
             "y": line.y,
             "width": line.width,
             "height": line.height,
+            "centerX": line.x + line.width / 2.0,
+            "centerY": line.y + line.height / 2.0,
             "confidence": line.confidence,
             "words": [{
                 "text": line.text,

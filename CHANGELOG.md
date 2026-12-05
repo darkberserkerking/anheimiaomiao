@@ -23,8 +23,17 @@
   跨尺度按中心距离去重；`multiScale:false` 保持旧单尺度行为。响应新增
   `algorithm`（`zncc-multiscale` / `zncc`）、`scale`（实际匹配尺度）、`maxScore`（未命中时的实测最高分）、
   `centerX/centerY`、`matchWidth/matchHeight`；命中坐标仍是匹配框中心点。
+- **OCR 预热与文字位置输出（复刻原版 1.0.1/1.1.14/1.7.0）**：
+  `POST /api/vision/ocr/warmup` 预热 Windows OCR 引擎与 MNN 管线（模型齐全时），
+  `GET /api/vision/ocr/status` 新增 `warmed`；`/api/vision/ocr` 响应新增 `found`、`lineCount`，
+  每行新增 `centerX/centerY`（文字位置，可直接接鼠标点击）。
 
 ### 验证
+
+**OCR 预热与文字位置**
+- 单测：`line_center` 取包围盒中心；预热返回 `windows/mnn` 分项结果与耗时。
+- 实机：预热前 status `warmed=false` → warmup 59ms（windows+mnn 均 ok）→ status `warmed=true`；
+  MNN 识别 HUD 文本 `found=true, lineCount=3`，行带 `centerX/centerY`，Windows 识别同样带中心点。
 
 **调试日志**
 - 单测：时间戳（epoch/已知日期）、写入与结束行、prune 只保留最新 50 份且不动其它文件；
