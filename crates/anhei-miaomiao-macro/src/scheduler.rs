@@ -30,6 +30,26 @@ impl EmergencyStopBinding {
     }
 }
 
+/// 宏执行节奏（复刻原版 1.3.4「兼容模式」与 1.2.6「1ms 极速时间线」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ExecutionMode {
+    /// 兼容节奏：8ms 最小间隔，不占高精度定时器。
+    #[default]
+    Compat,
+    /// 极速节奏：1ms。
+    Turbo,
+}
+
+impl ExecutionMode {
+    pub fn tick_ms(self) -> u64 {
+        match self {
+            ExecutionMode::Compat => 8,
+            ExecutionMode::Turbo => 1,
+        }
+    }
+}
+
 /// 宏运行阶段。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -148,6 +168,16 @@ impl Scheduler {
     }
 
     /// 设置每次 `tick()` 推进的毫秒数。
+    /// 当前调度周期（毫秒）。
+    pub fn tick_ms(&self) -> u64 {
+        self.inner.lock().unwrap_or_else(|error| error.into_inner()).tick_ms
+    }
+
+    /// 设置执行节奏；同时把调度 tick 调整为 8ms/1ms。
+    pub fn set_execution_mode(&self, mode: ExecutionMode) {
+        self.set_tick_ms(mode.tick_ms());
+    }
+
     pub fn set_tick_ms(&self, tick_ms: u64) {
         self.inner.lock().unwrap_or_else(|error| error.into_inner()).tick_ms = tick_ms.max(1);
     }
@@ -283,6 +313,7 @@ fn apply_entry(backend: &dyn InputBackend, entry: &TimelineEntry) -> Result<(), 
         TimelineAction::MouseClick(button) if button > 0 => {
             backend.mouse_click(button, 0, 0)?;
         }
+        TimelineAction::MouseWheel(delta) => backend.mouse_wheel(delta)?,
         TimelineAction::MouseClick(_)
         | TimelineAction::KeyTap(_)
         | TimelineAction::KeyDown(_)
@@ -296,6 +327,8 @@ fn apply_entry(backend: &dyn InputBackend, entry: &TimelineEntry) -> Result<(), 
 mod tests {
     use super::{EmergencyStopBinding, MacroError, MacroPhase, MacroStatus, Scheduler, StatusEmitter};
     use crate::smart_combat::CombatSnapshot;
+    use super::ExecutionMode;
+    use anhei_miaomiao_input::InputEventKind;
     use anhei_miaomiao_domain::scheme::{
         InputBackendKind, RotationStep, Scheme, SkillSlot, SmartCombatConfig, StationaryWhirlwind,
         TimedAction, Workbench,
@@ -364,6 +397,33 @@ mod tests {
         let log = Arc::new(StatusLog::default());
         let scheduler = Scheduler::new(backend.clone() as Arc<dyn InputBackend>, log.clone());
         (backend, log, scheduler)
+    }
+
+    #[test]
+    fn execution_mode_sets_tick_and_wheel_dispatches() {
+        let (backend, _log, scheduler) = new_scheduler();
+        scheduler.set_execution_mode(ExecutionMode::Turbo);
+        assert_eq!(scheduler.tick_ms(), 1);
+        scheduler.set_execution_mode(ExecutionMode::Compat);
+        assert_eq!(scheduler.tick_ms(), 8);
+        let mut scheme = full_scheme();
+        scheme.rotation_steps.clear();
+        scheme.timed_actions = vec![TimedAction {
+            id: "wheel".to_owned(),
+            at_ms: 0,
+            action: "wheelUp".to_owned(),
+            key: String::new(),
+            enabled: true,
+        }];
+        scheduler.start(scheme).expect("start");
+        let applied = scheduler
+            .tick(&CombatSnapshot::new(1, "game.exe", 100))
+            .expect("tick");
+        assert_eq!(applied.len(), 1);
+        let events = backend.events();
+        assert!(events
+            .iter()
+            .any(|event| event.kind == InputEventKind::Wheel && event.x == 120));
     }
 
     #[test]

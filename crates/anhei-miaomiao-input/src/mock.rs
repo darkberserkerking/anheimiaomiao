@@ -111,6 +111,17 @@ impl InputBackend for MockBackend {
         Ok(())
     }
 
+    fn mouse_wheel(&self, delta: i32) -> Result<(), InputError> {
+        self.push(InputEvent::mouse(
+            InputEventKind::Wheel,
+            0,
+            delta,
+            0,
+            self.clock.now_ms(),
+        ));
+        Ok(())
+    }
+
     fn type_text(&self, text: &str, _interval_ms: u64) -> Result<(), InputError> {
         if text.is_empty() {
             return Err(InputError::Blocked("文本不能为空".to_owned()));

@@ -21,6 +21,8 @@ pub enum InputEventKind {
     MouseClick,
     /// 鼠标移动。
     MouseMove,
+    /// 鼠标滚轮（`x` 字段存滚动量）。
+    Wheel,
     /// 释放全部按键。
     ReleaseAll,
 }
@@ -155,6 +157,11 @@ pub trait InputBackend: Send + Sync {
 
     /// 释放所有当前按下的键。
     fn release_all(&self) -> Result<(), InputError>;
+
+    /// 鼠标滚轮（复刻原版 1.2.2「鼠标滚轮动作」）；默认后端不支持。
+    fn mouse_wheel(&self, _delta: i32) -> Result<(), InputError> {
+        Err(InputError::Blocked("当前输入后端不支持滚轮".to_owned()))
+    }
 
     /// 输入一段文本（复刻原版 1.6.1「文本输入」）；默认后端不支持。
     ///

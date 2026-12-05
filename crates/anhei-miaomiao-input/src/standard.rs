@@ -143,6 +143,24 @@ impl InputBackend for StandardBackend {
         self.dispatch(self.stamp(InputEventKind::MouseMove, 0, x, y))
     }
 
+    fn mouse_wheel(&self, delta: i32) -> Result<(), InputError> {
+        self.target
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .validate()?;
+        self.events
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .push(InputEvent::mouse(
+                InputEventKind::Wheel,
+                0,
+                delta,
+                0,
+                self.clock.now_ms(),
+            ));
+        Ok(())
+    }
+
     fn type_text(&self, text: &str, interval_ms: u64) -> Result<(), InputError> {
         self.target
             .lock()

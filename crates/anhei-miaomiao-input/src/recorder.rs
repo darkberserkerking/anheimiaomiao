@@ -110,6 +110,12 @@ impl<B: InputBackend> InputBackend for EventRecorder<B> {
         self.push(self.stamp(InputEventKind::ReleaseAll, 0, 0, 0));
         Ok(())
     }
+
+    fn mouse_wheel(&self, delta: i32) -> Result<(), InputError> {
+        self.backend.mouse_wheel(delta)?;
+        self.push(self.stamp(InputEventKind::Wheel, 0, delta, 0));
+        Ok(())
+    }
 }
 
 impl<B: InputBackend> RecordingSession for EventRecorder<B> {
@@ -163,6 +169,7 @@ impl EventReplayer {
                 }
                 InputEventKind::MouseMove => backend.mouse_move(event.x, event.y)?,
                 InputEventKind::ReleaseAll => backend.release_all()?,
+                InputEventKind::Wheel => backend.mouse_wheel(event.x)?,
             }
         }
         Ok(())
@@ -183,6 +190,23 @@ mod tests {
         let backend = MockBackend::with_clock(clock.clone());
         let recorder = EventRecorder::with_clock(backend, clock.clone());
         (clock, recorder)
+    }
+
+    #[test]
+    fn records_and_replays_mouse_wheel() {
+        let (_clock, recorder) = clock_and_recorder();
+        recorder.mouse_wheel(120).expect("wheel");
+        let events = recorder.events();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].kind, InputEventKind::Wheel);
+        assert_eq!(events[0].x, 120);
+        let replay = EventReplayer::new(events);
+        let target = MockBackend::with_clock(Arc::new(FakeClock::new(0)));
+        replay.apply(&target).expect("apply");
+        assert!(target
+            .events()
+            .iter()
+            .any(|event| event.kind == InputEventKind::Wheel && event.x == 120));
     }
 
     #[test]

@@ -71,7 +71,17 @@
   `backEdge` / `maxRetries`（0 = 不限）；执行器统计回边经过次数，超过上限时丢弃该回边、
   记录 `retry-limited` 状态，循环正常收尾而不是靠步数上限兜底；schema 同步补充边字段。
 
+- **鼠标滚轮 + 执行节奏（复刻原版 1.2.2「滚轮动作」、1.3.4「兼容模式」、1.2.6「1ms 极速」）**：
+  输入层新增 `mouse_wheel` 与 `InputEventKind::Wheel`（Mock/Standard/录制/回放全链路支持）；
+  时间线新增 `TimelineAction::MouseWheel`（`wheelUp/wheelDown` 映射 ±120）；调度器新增
+  `ExecutionMode`（Compat = 8ms / Turbo = 1ms，`set_execution_mode` + `tick_ms`），tick 下发滚轮。
+
 ### 验证
+
+**滚轮与执行节奏**
+- 单测：`action_from("wheelUp")=+120 / wheelDown=-120`；`ExecutionMode` 设置后 `tick_ms()` 为 8/1；
+  调度 tick 真实下发 `Wheel` 事件且 `x=120`；录制/回放保留滚轮事件。
+- `cargo test -p anhei-miaomiao-macro -p anhei-miaomiao-input`：30 + 25 个测试通过；clippy 无警告。
 
 **自由回边**
 - 单测：`timer → notify` 再经 `backEdge,maxRetries=2` 回边 → timer/notify 各执行 3 次后停止，

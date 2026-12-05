@@ -102,11 +102,11 @@ workflow.rs[DB7T]: F:工作流 IR：节点、边与根对象 | R:code:crates/anh
 Cargo.toml[FV5T]: F:输入抽象 crate 的包清单 | R:code:crates/anhei-miaomiao-input/src/lib.rs | A:anhei-miaomiao-input | S:运行时只依赖 serde；serde_json 仅测试使用，不得把测试依赖提升为运行时依赖
 
 ===/<repository>/crates/anhei-miaomiao-input/src/===
-backend_trait.rs[LG8S]: F:输入事件、错误、可注入时钟、后端 trait 与 UTF-16 文本码元 | R:code:crates/anhei-miaomiao-input/src/lib.rs | A:InputBackend,InputEvent,Clock,FakeClock,type_text,utf16_units | S:type_text 默认拒绝（平台后端才支持）；UTF-16 代理对自然拆两个码元；事件时间戳毫秒且业务不得直读 SystemTime
+backend_trait.rs[LG8S]: F:输入事件、错误、时钟、后端 trait（键鼠/滚轮/文本与 UTF-16） | R:code:crates/anhei-miaomiao-input/src/lib.rs | A:InputBackend,InputEventKind::Wheel,mouse_wheel,type_text,utf16_units | S:滚轮默认后端拒绝；事件时间戳毫秒；文本与滚轮都属于可选后端能力，调用方需处理 Blocked
 emergency_stop.rs[RG9M]: F:CTRL+F12 急停注册中心：逆序执行 cleanup 并释放全部按键 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:EmergencyStop,register,fire,handle_hotkey | S:cleanup 必须逆序执行；fire 幂等，重复触发不得重复释放；注册后端后必须能 release_all，否则急停会留下按下状态
 lib.rs[LG6T]: F:输入抽象层入口与统一再导出 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs,code:crates/anhei-miaomiao-input/src/emergency_stop.rs | A:InputBackend,EmergencyStop,CTRL_F12 | S:默认实现全部在内存运行，不触碰真实输入设备或任何外部服务
 mock.rs[TQ7M]: F:内存输入后端：记录事件序列/按下状态/文本输入 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:MockBackend,events,pressed_keys,typed_texts,type_text | S:仅测试用；空白文本拒绝；typed_texts 按调用顺序返回；clear 同时清事件、按下与文本
-recorder.rs[LM7M]: F:输入事件录制与回放，支持速度缩放 | R:code:crates/anhei-miaomiao-input/src/mock.rs | A:EventRecorder,EventReplayer,rescale | S:回放按相对时间重算时间戳，不得复用录制时的绝对时刻；速度必须为正，否则时间轴倒流
+recorder.rs[LM7M]: F:输入事件录制与回放（含滚轮），支持速度缩放 | R:code:crates/anhei-miaomiao-input/src/mock.rs,code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:EventRecorder,EventReplayer,rescale,mouse_wheel | S:回放按相对时间重算；滚轮 delta 存 x 字段；停止录制补 ReleaseAll
 standard.rs[IG7S]: F:默认输入后端与进程绑定校验 | R:code:crates/anhei-miaomiao-input/src/backend_trait.rs | A:StandardBackend,ProcessTarget | S:进程名比较必须大小写不敏感，否则 GAME.EXE 与 game.exe 会被判为不匹配而拒绝绑定
 
 ===/<repository>/crates/anhei-miaomiao-lib/===
@@ -205,9 +205,9 @@ Cargo.toml[FV6T]: F:宏调度 crate 的包清单与测试依赖 | R:code:crates/
 ===/<repository>/crates/anhei-miaomiao-macro/src/===
 calibration.rs[DB7S]: F:F9 技能基准校准状态机，四种校准模式 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:Calibration::begin,sample,finish,SKILL_CALIBRATION_BINDING | S:采样为空时 finish 必须失败而不是给出 0 基准；绑定键固定为 F9，与看板提示一致
 lib.rs[LG6T]: F:宏调度层入口与再导出 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs | A:CRATE_ID,Scheduler | S:只依赖输入/视觉抽象；默认桩构建不触碰驱动、GPU 或模型
-scheduler.rs[DB9L]: F:纯本地宏状态机：启动、tick 推进时间线、停止与急停绑定 | R:code:crates/anhei-miaomiao-macro/src/timeline.rs,code:crates/anhei-miaomiao-macro/src/smart_combat.rs,code:crates/anhei-miaomiao-input/src/emergency_stop.rs | A:Scheduler::start,start_from_workbench,tick,stop,attach_emergency_stop | S:启动只做状态迁移，禁止读取任何外部资格数据；手柄模式必须禁用原地持续技能并标记 degraded；急停注册后 cleanup 逆序执行
+scheduler.rs[AB8M]: F:宏调度器：状态机、tick 下发、执行节奏（兼容/极速）与急停 | R:code:crates/anhei-miaomiao-macro/src/timeline.rs,code:crates/anhei-miaomiao-macro/src/smart_combat.rs | A:Scheduler,ExecutionMode,set_execution_mode,tick,tick_ms | S:启动只做状态迁移；Compat=8ms/Turbo=1ms；tick 只下发到期事件；停止必须 release_all
 smart_combat.rs[KB8M]: F:智能战斗判定：怪物数、前台进程与距离条件 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:SmartCombatDecider::decide,CombatSnapshot | S:requireGameForeground 为真时前台进程不匹配一律不施放；半径与数量阈值取方案配置，不得硬编码
-timeline.rs[DB8M]: F:由 Scheme 生成带相对时刻的动作序列并支持幂等推进 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:Timeline::from_scheme,advance,sources | S:advance 只能前进，同一时刻重复推进不得重复下发；cursor 供 HUD 使用，不得回退
+timeline.rs[AB5T]: F:时间线：方案生成动作序列、绝对时间推进与滚轮动作 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs | A:Timeline,TimelineAction::MouseWheel,action_from,key_code | S:同一事件不得重复下发；wheelUp/Down 映射 ±120；时刻按毫秒绝对时间比较
 
 ===/<repository>/crates/anhei-miaomiao-offline/===
 Cargo.toml[FV5T]: F:离线数据 crate 的包清单 | R:code:crates/anhei-miaomiao-offline/src/lib.rs | A:anhei-miaomiao-offline | S:当前零依赖；离线快照加载不得引入网络客户端

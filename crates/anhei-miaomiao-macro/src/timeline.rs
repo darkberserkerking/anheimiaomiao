@@ -15,6 +15,8 @@ pub enum TimelineAction {
     KeyUp(u16),
     /// 鼠标点击。
     MouseClick(u16),
+    /// 鼠标滚轮（正=上滚，负=下滚）。
+    MouseWheel(i32),
     /// 空拍：只推进时间，不产生输入。
     Wait,
 }
@@ -75,6 +77,11 @@ fn action_from(label: &str, key: &str) -> TimelineAction {
         "up" => TimelineAction::KeyUp(code),
         "mouseclick" | "mouse_click" | "click" => TimelineAction::MouseClick(code),
         "wait" | "delay" | "" => TimelineAction::Wait,
+        "wheel" | "wheelup" | "wheel_up" => {
+            let delta = if label.contains("down") { -120 } else { 120 };
+            TimelineAction::MouseWheel(delta)
+        }
+        "wheeldown" | "wheel_down" => TimelineAction::MouseWheel(-120),
         _ => TimelineAction::KeyTap(code),
     }
 }
@@ -208,6 +215,8 @@ mod tests {
         assert_eq!(key_code("F12"), 123);
         assert_eq!(key_code("未知"), 0);
         assert_eq!(action_from("tap", "Q"), TimelineAction::KeyTap(81));
+        assert_eq!(action_from("wheelUp", ""), TimelineAction::MouseWheel(120));
+        assert_eq!(action_from("wheelDown", ""), TimelineAction::MouseWheel(-120));
         assert_eq!(action_from("wait", ""), TimelineAction::Wait);
     }
 
