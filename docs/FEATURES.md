@@ -99,6 +99,7 @@
 | **HUD 胶囊** | `crates/anhei-bridge/src/overlay_d3d.rs` + `/api/overlay/hud` | **可运行**：圆角胶囊 + 两行文本 + 进度条；失败回退 GDI |
 | **血条识别** | `crates/anhei-bridge/src/healthbar.rs` + `/api/vision/healthbar` | **可运行**：按整条血条算填充比例，残血标记；纯函数可单测 |
 | **信标箭头** | `crates/anhei-bridge/src/beacon.rs` + `/api/overlay/beacon` | **可运行**：方向箭头 + 距离标签 + 5 码收起 + 颜色/多槽位 |
+| **鼠标移动四方式** | `crates/anhei-bridge/src/move_path.rs` + `/api/move/path` | **可运行（路径已验证）**：瞬间/滑行/螺旋/环绕，支持 dryRun |
 | **输入后端诊断** | `crates/anhei-bridge/src/drivers.rs` + `/api/input/backends` | **可运行**：SendInput 可用性 + Interception/kmhid 驱动存在性；不含注入实现 |
 | 托盘、全局热键注册（系统级） | `anhei-miaomiao-platform` | 接口+桩（需窗口宿主） |
 | 账号 / 会员 / 权益租约 / 埋点 / 自动更新 | — | **按设计不存在** |

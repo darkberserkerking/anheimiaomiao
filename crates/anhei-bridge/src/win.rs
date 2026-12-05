@@ -11,13 +11,14 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP,
-    MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP,
-    MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEINPUT, VK_ESCAPE, VK_F1, VK_RETURN,
+    MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN,
+    MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEINPUT,
+    VK_ESCAPE, VK_F1, VK_RETURN,
     VK_SPACE, VK_TAB,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, FindWindowW, GetSystemMetrics, GetWindowRect, GetWindowTextLengthW,
-    GetWindowTextW, IsWindowVisible, SetCursorPos, SetForegroundWindow, ShowWindow, SM_CXSCREEN,
+    GetCursorPos, GetWindowTextW, IsWindowVisible, SetCursorPos, SetForegroundWindow, ShowWindow, SM_CXSCREEN,
     SM_CYSCREEN, SW_RESTORE,
 };
 
@@ -265,17 +266,59 @@ fn encode_bmp(width: i32, height: i32, pixels: &[u8]) -> Vec<u8> {
 }
 
 /// 移动鼠标到指定坐标。
+/// 读取当前光标位置（复刻原版移动节点时用于计算起点）。
+pub fn cursor_pos() -> Result<(i32, i32), String> {
+    let mut point = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
+    let ok = unsafe { GetCursorPos(&mut point) };
+    if ok == 0 {
+        return Err("GetCursorPos 失败".to_owned());
+    }
+    Ok((point.x, point.y))
+}
+
 pub fn move_to(x: i32, y: i32) -> Result<(), String> {
     let (width, height) = screen_size();
     if x < 0 || y < 0 || x >= width || y >= height {
         return Err(format!("坐标越界：({x}, {y}) 不在 {width}×{height} 屏幕内"));
     }
     unsafe {
-        if SetCursorPos(x, y) == 0 {
-            return Err("SetCursorPos 失败".to_owned());
+        if SetCursorPos(x, y) != 0 {
+            return Ok(());
         }
     }
-    Ok(())
+    let code = unsafe { windows_sys::Win32::Foundation::GetLastError() };
+    // 某些受限桌面/沙箱里 SetCursorPos 会被拒绝，退回 SendInput 绝对移动。
+    if send_input_absolute_move(x, y).is_ok() {
+        return Ok(());
+    }
+    Err(format!("SetCursorPos 失败（Win32 错误 {code}），SendInput 回退也失败"))
+}
+
+/// 用 SendInput 把光标绝对移动（归一化到 0..65535）。
+fn send_input_absolute_move(x: i32, y: i32) -> Result<(), String> {
+    let (width, height) = screen_size();
+    if width <= 1 || height <= 1 {
+        return Err("屏幕尺寸异常".to_owned());
+    }
+    let nx = ((x as i64 * 65535) / i64::from(width - 1)).clamp(0, 65535) as i32;
+    let ny = ((y as i64 * 65535) / i64::from(height - 1)).clamp(0, 65535) as i32;
+    let mut input: INPUT = unsafe { std::mem::zeroed() };
+    input.r#type = INPUT_MOUSE;
+    input.Anonymous = unsafe { std::mem::zeroed() };
+    input.Anonymous.mi = MOUSEINPUT {
+        dx: nx,
+        dy: ny,
+        mouseData: 0,
+        dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
+        time: 0,
+        dwExtraInfo: 0,
+    };
+    let written = unsafe { SendInput(1, &input, std::mem::size_of::<INPUT>() as i32) };
+    if written == 0 {
+        Err("SendInput 绝对移动失败".to_owned())
+    } else {
+        Ok(())
+    }
 }
 
 /// 在指定坐标执行真实点击，返回实际发送次数。

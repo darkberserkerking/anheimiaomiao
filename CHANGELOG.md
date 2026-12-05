@@ -8,6 +8,37 @@
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-05
+
+### 新增
+
+- **鼠标移动四方式 `POST /api/move/path`（复刻原版 1.8.4）**：
+  `instant`（瞬间直达）、`slide`（轨迹滑行，缓入缓出）、`spiral`（螺旋扩散，由外向内）、
+  `orbit`（圆形环绕，转 `turns` 圈后落到目标点）；参数 `durationMs / intervalMs / turns / from / dryRun`。
+- **`GET /api/cursor`**：读取当前光标位置，便于调用方计算起点或做断言。
+- 光标移动增加 **SendInput 绝对移动回退**：`SetCursorPos` 被拒时（受限桌面/沙箱）改用
+  `SendInput(MOUSEEVENTF_ABSOLUTE)`，并在两者都失败时返回 Win32 错误码。
+
+### 实现要点
+
+- 路径生成为纯几何（`crates/anhei-bridge/src/move_path.rs`）：点集含起点与精确终点、
+  连续重复点去重、步数上限 2000；`dryRun:true` 只返回点集不落光标，便于调试与自动化测试。
+- 执行层复用既有 `win::move_to`（与 `/api/click` 同一路径），按 `intervalMs` 逐点落下，
+  `durationMs` 上限 10 秒。
+
+### 实测
+
+- `dryRun` 端到端（起点 1350,750 → 目标 800,400）：
+  `instant` 2 点、`slide` 19 点、`spiral` 65 点、`orbit` 68 点，四种方式的 `last` 均为 `(800,400)`；
+- 单元测试：瞬间/滑行单调性、螺旋起终点、环绕半径保持（>20 个点在半径 100±6 圆上）、
+  重复点去重、非法 mode 拒绝、空 mode 默认 slide。
+
+### 已知限制（环境相关，非代码问题）
+
+- 本机这个沙箱会话里，桥进程对真实光标没有写效果（`SetCursorPos` 返回失败，`SendInput`
+  绝对移动也观察不到位移；`GetCursorPos` 读取正常），因此四种方式的**实机移动**未能在本会话验证，
+  只验证了路径生成与接口；在普通桌面环境运行时应正常（执行路径与点击共用）。
+- 原版是画布上的「鼠标移动节点」，本仓库先提供 HTTP 动作接口；运行时节点的接入后续补。
 ## [0.1.9] - 2026-12-05
 
 ### 新增

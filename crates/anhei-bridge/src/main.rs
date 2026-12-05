@@ -7,6 +7,7 @@
 
 mod beacon;
 mod bmp;
+mod move_path;
 mod drivers;
 #[cfg(windows)]
 mod gpu_match;
@@ -211,6 +212,8 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/input/backend") => Response::json(200, &input_driver::status()),
         ("POST", "/api/input/backend") => Response::json(200, &input_backend(request)),
         ("POST", "/api/click") => Response::json(200, &click(request, app)),
+        ("POST", "/api/move/path") => Response::json(200, &move_path_handler(request)),
+        ("GET", "/api/cursor") => Response::json(200, &cursor_status()),
         ("POST", "/api/move") => Response::json(200, &move_mouse(request)),
         ("POST", "/api/key") => Response::json(200, &press_key(request)),
         ("POST", "/api/macro/run") => Response::json(200, &macro_run(request, app)),
@@ -993,6 +996,125 @@ fn overlay_beacon_status() -> Value {
     #[cfg(not(windows))]
     {
         json!({ "ok": false, "error": "overlay beacon only supports Windows" })
+    }
+}
+
+/// 鼠标移动路径：`{x,y,mode?,durationMs?,intervalMs?,turns?,from?}`。
+fn move_path_handler(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let x = value.get("x").and_then(|item| item.as_i64()).unwrap_or(i64::MIN);
+    let y = value.get("y").and_then(|item| item.as_i64()).unwrap_or(i64::MIN);
+    if x == i64::MIN || y == i64::MIN {
+        return json!({ "ok": false, "error": "move/path 需要 x 与 y" });
+    }
+    let x = x.clamp(-65_536, 65_536) as i32;
+    let y = y.clamp(-65_536, 65_536) as i32;
+    let mode = match move_path::Mode::parse(
+        value.get("mode").and_then(|item| item.as_str()).unwrap_or("slide"),
+    ) {
+        Ok(mode) => mode,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let duration_ms = value
+        .get("durationMs")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(400)
+        .clamp(0, 10_000);
+    let interval_ms = value
+        .get("intervalMs")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(16)
+        .clamp(2, 200);
+    let turns = value
+        .get("turns")
+        .and_then(|item| item.as_f64())
+        .unwrap_or(2.0)
+        .clamp(0.25, 20.0) as f32;
+    let options = move_path::PathOptions {
+        duration_ms,
+        interval_ms,
+        turns,
+        max_points: 2000,
+    };
+
+    #[cfg(windows)]
+    {
+        let from = match value.get("from") {
+            Some(from) => {
+                let fx = from.get("x").and_then(|item| item.as_i64()).unwrap_or(i64::MIN);
+                let fy = from.get("y").and_then(|item| item.as_i64()).unwrap_or(i64::MIN);
+                if fx == i64::MIN || fy == i64::MIN {
+                    return json!({ "ok": false, "error": "from 需要 x 与 y" });
+                }
+                (fx.clamp(-65_536, 65_536) as i32, fy.clamp(-65_536, 65_536) as i32)
+            }
+            None => match win::cursor_pos() {
+                Ok(position) => position,
+                Err(error) => return json!({ "ok": false, "error": error }),
+            },
+        };
+        let points = move_path::generate(from, (x, y), mode, &options);
+        let dry_run = value
+            .get("dryRun")
+            .and_then(|item| item.as_bool())
+            .unwrap_or(false);
+        if dry_run {
+            return json!({
+                "ok": true,
+                "mode": mode.id(),
+                "dryRun": true,
+                "from": { "x": from.0, "y": from.1 },
+                "requested": { "x": x, "y": y },
+                "points": points.len(),
+                "first": { "x": points.first().map(|p| p.0).unwrap_or(from.0), "y": points.first().map(|p| p.1).unwrap_or(from.1) },
+                "last": { "x": points.last().map(|p| p.0).unwrap_or(x), "y": points.last().map(|p| p.1).unwrap_or(y) },
+                "sample": points.iter().take(3).map(|p| json!({"x": p.0, "y": p.1})).collect::<Vec<_>>(),
+            });
+        }
+        let started = std::time::Instant::now();
+        for (index, (px, py)) in points.iter().enumerate() {
+            if let Err(error) = win::move_to(*px, *py) {
+                return json!({ "ok": false, "error": error, "moved": index });
+            }
+            if index + 1 < points.len() && interval_ms > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(interval_ms));
+            }
+            if started.elapsed().as_millis() > u128::from(duration_ms) + 5_000 + interval_ms as u128 * points.len() as u128 {
+                break;
+            }
+        }
+        let final_position = win::cursor_pos().unwrap_or((x, y));
+        json!({
+            "ok": true,
+            "mode": mode.id(),
+            "from": { "x": from.0, "y": from.1 },
+            "requested": { "x": x, "y": y },
+            "final": { "x": final_position.0, "y": final_position.1 },
+            "points": points.len(),
+            "elapsedMs": started.elapsed().as_millis(),
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (x, y, mode, options);
+        json!({ "ok": false, "error": "move/path only supports Windows" })
+    }
+}
+
+fn cursor_status() -> Value {
+    #[cfg(windows)]
+    {
+        match win::cursor_pos() {
+            Ok((x, y)) => json!({ "ok": true, "x": x, "y": y }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "cursor only supports Windows" })
     }
 }
 
