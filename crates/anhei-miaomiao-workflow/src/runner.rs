@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use crate::debug::DryRunReport;
 use crate::ir::{self, validate};
+use crate::text::{extract_first_number, render_template};
 use crate::timing::random_delay_ms;
 
 /// 运行模式。
@@ -394,6 +395,30 @@ impl Runner {
                 let elapsed_ms = timers.get(&name).map(|started| started.elapsed().as_millis() as u64);
                 json!({ "timer": name, "elapsedMs": elapsed_ms, "running": elapsed_ms.is_some() })
             }
+            NodeKind::TextTemplate => {
+                let template = ir::config_string(node, "template").unwrap_or_default();
+                let mut variables = node
+                    .config
+                    .get("vars")
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default();
+                if !variables.contains_key("t") {
+                    if let Some(text) = text_of(last_output) {
+                        variables.insert("t".to_owned(), Value::String(text));
+                    }
+                }
+                json!({ "text": render_template(&template, &variables) })
+            }
+            NodeKind::TextToNumber => {
+                let text = ir::config_string(node, "text")
+                    .or_else(|| text_of(last_output))
+                    .unwrap_or_default();
+                match extract_first_number(&text) {
+                    Some(value) => json!({ "value": value, "found": true, "text": text }),
+                    None => json!({ "value": Value::Null, "found": false, "text": text }),
+                }
+            }
             NodeKind::Unknown => return Err("未知节点类型".to_owned()),
         };
         Ok(NodeOutput {
@@ -429,6 +454,8 @@ pub fn kind_name(kind: NodeKind) -> &'static str {
         NodeKind::Delay => "delay",
         NodeKind::TimerStart => "timerStart",
         NodeKind::TimerStop => "timerStop",
+        NodeKind::TextTemplate => "textTemplate",
+        NodeKind::TextToNumber => "textToNumber",
         NodeKind::Unknown => "unknown",
     }
 }
@@ -498,6 +525,18 @@ fn plan_nodes(workflow: &WorkflowIR) -> DryRunReport {
         .map(|node| node.id.clone())
         .collect();
     DryRunReport { planned, unreachable }
+}
+
+fn text_of(output: Option<&Value>) -> Option<String> {
+    match output? {
+        Value::String(text) => Some(text.clone()),
+        Value::Object(map) => map
+            .get("text")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .or_else(|| map.get("value").map(|value| value.to_string())),
+        other => Some(other.to_string()),
+    }
 }
 
 fn evaluate_condition(node: &WorkflowNode, last_output: Option<&Value>) -> bool {
@@ -806,6 +845,8 @@ mod tests {
         assert_eq!(kind_name(NodeKind::Delay), "delay");
         assert_eq!(kind_name(NodeKind::TimerStart), "timerStart");
         assert_eq!(kind_name(NodeKind::TimerStop), "timerStop");
+        assert_eq!(kind_name(NodeKind::TextTemplate), "textTemplate");
+        assert_eq!(kind_name(NodeKind::TextToNumber), "textToNumber");
     }
 
     #[test]
@@ -841,6 +882,52 @@ mod tests {
         assert_eq!(elapsed.value["running"], json!(true));
         let elapsed_ms = elapsed.value["elapsedMs"].as_u64().expect("elapsedMs");
         assert!(elapsed_ms >= 2, "elapsedMs={elapsed_ms}");
+    }
+
+    #[test]
+    fn text_template_and_text_to_number_nodes() {
+        let workflow = WorkflowIR {
+            nodes: vec![
+                node(
+                    "template",
+                    NodeKind::TextTemplate,
+                    json!({"template": "{a} {b} {t}", "vars": {"a": "冰霜", "b": 2}}),
+                ),
+                node("number", NodeKind::TextToNumber, json!({"text": "一共 1,234 件"})),
+                node("from_input", NodeKind::TextToNumber, json!({})),
+                node("stop", NodeKind::Stop, json!({})),
+            ],
+            edges: vec![
+                edge("template", "number"),
+                edge("number", "from_input"),
+                edge("from_input", "stop"),
+            ],
+            ..WorkflowIR::default()
+        };
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed);
+        let template = report
+            .outputs
+            .iter()
+            .find(|output| output.node_id == "template")
+            .expect("template output");
+        // 首节点没有上游输出，{t} 保留占位符（宁可露出也不静默吞掉）。
+        assert_eq!(template.value["text"], json!("冰霜 2 {t}"));
+        let number = report
+            .outputs
+            .iter()
+            .find(|output| output.node_id == "number")
+            .expect("number output");
+        assert_eq!(number.value["value"], json!(1234.0));
+        assert_eq!(number.value["found"], json!(true));
+        let from_input = report
+            .outputs
+            .iter()
+            .find(|output| output.node_id == "from_input")
+            .expect("from_input output");
+        // 上游 number 节点输出对象里含 "text": "一共 1,234 件"。
+        assert_eq!(from_input.value["value"], json!(1234.0));
     }
 
     #[test]

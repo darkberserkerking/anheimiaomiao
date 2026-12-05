@@ -48,7 +48,17 @@
   `delay`（随机延迟节点）、`timerStart`/`timerStop`（计时开始/停止，输出 `elapsedMs`）节点，
   IR schema 的 `kind` 枚举同步补齐 `visionFindImage/condition/loop/delay/timerStart/timerStop`。
 
+- **文本模板与文本转数字节点（复刻原版 1.6.2/1.6.8）**：`text.rs` 新增
+  `render_template`（`{a} {b} {t}` 占位符，缺失变量保留原样）与 `extract_first_number`
+  （忽略千分位逗号、支持负号与小数）；执行器新增 `textTemplate`（可接上游文本到 `{t}`）
+  与 `textToNumber`（输出 `value/found`，无数字走未找到）节点。
+
 ### 验证
+
+**文本模板与文本转数字**
+- 单测：模板字符串/数字/缺失占位符/非法花括号；数字提取 `123`、`1,234`、`12.5`、`-20`、无数字返回 None。
+- 执行器测试：`textTemplate("{a} {b} {t}")` 输出 `冰霜 2 {t}`（无上游时保留占位符）；
+  `textToNumber("一共 1,234 件")` 输出 `value=1234, found=true`；空配置节点从上游文本取值同样得 1234。
 
 **工作流时间与触发**
 - 单测：随机延迟落在区间内/参数写反自动纠正/上限 60s；`TriggerLimit` 次数用尽、无限放行、定时窗口停止；

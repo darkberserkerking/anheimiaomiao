@@ -7,6 +7,7 @@ pub mod ir;
 pub mod observer;
 pub mod runner;
 pub mod templates;
+pub mod text;
 pub mod timing;
 
 pub use debug::{DebugEntry, DebugLog, DryRunReport};
@@ -17,6 +18,7 @@ pub use runner::{
     RunMode, RunReport, RunStatus, Runner, RuntimeStateDelta, WorkflowSink,
 };
 pub use templates::{TemplateStore, WorkflowTemplate};
+pub use text::{extract_first_number, render_template};
 pub use timing::{random_delay_ms, TriggerLimit};
 
 /// crate 标识。
