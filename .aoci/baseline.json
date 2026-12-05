@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-05T06:27:57Z",
+  "updatedAt": "2026-12-05T06:32:30Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "a73b57feb160c56521121f4286885e08f8277feab4822954ca94434ccfe08666",
-      "normalizedSha256": "9f62d7cc4c3ab46a02267bc9406c7995a240ff0cde90a929c659d2f6c1b52f19",
-      "size": 31267
+      "sha256": "e46f396a7a14481e2bb99a7a33fcfb4a4f83b164de3a7ec14078ac2740199688",
+      "normalizedSha256": "dfa6c2201655305dfa155cf68b3cbbf30c2f6978a5e074ff8a99e4d439238c55",
+      "size": 32025
     },
     "Cargo.lock": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "5d074e19f9d97db5f0fd9bbbde51f7f1078cf85baa7c844cf07e9b9cda2a4f3e",
-      "normalizedSha256": "5d074e19f9d97db5f0fd9bbbde51f7f1078cf85baa7c844cf07e9b9cda2a4f3e",
-      "size": 87205
+      "sha256": "ddc34c649a071d0d35e989920ded8fec7499b1eeb4f9a9bfe1ddcefb7c6cc15f",
+      "normalizedSha256": "ddc34c649a071d0d35e989920ded8fec7499b1eeb4f9a9bfe1ddcefb7c6cc15f",
+      "size": 87694
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -116,6 +116,12 @@
       "sha256": "423cdd13058b994e01dae369d9db7b96d46b2948a3c5ee7d2f75360948596243",
       "normalizedSha256": "423cdd13058b994e01dae369d9db7b96d46b2948a3c5ee7d2f75360948596243",
       "size": 1810
+    },
+    "crates/anhei-bridge/src/background_input.rs": {
+      "role": "index",
+      "sha256": "7ed6aebfe2ac428ef746396b74785cf5838fe12b392b19eb32ff5f9a2412fa78",
+      "normalizedSha256": "7ed6aebfe2ac428ef746396b74785cf5838fe12b392b19eb32ff5f9a2412fa78",
+      "size": 5140
     },
     "crates/anhei-bridge/src/beacon.rs": {
       "role": "index",
@@ -185,9 +191,9 @@
     },
     "crates/anhei-bridge/src/main.rs": {
       "role": "index",
-      "sha256": "0a30e2321880a307b1a604dc86a444edb0deae4228882d1cdf270dd14f3d39d8",
-      "normalizedSha256": "b949fd4ff68a5896961e632f4d93d41d2c82b2f6e1528960a4ad5373c8f52e4c",
-      "size": 82315
+      "sha256": "6728a4977b1cd1403f65e4bf102b327af6fcb12c8f5e0b9f92da759db9d7c210",
+      "normalizedSha256": "fe2c778b255935e850970a7ba3f1dc9318a050a0903238b6f966a5f30a542d9d",
+      "size": 84309
     },
     "crates/anhei-bridge/src/match_template.rs": {
       "role": "index",
@@ -275,9 +281,9 @@
     },
     "crates/anhei-bridge/src/win.rs": {
       "role": "index",
-      "sha256": "c45d1b90750467f30f4f4a0ca2982e14bd1a09bc3f4cb19a7f8ff2d3beb1bb2e",
-      "normalizedSha256": "f56bd9e6d0c4b37f2a542f6d0a0fc60e074847a387448de7ff27b17907e5e153",
-      "size": 20457
+      "sha256": "494286e302ec4a23d54ef11490f63440be274cd0c3dbe846966ea719b31c3a37",
+      "normalizedSha256": "155850e2a1e5bea6c854d6de507bb6b0e4f2d234b020eefb7af0091c8d0c3ad3",
+      "size": 23320
     },
     "crates/anhei-desktop/Cargo.toml": {
       "role": "index",
@@ -1863,6 +1869,10 @@
       "tag": "KA6T",
       "fSha256": "56d74e5e8dd1d47958fc515c8e5912d7932786ae0b909a8584d68e12c5b818fb"
     },
+    "code:crates/anhei-bridge/src/background_input.rs": {
+      "tag": "KA6T",
+      "fSha256": "4d198bd67852b0dad5ff0ee4c3b62d762fbe30eebb1e6cfda7f39e7b25670c47"
+    },
     "code:crates/anhei-bridge/src/beacon.rs": {
       "tag": "EU8M",
       "fSha256": "f0f46a292be0808b19f943214167e96e590ab67c7629e4812f52483c8d2ae874"
@@ -1909,7 +1919,7 @@
     },
     "code:crates/anhei-bridge/src/main.rs": {
       "tag": "IN8S",
-      "fSha256": "324f7110ea765f5c7d17bffb12fedc1f6ba9c56d5fbd61cb2063f644b4a40d59"
+      "fSha256": "c983aa1399d8a195d13fdb3a07519eeeec169171ca23994adf05d3858fe5bb27"
     },
     "code:crates/anhei-bridge/src/match_template.rs": {
       "tag": "IA8S",
@@ -1969,7 +1979,7 @@
     },
     "code:crates/anhei-bridge/src/win.rs": {
       "tag": "IR8L",
-      "fSha256": "e1ff1bb0cd230416cafc182a63971d115501bdb07c3745b807a0827a69d67712"
+      "fSha256": "44049066d0578f47e0113942dc8b7af79711f7a5a4bc53a47cbf7c1af427796a"
     },
     "code:crates/anhei-desktop/Cargo.toml": {
       "tag": "FV6T",

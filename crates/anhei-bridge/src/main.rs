@@ -6,6 +6,7 @@
 //! - 不发起任何外部网络请求。
 
 mod beacon;
+mod background_input;
 mod bmp;
 mod json_path;
 mod move_path;
@@ -229,6 +230,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/move") => Response::json(200, &move_mouse(request)),
         ("POST", "/api/key") => Response::json(200, &press_key(request)),
         ("POST", "/api/input/text") => Response::json(200, &input_text(request)),
+        ("POST", "/api/input/background") => Response::json(200, &input_background(request)),
         ("POST", "/api/macro/run") => Response::json(200, &macro_run(request, app)),
         ("POST", "/api/macro/stop") => Response::json(200, &stop_all(app)),
         ("GET", "/api/macro/status") => Response::json(200, &macro_status(app)),
@@ -1605,6 +1607,59 @@ fn input_text(request: &Request) -> Value {
     {
         let _ = (interval_ms, dry_run, units);
         json!({ "ok": false, "error": "input only supports Windows" })
+    }
+}
+
+/// 后台输入：`{title, kind:"key|click|move", ...}`；窗口无效/最小化/不可见时明确拒绝。
+fn input_background(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    if let Err(error) = require_confirm(&value) {
+        return json!({ "ok": false, "error": error });
+    }
+    let title = value
+        .get("title")
+        .and_then(|item| item.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_owned();
+    if title.is_empty() || title.len() > 256 {
+        return json!({ "ok": false, "error": "title 必填且不超过 256 字符" });
+    }
+    let action = match background_input::parse_action(&value) {
+        Ok(action) => action,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+
+    #[cfg(windows)]
+    {
+        let result = match &action {
+            background_input::BackgroundAction::Key { vk, down } => {
+                win::background_post_key(&title, *vk, *down)
+            }
+            background_input::BackgroundAction::Click { x, y, button } => {
+                win::background_post_mouse(&title, *x, *y, button)
+            }
+            background_input::BackgroundAction::Move { x, y } => {
+                win::background_post_move(&title, *x, *y)
+            }
+        };
+        match result {
+            Ok(()) => json!({
+                "ok": true,
+                "backend": "background",
+                "title": title,
+                "action": action.id(),
+            }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = action;
+        json!({ "ok": false, "error": "background input only supports Windows" })
     }
 }
 

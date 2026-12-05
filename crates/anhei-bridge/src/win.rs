@@ -13,14 +13,16 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
     MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN,
     MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEINPUT,
-    VK_ESCAPE, VK_F1, VK_RETURN,
+    MapVirtualKeyW, VK_ESCAPE, VK_F1, VK_RETURN,
     VK_SPACE, VK_TAB,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumWindows, FindWindowW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
-    GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
-    IsWindowVisible, SetCursorPos, SetForegroundWindow, SetWindowPos, ShowWindow, HWND_NOTOPMOST,
-    HWND_TOPMOST, SM_CXSCREEN, SM_CYSCREEN, SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE,
+    GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
+    IsWindowVisible, PostMessageW, SetCursorPos, SetForegroundWindow, SetWindowPos, ShowWindow,
+    HWND_NOTOPMOST, HWND_TOPMOST, SM_CXSCREEN, SM_CYSCREEN,
+    SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONDOWN, WM_RBUTTONUP,
 };
 
 /// 截图结果。
@@ -509,6 +511,69 @@ fn send_unicode_unit(unit: u16, up: bool) -> Result<(), String> {
         return Err("SendInput（Unicode）被系统拒绝".to_owned());
     }
     Ok(())
+}
+
+/// 后台输入前置校验：窗口必须存在、可见且未最小化。
+fn background_target(title: &str) -> Result<HWND, String> {
+    let hwnd = find_hwnd(title).ok_or_else(|| format!("未找到窗口：{title}"))?;
+    let valid = unsafe { IsWindow(hwnd) } != 0;
+    let visible = unsafe { IsWindowVisible(hwnd) } != 0;
+    let iconic = unsafe { IsIconic(hwnd) } != 0;
+    crate::background_input::validate_window_state(valid, visible, iconic)?;
+    Ok(hwnd)
+}
+
+/// 后台投递键盘消息（不要求窗口在前台）。
+pub fn background_post_key(title: &str, vk: u16, down: bool) -> Result<(), String> {
+    let hwnd = background_target(title)?;
+    let scan = unsafe { MapVirtualKeyW(u32::from(vk), 0) } as isize;
+    let mut lparam = 1isize | ((scan & 0xFF) << 16);
+    if !down {
+        lparam |= (1isize << 30) | (1isize << 31);
+    }
+    let message = if down { WM_KEYDOWN } else { WM_KEYUP };
+    let ok = unsafe { PostMessageW(hwnd, message, vk as usize, lparam) };
+    if ok == 0 {
+        return Err(format!(
+            "PostMessage(WM_KEY) 失败（Win32 错误 {}）",
+            unsafe { GetLastError() }
+        ));
+    }
+    Ok(())
+}
+
+fn post_mouse_message(hwnd: HWND, message: u32, wparam: usize, x: i32, y: i32) -> Result<(), String> {
+    let lparam = (((y as u32) & 0xFFFF) << 16 | ((x as u32) & 0xFFFF)) as isize;
+    let ok = unsafe { PostMessageW(hwnd, message, wparam, lparam) };
+    if ok == 0 {
+        return Err(format!(
+            "PostMessage(WM_MOUSE) 失败（Win32 错误 {}）",
+            unsafe { GetLastError() }
+        ));
+    }
+    Ok(())
+}
+
+/// 后台投递鼠标消息（客户区坐标）。
+pub fn background_post_mouse(title: &str, x: i32, y: i32, button: &str) -> Result<(), String> {
+    let hwnd = background_target(title)?;
+    let (down_message, up_message, mask) = match button {
+        // 鼠标按下时的 wParam 修饰键状态：左=MK_LBUTTON(1)、右=MK_RBUTTON(2)、中=MK_MBUTTON(16)。
+        "left" => (WM_LBUTTONDOWN, WM_LBUTTONUP, 1usize),
+        "right" => (WM_RBUTTONDOWN, WM_RBUTTONUP, 2usize),
+        "middle" => (WM_MBUTTONDOWN, WM_MBUTTONUP, 16usize),
+        other => return Err(format!("未知鼠标键：{other}")),
+    };
+    post_mouse_message(hwnd, WM_MOUSEMOVE, 0, x, y)?;
+    post_mouse_message(hwnd, down_message, mask, x, y)?;
+    post_mouse_message(hwnd, up_message, 0, x, y)?;
+    Ok(())
+}
+
+/// 后台投递鼠标移动（客户区坐标）。
+pub fn background_post_move(title: &str, x: i32, y: i32) -> Result<(), String> {
+    let hwnd = background_target(title)?;
+    post_mouse_message(hwnd, WM_MOUSEMOVE, 0, x, y)
 }
 
 pub fn press_key(vk: u16, hold_ms: u64) -> Result<(), String> {
