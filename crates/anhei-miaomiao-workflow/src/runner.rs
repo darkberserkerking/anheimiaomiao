@@ -30,6 +30,8 @@ pub enum RunStatus {
     Completed,
     Interrupted,
     Failed,
+    /// 命中断点，受控暂停（复刻原版 1.6.3「断点调试」）。
+    Paused,
 }
 
 /// 运行时状态增量，供 `runtime-state-delta` 事件使用。
@@ -60,6 +62,9 @@ pub struct RunReport {
     pub deltas: Vec<RuntimeStateDelta>,
     pub outputs: Vec<NodeOutput>,
     pub dry_run: Option<DryRunReport>,
+    /// 因断点暂停时停在该节点。
+    #[serde(default)]
+    pub paused_at: Option<String>,
     pub errors: Vec<String>,
 }
 
@@ -71,6 +76,7 @@ impl RunReport {
             deltas: Vec::new(),
             outputs: Vec::new(),
             dry_run: None,
+            paused_at: None,
             errors: vec![message.into()],
         }
     }
@@ -133,6 +139,7 @@ pub struct Runner {
     ai: Arc<dyn AiEngine>,
     input: Arc<dyn InputBackend>,
     sink: Arc<dyn WorkflowSink>,
+    debug: Option<Arc<crate::debug::DebugLog>>,
 }
 
 impl Runner {
@@ -148,6 +155,19 @@ impl Runner {
             ai,
             input,
             sink,
+            debug: None,
+        }
+    }
+
+    /// 挂接调试日志（节点进入/退出/跳过/断点/错误都会记录相对时间线）。
+    pub fn with_debug(mut self, log: Arc<crate::debug::DebugLog>) -> Self {
+        self.debug = Some(log);
+        self
+    }
+
+    fn debug_record(&self, node: &WorkflowNode, status: &str, detail: &str, at_ms: u64) {
+        if let Some(log) = &self.debug {
+            log.record_at(node.id.clone(), kind_name(node.kind), status, detail, at_ms);
         }
     }
 
@@ -163,6 +183,35 @@ impl Runner {
         mode: RunMode,
         interrupt: &dyn InterruptFlag,
     ) -> RunReport {
+        self.run_impl(workflow, mode, interrupt, None)
+    }
+
+    /// 从指定节点开始运行（复刻原版 1.6.3「从选中节点运行」）。
+    pub fn run_from(&self, workflow: &WorkflowIR, mode: RunMode, start_node: &str) -> RunReport {
+        self.run_from_with_interrupt(workflow, mode, start_node, &NeverInterrupted)
+    }
+
+    /// 从指定节点开始并带中断运行。
+    pub fn run_from_with_interrupt(
+        &self,
+        workflow: &WorkflowIR,
+        mode: RunMode,
+        start_node: &str,
+        interrupt: &dyn InterruptFlag,
+    ) -> RunReport {
+        if !workflow.nodes.iter().any(|node| node.id == start_node) {
+            return RunReport::failed(format!("起始节点不存在：{start_node}"));
+        }
+        self.run_impl(workflow, mode, interrupt, Some(start_node))
+    }
+
+    fn run_impl(
+        &self,
+        workflow: &WorkflowIR,
+        mode: RunMode,
+        interrupt: &dyn InterruptFlag,
+        start: Option<&str>,
+    ) -> RunReport {
         if let Err(error) = validate(workflow) {
             return RunReport::failed(error.to_string());
         }
@@ -174,6 +223,7 @@ impl Runner {
                 deltas: Vec::new(),
                 outputs: Vec::new(),
                 dry_run: Some(plan),
+                paused_at: None,
                 errors: Vec::new(),
             };
         }
@@ -185,7 +235,10 @@ impl Runner {
             .collect();
         let outgoing = adjacency(workflow);
         let mut queue: VecDeque<String> = roots(workflow).into();
-        if queue.is_empty() {
+        if let Some(start) = start {
+            queue.clear();
+            queue.push_back(start.to_owned());
+        } else if queue.is_empty() {
             if let Some(first) = workflow.nodes.first() {
                 queue.push_back(first.id.clone());
             }
@@ -198,6 +251,7 @@ impl Runner {
         let mut timers: HashMap<String, Instant> = HashMap::new();
         let mut steps = 0_usize;
         let mut last_output: Option<Value> = None;
+        let run_started = Instant::now();
 
         while let Some(node_id) = queue.pop_front() {
             if interrupt.is_interrupted() {
@@ -208,6 +262,7 @@ impl Runner {
                     deltas,
                     outputs,
                     dry_run: None,
+                    paused_at: None,
                     errors: vec!["工作流已中断".to_owned()],
                 };
             }
@@ -220,6 +275,7 @@ impl Runner {
                     deltas,
                     outputs,
                     dry_run: None,
+                    paused_at: None,
                     errors: vec!["工作流步数超过安全上限".to_owned()],
                 };
             }
@@ -227,6 +283,45 @@ impl Runner {
                 return RunReport::failed(format!("节点 {node_id} 不存在"));
             };
             let kind = kind_name(node.kind);
+            let at_ms = run_started.elapsed().as_millis() as u64;
+            if node.config.get("breakpoint").and_then(Value::as_bool) == Some(true) {
+                let paused = RuntimeStateDelta {
+                    node_id: node.id.clone(),
+                    kind: kind.to_owned(),
+                    phase: "paused".to_owned(),
+                    detail: "已停在断点".to_owned(),
+                };
+                self.sink.emit_delta(&paused);
+                deltas.push(paused);
+                self.debug_record(node, "paused", "已停在断点", at_ms);
+                return RunReport {
+                    status: RunStatus::Paused,
+                    entered,
+                    deltas,
+                    outputs,
+                    dry_run: None,
+                    paused_at: Some(node.id.clone()),
+                    errors: Vec::new(),
+                };
+            }
+            if node.config.get("disabled").and_then(Value::as_bool) == Some(true) {
+                let skipped = RuntimeStateDelta {
+                    node_id: node.id.clone(),
+                    kind: kind.to_owned(),
+                    phase: "skipped".to_owned(),
+                    detail: "节点已禁用".to_owned(),
+                };
+                self.sink.emit_delta(&skipped);
+                deltas.push(skipped);
+                self.debug_record(node, "skipped", "节点已禁用", at_ms);
+                // 条件分支禁用后不猜走向，直接结束该分支；其它节点按默认出边直通下游。
+                if node.kind != NodeKind::Condition {
+                    for edge in outgoing.get(node.id.as_str()).cloned().unwrap_or_default() {
+                        queue.push_back(edge.to.clone());
+                    }
+                }
+                continue;
+            }
             entered.push(node.id.clone());
             let entered_delta = RuntimeStateDelta {
                 node_id: node.id.clone(),
@@ -235,12 +330,14 @@ impl Runner {
                 detail: node.name.clone(),
             };
             self.sink.emit_delta(&entered_delta);
-            deltas.push(entered_delta);
+            deltas.push(entered_delta.clone());
+            self.debug_record(node, "entered", &node.name, at_ms);
 
             let input_value = last_output.clone();
             let output = match self.execute(node, input_value.as_ref(), &loop_counts, &mut timers) {
                 Ok(output) => output,
                 Err(message) => {
+                    self.debug_record(node, "error", &message, run_started.elapsed().as_millis() as u64);
                     let _ = self.input.release_all();
                     return RunReport {
                         status: RunStatus::Failed,
@@ -248,6 +345,7 @@ impl Runner {
                         deltas,
                         outputs,
                         dry_run: None,
+                        paused_at: None,
                         errors: vec![format!("节点 {}: {message}", node.id)],
                     };
                 }
@@ -260,6 +358,7 @@ impl Runner {
             };
             self.sink.emit_delta(&exited_delta);
             deltas.push(exited_delta);
+            self.debug_record(node, "exited", &summary(&output.value), run_started.elapsed().as_millis() as u64);
             last_output = Some(output.value.clone());
             outputs.push(output);
 
@@ -270,6 +369,7 @@ impl Runner {
                     deltas,
                     outputs,
                     dry_run: None,
+                    paused_at: None,
                     errors: Vec::new(),
                 };
             }
@@ -286,6 +386,7 @@ impl Runner {
             deltas,
             outputs,
             dry_run: None,
+            paused_at: None,
             errors: Vec::new(),
         }
     }
@@ -969,6 +1070,121 @@ mod tests {
             .find(|output| output.node_id == "type")
             .expect("typed output");
         assert_eq!(typed.value["typed"], json!(true));
+    }
+
+    #[test]
+    fn disabled_node_is_skipped_and_passes_through() {
+        let mut disabled = node("grid", NodeKind::VisionReadSlotGrid, json!({"slots": 3}));
+        disabled.config["disabled"] = json!(true);
+        let workflow = WorkflowIR {
+            nodes: vec![
+                node("timer", NodeKind::Timer, json!({"intervalMs": 1})),
+                disabled,
+                node("notify", NodeKind::Notify, json!({"content": "完成"})),
+                node("stop", NodeKind::Stop, json!({})),
+            ],
+            edges: vec![
+                edge("timer", "grid"),
+                edge("grid", "notify"),
+                edge("notify", "stop"),
+            ],
+            ..WorkflowIR::default()
+        };
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed);
+        assert!(!report.entered.contains(&"grid".to_owned()));
+        assert!(report.entered.contains(&"notify".to_owned()));
+        assert!(report
+            .deltas
+            .iter()
+            .any(|delta| delta.node_id == "grid" && delta.phase == "skipped"));
+    }
+
+    #[test]
+    fn disabled_condition_stops_branch() {
+        let mut condition = node("cond", NodeKind::Condition, json!({"path": "found"}));
+        condition.config["disabled"] = json!(true);
+        let workflow = WorkflowIR {
+            nodes: vec![
+                node("timer", NodeKind::Timer, json!({})),
+                condition,
+                node("yes", NodeKind::Stop, json!({})),
+                node("no", NodeKind::Notify, json!({"content": "no"})),
+            ],
+            edges: vec![
+                edge("timer", "cond"),
+                WorkflowEdge {
+                    from: "cond".to_owned(),
+                    to: "yes".to_owned(),
+                    from_port: "true".to_owned(),
+                    to_port: String::new(),
+                },
+                WorkflowEdge {
+                    from: "cond".to_owned(),
+                    to: "no".to_owned(),
+                    from_port: "false".to_owned(),
+                    to_port: String::new(),
+                },
+            ],
+            ..WorkflowIR::default()
+        };
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed);
+        assert!(!report.entered.contains(&"yes".to_owned()));
+        assert!(!report.entered.contains(&"no".to_owned()));
+    }
+
+    #[test]
+    fn breakpoint_pauses_before_node() {
+        let mut breakpoint = node("notify", NodeKind::Notify, json!({"content": "x"}));
+        breakpoint.config["breakpoint"] = json!(true);
+        let workflow = WorkflowIR {
+            nodes: vec![
+                node("timer", NodeKind::Timer, json!({})),
+                breakpoint,
+                node("stop", NodeKind::Stop, json!({})),
+            ],
+            edges: vec![edge("timer", "notify"), edge("notify", "stop")],
+            ..WorkflowIR::default()
+        };
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Paused);
+        assert_eq!(report.paused_at.as_deref(), Some("notify"));
+        assert_eq!(report.entered, vec!["timer".to_owned()]);
+        assert!(report
+            .deltas
+            .iter()
+            .any(|delta| delta.phase == "paused" && delta.node_id == "notify"));
+    }
+
+    #[test]
+    fn run_from_starts_at_selected_node() {
+        let (runner, _, _, _) = runner();
+        let report = runner.run_from(&chain(), RunMode::Normal, "grid");
+        assert_eq!(report.status, RunStatus::Completed);
+        assert_eq!(
+            report.entered,
+            vec!["grid".to_owned(), "ai".to_owned(), "notify".to_owned(), "stop".to_owned()]
+        );
+        let missing = runner.run_from(&chain(), RunMode::Normal, "missing");
+        assert_eq!(missing.status, RunStatus::Failed);
+    }
+
+    #[test]
+    fn with_debug_records_entries_and_filters() {
+        let (runner, _, _, _) = runner();
+        let log = std::sync::Arc::new(crate::debug::DebugLog::new());
+        let runner = runner.with_debug(log.clone());
+        let report = runner.run(&chain(), RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed);
+        let entries = log.entries();
+        assert!(!entries.is_empty());
+        assert_eq!(entries[0].status, "entered");
+        assert!(entries.windows(2).all(|pair| pair[1].at_ms >= pair[0].at_ms));
+        assert!(log.filter("grid").len() >= 2);
     }
 
     #[test]

@@ -22,6 +22,9 @@ pub struct DebugEntry {
     pub kind: String,
     pub status: String,
     pub detail: String,
+    /// 距本次运行开始的毫秒数（复刻原版 1.6.3「每次执行的完整时间线」）。
+    #[serde(default)]
+    pub at_ms: u64,
 }
 
 impl DebugEntry {
@@ -54,6 +57,18 @@ impl DebugLog {
         status: impl Into<String>,
         detail: impl Into<String>,
     ) {
+        self.record_at(node_id, kind, status, detail, 0);
+    }
+
+    /// 追加一条带相对时间戳的记录。
+    pub fn record_at(
+        &self,
+        node_id: impl Into<String>,
+        kind: impl Into<String>,
+        status: impl Into<String>,
+        detail: impl Into<String>,
+        at_ms: u64,
+    ) {
         let mut entries = self.entries.lock().unwrap_or_else(|error| error.into_inner());
         let seq = entries.len() + 1;
         entries.push(DebugEntry {
@@ -62,7 +77,33 @@ impl DebugLog {
             kind: kind.into(),
             status: status.into(),
             detail: detail.into(),
+            at_ms,
         });
+    }
+
+    /// 按节点名/状态/详情关键字过滤（对应原版「按节点名 / 状态过滤」）。
+    pub fn filter(&self, keyword: &str) -> Vec<DebugEntry> {
+        let keyword = keyword.trim().to_lowercase();
+        if keyword.is_empty() {
+            return self.entries();
+        }
+        self.entries()
+            .into_iter()
+            .filter(|entry| {
+                entry.node_id.to_lowercase().contains(&keyword)
+                    || entry.status.to_lowercase().contains(&keyword)
+                    || entry.kind.to_lowercase().contains(&keyword)
+                    || entry.detail.to_lowercase().contains(&keyword)
+            })
+            .collect()
+    }
+
+    /// 按序号定位节点（对应原版「点击日志行在画布中定位节点」）。
+    pub fn node_at(&self, seq: usize) -> Option<String> {
+        self.entries()
+            .into_iter()
+            .find(|entry| entry.seq == seq)
+            .map(|entry| entry.node_id)
     }
 
     /// 记录快照。
@@ -96,6 +137,21 @@ mod tests {
         assert_eq!(entries[0].seq, 1);
         assert_eq!(entries[1].seq, 2);
         assert!(log.to_text().contains("#001 [timer] n1 entered"));
+    }
+
+    #[test]
+    fn debug_log_records_timeline_and_filters() {
+        let log = DebugLog::new();
+        log.record_at("grid", "visionFindText", "entered", "", 5);
+        log.record_at("grid", "visionFindText", "exited", "found", 12);
+        log.record_at("stop", "stop", "entered", "", 13);
+        let filtered = log.filter("grid");
+        assert_eq!(filtered.len(), 2);
+        assert_eq!(filtered[1].at_ms, 12);
+        assert_eq!(log.filter("stop").len(), 1);
+        assert_eq!(log.filter("").len(), 3);
+        assert_eq!(log.node_at(3).as_deref(), Some("stop"));
+        assert!(log.node_at(99).is_none());
     }
 
     #[test]

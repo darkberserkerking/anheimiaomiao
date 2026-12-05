@@ -62,7 +62,18 @@
   `POST /api/input/text` 用 `SendInput(KEYEVENTF_UNICODE)` 逐码元键入中文/英文/符号/表情，
   字符间隔 ≤500ms、单次 ≤1000 字符；`dryRun:true` 只换算码元不发送，便于调试与自动化断言。
 
+- **工作流调试能力（复刻原版 1.6.3）**：`DebugLog` 记录节点进入/退出/跳过/断点/错误与
+  相对时间线（`at_ms`），支持关键字过滤（节点/状态/类型/详情）与 `node_at(seq)` 定位；
+  执行器新增「禁用节点」（条件节点禁用后不猜走向，其它节点直通下游）、「断点」（执行到该节点前
+  受控暂停，`RunStatus::Paused` + `paused_at`）、「从选中节点运行」（`run_from`）。
+
 ### 验证
+
+**工作流调试**
+- 单测：时间线记录/过滤/定位；禁用节点跳过且直通；禁用条件分支不再执行下游；断点暂停在目标节点前
+  且 `paused_at` 正确；`run_from("grid")` 只执行 grid 之后；`with_debug` 记录 entered/exited 且
+  `at_ms` 非递减。
+- `cargo test -p anhei-miaomiao-workflow`：47 个测试通过；clippy 无警告。
 
 **桥端文本键入**
 - 单测：`utf16_units`（ASCII/中文/表情两码元）、空文本/超长/间隔上限校验。
