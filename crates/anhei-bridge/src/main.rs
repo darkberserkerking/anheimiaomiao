@@ -5,6 +5,7 @@
 //! - 只接受本机页面来源；写操作必须 `confirm: true`；
 //! - 不发起任何外部网络请求。
 
+mod beacon;
 mod bmp;
 mod drivers;
 #[cfg(windows)]
@@ -200,6 +201,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/overlay/status") => Response::json(200, &overlay_status()),
         ("POST", "/api/overlay/draw") => Response::json(200, &overlay_draw(request)),
         ("POST", "/api/overlay/hud") => Response::json(200, &overlay_hud(request)),
+        ("POST", "/api/overlay/beacon") => Response::json(200, &overlay_beacon(request)),
+        ("POST", "/api/overlay/beacon/hide") => Response::json(200, &overlay_beacon_hide()),
+        ("GET", "/api/overlay/beacon/status") => Response::json(200, &overlay_beacon_status()),
         ("POST", "/api/overlay/hud/hide") => Response::json(200, &overlay_hud_hide()),
         ("POST", "/api/overlay/d3d/hide") => Response::json(200, &overlay_d3d_hide()),
         ("GET", "/api/overlay/d3d/status") => Response::json(200, &overlay_d3d_status()),
@@ -919,6 +923,76 @@ fn vision_healthbar(request: &Request) -> Value {
     {
         let _ = (region, options);
         json!({ "ok": false, "error": "healthbar only supports Windows" })
+    }
+}
+
+fn beacons_json(beacons: &[beacon::Beacon]) -> Vec<Value> {
+    beacons
+        .iter()
+        .map(|item| {
+            json!({
+                "slot": item.slot,
+                "angleDeg": item.angle_deg,
+                "distance": item.distance,
+                "unit": item.unit,
+                "color": [item.color[0], item.color[1], item.color[2], item.color[3]],
+                "hideWithin": item.hide_within,
+                "enabled": item.enabled,
+                "visible": item.visible(),
+            })
+        })
+        .collect()
+}
+
+/// 信标：`{slot, angleDeg|player+target, distance?, unit?, color?, hideWithin?, enabled?}`。
+fn overlay_beacon(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    #[cfg(windows)]
+    {
+        let beacon = match beacon::parse(&value) {
+            Ok(beacon) => beacon,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        let all = beacon::upsert(beacon);
+        match beacon::render() {
+            Ok(info) => {
+                let mut response = info;
+                response["beacons"] = json!(beacons_json(&all));
+                response
+            }
+            Err(error) => json!({ "ok": false, "error": error, "beacons": beacons_json(&all) }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay beacon only supports Windows" })
+    }
+}
+
+fn overlay_beacon_hide() -> Value {
+    #[cfg(windows)]
+    {
+        let remaining = beacon::remove("");
+        let _ = beacon::render();
+        json!({ "ok": true, "hidden": true, "beacons": beacons_json(&remaining) })
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay beacon only supports Windows" })
+    }
+}
+
+fn overlay_beacon_status() -> Value {
+    #[cfg(windows)]
+    {
+        json!({ "ok": true, "beacons": beacons_json(&beacon::snapshot()) })
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay beacon only supports Windows" })
     }
 }
 
