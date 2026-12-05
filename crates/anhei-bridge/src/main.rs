@@ -8,6 +8,7 @@
 mod beacon;
 mod bmp;
 mod move_path;
+mod wait_condition;
 mod drivers;
 #[cfg(windows)]
 mod gpu_match;
@@ -200,6 +201,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/vision/ocr") => Response::json(200, &vision_ocr(request)),
         ("POST", "/api/vision/ocr/warmup") => Response::json(200, &vision_ocr_warmup()),
         ("POST", "/api/vision/healthbar") => Response::json(200, &vision_healthbar(request)),
+        ("POST", "/api/vision/wait") => Response::json(200, &vision_wait(request)),
         ("GET", "/api/vision/ocr/status") => Response::json(200, &vision_ocr_status()),
         ("POST", "/api/overlay/show") => Response::json(200, &overlay_show(request)),
         ("POST", "/api/overlay/hide") => Response::json(200, &overlay_hide()),
@@ -1130,6 +1132,245 @@ fn cursor_status() -> Value {
     #[cfg(not(windows))]
     {
         json!({ "ok": false, "error": "cursor only supports Windows" })
+    }
+}
+
+/// 等待文字/图片/颜色出现或消失（复刻原版 0.9.3 等待节点、1.7.0 出现/消失双语义）。
+/// 返回 `hit`（等待是否达成）与本次检测的 `found`（找到/未找到两条信号出口）。
+fn vision_wait(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let kind = value
+        .get("kind")
+        .and_then(|item| item.as_str())
+        .unwrap_or("ocr")
+        .trim()
+        .to_ascii_lowercase();
+    if !matches!(kind.as_str(), "ocr" | "image" | "color") {
+        return json!({ "ok": false, "error": "kind 只支持 ocr/image/color" });
+    }
+    let mode = match wait_condition::WaitMode::parse(
+        value.get("mode").and_then(|item| item.as_str()).unwrap_or("appear"),
+    ) {
+        Ok(mode) => mode,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let timeout_ms = value
+        .get("timeoutMs")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(10_000)
+        .clamp(200, 60_000);
+    let interval_ms = value
+        .get("intervalMs")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(200)
+        .clamp(30, 2_000);
+    let region = match vision_region(&value) {
+        Ok(region) => region,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let multi_scale = value
+        .get("multiScale")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(true);
+
+    // 关键词：数组或字符串（逗号/换行分隔），支持 `=前缀` 全等。
+    let keywords: Vec<String> = match value.get("keywords") {
+        Some(serde_json::Value::Array(items)) => items
+            .iter()
+            .filter_map(|item| item.as_str())
+            .map(|item| item.trim().to_owned())
+            .filter(|item| !item.is_empty())
+            .collect(),
+        Some(serde_json::Value::String(text)) => text
+            .split([',', '\n'])
+            .map(|item| item.trim().to_owned())
+            .filter(|item| !item.is_empty())
+            .collect(),
+        _ => Vec::new(),
+    };
+
+    // 预先解析各 kind 的参数，配置错误立即返回，不空转到超时。
+    let root = state::root_dir();
+    let mut template: Option<bmp::DecodedBmp> = None;
+    let mut threshold = 0.8f32;
+    if kind == "image" {
+        let name = value
+            .get("template")
+            .and_then(|item| item.as_str())
+            .unwrap_or("");
+        let template_file = match match_template::template_path(&root, name) {
+            Ok(path) => path,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        threshold = value
+            .get("threshold")
+            .and_then(|item| item.as_f64())
+            .unwrap_or(0.8) as f32;
+        let bytes = match std::fs::read(&template_file) {
+            Ok(bytes) => bytes,
+            Err(error) => return json!({ "ok": false, "error": format!("读取模板失败：{error}") }),
+        };
+        template = match bmp::decode(&bytes) {
+            Ok(template) => Some(template),
+            Err(error) => return json!({ "ok": false, "error": format!("模板解码失败：{error}") }),
+        };
+    }
+    let mut color = [0u8; 3];
+    let mut tolerance = 30u32;
+    let mut color_point = (0u32, 0u32);
+    if kind == "color" {
+        let array = match value.get("color").and_then(|item| item.as_array()) {
+            Some(array) if array.len() >= 3 => array,
+            _ => return json!({ "ok": false, "error": "color 需要 [r,g,b]" }),
+        };
+        for (index, entry) in array.iter().take(3).enumerate() {
+            match entry.as_u64() {
+                Some(component) => color[index] = component.min(255) as u8,
+                None => return json!({ "ok": false, "error": "color 分量必须是 0..255 整数" }),
+            }
+        }
+        tolerance = value
+            .get("tolerance")
+            .and_then(|item| item.as_u64())
+            .unwrap_or(30)
+            .clamp(0, 255) as u32;
+        color_point = (
+            value.get("x").and_then(|item| item.as_u64()).unwrap_or(u64::MAX).min(u32::MAX as u64) as u32,
+            value.get("y").and_then(|item| item.as_u64()).unwrap_or(u64::MAX).min(u32::MAX as u64) as u32,
+        );
+        if color_point == (u32::MAX, u32::MAX) {
+            return json!({ "ok": false, "error": "color 需要 x 与 y" });
+        }
+    }
+
+    #[cfg(windows)]
+    {
+        let language = value
+            .get("language")
+            .and_then(|item| item.as_str())
+            .unwrap_or("zh-Hans-CN")
+            .to_owned();
+        let ocr_engine = value
+            .get("ocrEngine")
+            .and_then(|item| item.as_str())
+            .unwrap_or("windows")
+            .to_owned();
+        let started = std::time::Instant::now();
+        let mut attempts = 0u32;
+        loop {
+            attempts += 1;
+            let frame = match capture_frame_for(&value) {
+                Ok(frame) => frame,
+                Err(error) => return json!({ "ok": false, "error": error }),
+            };
+            let found;
+            let detail;
+            match kind.as_str() {
+                "image" => {
+                    let cropped = match region {
+                        Some(region) => match ocr::crop(&frame, region) {
+                            Ok(cropped) => cropped,
+                            Err(error) => return json!({ "ok": false, "error": error }),
+                        },
+                        None => frame.clone(),
+                    };
+                    let template = template.as_ref().expect("image kind 已解码模板");
+                    let outcome = match match_template::find_ex(&cropped, template, None, threshold, multi_scale) {
+                        Ok(outcome) => outcome,
+                        Err(error) => return json!({ "ok": false, "error": error }),
+                    };
+                    found = outcome.found.is_some();
+                    let hit = outcome.found.as_ref();
+                    detail = json!({
+                        "x": hit.map(|item| item.x).unwrap_or(0.0),
+                        "y": hit.map(|item| item.y).unwrap_or(0.0),
+                        "confidence": hit.map(|item| item.confidence).unwrap_or(0.0),
+                        "maxScore": outcome.best_score,
+                        "scale": outcome.scale,
+                    });
+                }
+                "color" => {
+                    let pixel = match pixel_ops::color_at(&frame, color_point.0, color_point.1) {
+                        Ok(pixel) => pixel,
+                        Err(error) => return json!({ "ok": false, "error": error }),
+                    };
+                    let diff = (i32::from(pixel[0]) - i32::from(color[0])).abs()
+                        + (i32::from(pixel[1]) - i32::from(color[1])).abs()
+                        + (i32::from(pixel[2]) - i32::from(color[2])).abs();
+                    found = diff <= tolerance as i32 * 3;
+                    detail = json!({ "r": pixel[0], "g": pixel[1], "b": pixel[2], "diff": diff });
+                }
+                _ => {
+                    let cropped = match region {
+                        Some(region) => match ocr::crop(&frame, region) {
+                            Ok(cropped) => cropped,
+                            Err(error) => return json!({ "ok": false, "error": error }),
+                        },
+                        None => frame.clone(),
+                    };
+                    let result = match ocr::recognize(&root, &cropped, None, &language, &ocr_engine) {
+                        Ok(result) => result,
+                        Err(error) => return json!({ "ok": false, "error": error }),
+                    };
+                    let lines = result["lines"].as_array().cloned().unwrap_or_default();
+                    let text: String = lines
+                        .iter()
+                        .filter_map(|line| line.get("text").and_then(|item| item.as_str()))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    if keywords.is_empty() {
+                        found = !lines.is_empty();
+                    } else {
+                        let mut inputs: Vec<&str> = lines
+                            .iter()
+                            .filter_map(|line| line.get("text").and_then(|item| item.as_str()))
+                            .collect();
+                        inputs.push(text.as_str());
+                        found = wait_condition::first_keyword_hit(inputs, &keywords).is_some();
+                    }
+                    detail = json!({
+                        "text": text,
+                        "lineCount": lines.len(),
+                        "lines": lines,
+                        "engine": result.get("ocrEngine").cloned().unwrap_or(Value::Null),
+                    });
+                }
+            }
+            if wait_condition::condition_met(mode, found) {
+                return json!({
+                    "ok": true,
+                    "hit": true,
+                    "found": found,
+                    "kind": kind,
+                    "mode": mode.id(),
+                    "attempts": attempts,
+                    "elapsedMs": started.elapsed().as_millis(),
+                    "detail": detail,
+                });
+            }
+            if started.elapsed().as_millis() >= u128::from(timeout_ms) {
+                return json!({
+                    "ok": true,
+                    "hit": false,
+                    "found": found,
+                    "kind": kind,
+                    "mode": mode.id(),
+                    "reason": "timeout",
+                    "attempts": attempts,
+                    "elapsedMs": started.elapsed().as_millis(),
+                    "detail": detail,
+                });
+            }
+            std::thread::sleep(std::time::Duration::from_millis(interval_ms));
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (kind, mode, timeout_ms, interval_ms, region, multi_scale, keywords, template, threshold, color, tolerance, color_point);
+        json!({ "ok": false, "error": "vision wait only supports Windows" })
     }
 }
 

@@ -28,7 +28,19 @@
   `GET /api/vision/ocr/status` 新增 `warmed`；`/api/vision/ocr` 响应新增 `found`、`lineCount`，
   每行新增 `centerX/centerY`（文字位置，可直接接鼠标点击）。
 
+- **等待节点双出口（复刻原版 0.9.3/1.0.1/1.7.0）**：`POST /api/vision/wait`，
+  支持 `kind=ocr|image|color`、`mode=appear|disappear`、`timeoutMs/intervalMs`；
+  OCR 支持多关键词（逗号/换行分隔，`=` 前缀表示全等）；响应返回 `hit`（等待是否达成）
+  与 `found`（本次找到/未找到）两条信号，以及 `attempts/elapsedMs/detail`。
+
 ### 验证
+
+**等待节点**
+- 单测：模式解析、`condition_met`（出现/消失）、关键词包含与全等、任一关键词命中。
+- 实机（MNN OCR + HUD 文本 `WAIT 123`）：`appear` 1 次命中、`disappear`（关键词 999）命中、
+  关键词 999 等出现 900ms 超时返回 `hit=false reason=timeout`；
+  颜色等待：覆盖层画红块后 `color appear` 命中（实测 rgb 229,25,25，diff=2），
+  hide 后 `color disappear` 在 64ms 内命中。
 
 **OCR 预热与文字位置**
 - 单测：`line_center` 取包围盒中心；预热返回 `windows/mnn` 分项结果与耗时。
