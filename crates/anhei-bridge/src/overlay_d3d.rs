@@ -14,7 +14,8 @@ use windows::Win32::Graphics::Direct2D::Common::{
     D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_PIXEL_FORMAT, D2D_POINT_2F, D2D_RECT_F,
 };
 use windows::Win32::Graphics::Direct2D::{
-    D2D1_BITMAP_OPTIONS_CANNOT_DRAW, D2D1_BITMAP_OPTIONS_TARGET, D2D1_BITMAP_PROPERTIES1,
+    D2D1_BITMAP_OPTIONS_CANNOT_DRAW, D2D1_BITMAP_OPTIONS_TARGET, D2D1_BITMAP_PROPERTIES1, D2D1_ELLIPSE,
+    D2D1_ROUNDED_RECT,
     D2D1_DEVICE_CONTEXT_OPTIONS_NONE, D2D1_DRAW_TEXT_OPTIONS_NONE, D2D1CreateDevice, ID2D1Bitmap1,
     ID2D1Brush, ID2D1Device, ID2D1DeviceContext, ID2D1Image, ID2D1RenderTarget,
 };
@@ -41,6 +42,7 @@ pub enum Shape {
     Rect { x: f32, y: f32, width: f32, height: f32, color: [f32; 4], stroke: f32 },
     Line { x1: f32, y1: f32, x2: f32, y2: f32, color: [f32; 4], stroke: f32 },
     Crosshair { x: f32, y: f32, size: f32, color: [f32; 4], stroke: f32 },
+    Circle { x: f32, y: f32, radius: f32, color: [f32; 4], stroke: f32 },
     Text { x: f32, y: f32, text: String, size: f32, color: [f32; 4] },
 }
 
@@ -119,6 +121,13 @@ pub fn parse_shapes(value: &Value) -> Result<Vec<Shape>, String> {
                 x: number("x")?,
                 y: number("y")?,
                 size: number("size").unwrap_or(20.0),
+                color,
+                stroke,
+            },
+            "circle" => Shape::Circle {
+                x: number("x")?,
+                y: number("y")?,
+                radius: number("radius")?.abs(),
                 color,
                 stroke,
             },
@@ -332,6 +341,21 @@ fn draw_shapes(context: &ID2D1DeviceContext, shapes: &[Shape]) -> Result<(), Str
                     );
                 }
             }
+            Shape::Circle {
+                x,
+                y,
+                radius,
+                color,
+                stroke,
+            } => {
+                let paint = brush(context, *color)?;
+                let ellipse = D2D1_ELLIPSE {
+                    point: D2D_POINT_2F { x: *x, y: *y },
+                    radiusX: *radius,
+                    radiusY: *radius,
+                };
+                unsafe { context.DrawEllipse(&ellipse, &paint, *stroke, None) };
+            }
             Shape::Text {
                 x,
                 y,
@@ -467,6 +491,202 @@ pub fn status() -> Value {
     }
 }
 
+/// HUD 胶囊参数（原版「魔盒状态胶囊两行版 / 自动罗盘顶部胶囊」的通用复刻）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct HudSpec {
+    pub text: String,
+    pub detail: String,
+    pub progress: Option<f32>,
+    pub x: Option<i32>,
+    pub y: Option<i32>,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl HudSpec {
+    /// 从 JSON 解析并做边界收敛：text 必填，进度 0..1，宽高有上下限。
+    pub fn from_value(value: &Value) -> Result<Self, String> {
+        let text = value
+            .get("text")
+            .and_then(|item| item.as_str())
+            .map(str::trim)
+            .unwrap_or("");
+        if text.is_empty() {
+            return Err("HUD 缺少 text".to_owned());
+        }
+        let text: String = text.chars().take(120).collect();
+        let detail: String = value
+            .get("detail")
+            .and_then(|item| item.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(160)
+            .collect();
+        let progress = value
+            .get("progress")
+            .and_then(|item| item.as_f64())
+            .map(|value| (value as f32).clamp(0.0, 1.0));
+        let x = value
+            .get("x")
+            .and_then(|item| item.as_i64())
+            .map(|value| value.clamp(-8192, 16384) as i32);
+        let y = value
+            .get("y")
+            .and_then(|item| item.as_i64())
+            .map(|value| value.clamp(-8192, 16384) as i32);
+        let width = value
+            .get("width")
+            .and_then(|item| item.as_u64())
+            .map(|value| value.clamp(240, 1000) as u32)
+            .unwrap_or(360);
+        let height = value
+            .get("height")
+            .and_then(|item| item.as_u64())
+            .map(|value| value.clamp(56, 200) as u32)
+            .unwrap_or(72);
+        Ok(Self {
+            text,
+            detail,
+            progress,
+            x,
+            y,
+            width,
+            height,
+        })
+    }
+}
+
+fn draw_text(
+    context: &ID2D1DeviceContext,
+    text: &str,
+    size: f32,
+    origin: D2D_POINT_2F,
+    color: [f32; 4],
+) -> Result<(), String> {
+    unsafe {
+        let factory: IDWriteFactory = windows::Win32::Graphics::DirectWrite::DWriteCreateFactory(
+            DWRITE_FACTORY_TYPE_SHARED,
+        )
+        .map_err(|error| format!("创建 DirectWrite 工厂失败：{error}"))?;
+        let format: IDWriteTextFormat = factory
+            .CreateTextFormat(
+                &HSTRING::from("Microsoft YaHei"),
+                None,
+                DWRITE_FONT_WEIGHT_NORMAL,
+                DWRITE_FONT_STYLE_NORMAL,
+                DWRITE_FONT_STRETCH_NORMAL,
+                size,
+                &HSTRING::from("zh-cn"),
+            )
+            .map_err(|error| format!("创建文本格式失败：{error}"))?;
+        let wide: Vec<u16> = text.encode_utf16().collect();
+        let layout = factory
+            .CreateTextLayout(&wide, &format, 2000.0, 80.0)
+            .map_err(|error| format!("创建文本布局失败：{error}"))?;
+        let paint = brush(context, color)?;
+        context.DrawTextLayout(origin, &layout, &paint, D2D1_DRAW_TEXT_OPTIONS_NONE);
+    }
+    Ok(())
+}
+
+/// 渲染 HUD 胶囊：圆角背景、边框、标题、副标题、可选进度条。
+/// 返回实际呈现位置（未指定时默认屏幕顶部居中）。
+pub fn draw_hud(spec: &HudSpec) -> Result<(i32, i32), String> {
+    ensure(spec.width, spec.height)?;
+    let guard = slot().lock().map_err(|_| "D3D 覆盖层锁不可用".to_owned())?;
+    let overlay = guard.as_ref().ok_or("D3D 覆盖层未初始化")?;
+    let width = spec.width as f32;
+    let height = spec.height as f32;
+    let rect = D2D_RECT_F {
+        left: 1.0,
+        top: 1.0,
+        right: width - 1.0,
+        bottom: height - 1.0,
+    };
+    let rounded = D2D1_ROUNDED_RECT {
+        rect,
+        radiusX: 14.0,
+        radiusY: 14.0,
+    };
+    let target: ID2D1RenderTarget = overlay
+        .d2d_context
+        .cast()
+        .map_err(|error| format!("上下文转渲染目标失败：{error}"))?;
+    unsafe {
+        overlay.d2d_context.BeginDraw();
+        overlay.d2d_context.Clear(Some(&D2D1_COLOR_F {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.0,
+        }));
+        let background = brush(&overlay.d2d_context, [0.07, 0.09, 0.12, 0.82])?;
+        let border = brush(&overlay.d2d_context, [0.25, 0.9, 0.7, 0.9])?;
+        target.FillRoundedRectangle(&rounded, &background);
+        target.DrawRoundedRectangle(&rounded, &border, 1.5, None);
+        if let Some(progress) = spec.progress {
+            let pad = 14.0;
+            let bar_top = height - 14.0;
+            let track = D2D1_ROUNDED_RECT {
+                rect: D2D_RECT_F {
+                    left: pad,
+                    top: bar_top,
+                    right: width - pad,
+                    bottom: bar_top + 6.0,
+                },
+                radiusX: 3.0,
+                radiusY: 3.0,
+            };
+            let track_brush = brush(&overlay.d2d_context, [1.0, 1.0, 1.0, 0.14])?;
+            target.FillRoundedRectangle(&track, &track_brush);
+            let filled = (width - pad * 2.0) * progress;
+            if filled > 0.5 {
+                let fill = D2D1_ROUNDED_RECT {
+                    rect: D2D_RECT_F {
+                        left: pad,
+                        top: bar_top,
+                        right: pad + filled,
+                        bottom: bar_top + 6.0,
+                    },
+                    radiusX: 3.0,
+                    radiusY: 3.0,
+                };
+                let accent = brush(&overlay.d2d_context, [0.25, 0.9, 0.7, 1.0])?;
+                target.FillRoundedRectangle(&fill, &accent);
+            }
+        }
+    }
+    draw_text(
+        &overlay.d2d_context,
+        &spec.text,
+        18.0,
+        D2D_POINT_2F { x: 14.0, y: 8.0 },
+        [1.0, 1.0, 1.0, 1.0],
+    )?;
+    if !spec.detail.is_empty() {
+        draw_text(
+            &overlay.d2d_context,
+            &spec.detail,
+            12.0,
+            D2D_POINT_2F { x: 14.0, y: 34.0 },
+            [0.78, 0.85, 0.9, 0.95],
+        )?;
+    }
+    unsafe {
+        overlay
+            .d2d_context
+            .EndDraw(None, None)
+            .map_err(|error| format!("结束绘制失败：{error}"))?;
+    }
+    let pixels = readback(overlay)?;
+    let (screen_width, _) = crate::win::screen_size();
+    let x = spec
+        .x
+        .unwrap_or_else(|| ((screen_width - spec.width as i32) / 2).max(0));
+    let y = spec.y.unwrap_or(20);
+    crate::overlay::present_bgra(x, y, spec.width, spec.height, &pixels)?;
+    Ok((x, y))
+}
 #[cfg(test)]
 mod tests {
     use super::parse_shapes;
@@ -489,6 +709,25 @@ mod tests {
         assert!(parse_shapes(&json!([{"type": "circle", "x": 1}])).is_err());
         assert!(parse_shapes(&json!([{"type": "rect", "x": 1}])).is_err());
         assert!(parse_shapes(&json!({"not": "array"})).is_err());
+    }
+
+    #[test]
+    fn parses_circle_and_clamps_hud() {
+        let shapes = parse_shapes(&json!([{"type": "circle", "x": 10, "y": 10, "radius": 40}])).expect("parse");
+        assert!(matches!(shapes[0], super::Shape::Circle { radius, .. } if (radius - 40.0).abs() < 1e-3));
+        let hud = super::HudSpec::from_value(&json!({
+            "text": "  自动罗盘 第 3 波  ",
+            "detail": "清理魂塔",
+            "progress": 1.7,
+            "width": 10,
+            "height": 9999
+        }))
+        .expect("hud");
+        assert_eq!(hud.text, "自动罗盘 第 3 波");
+        assert_eq!(hud.progress, Some(1.0));
+        assert_eq!(hud.width, 240);
+        assert_eq!(hud.height, 200);
+        assert!(super::HudSpec::from_value(&json!({"text": "   "})).is_err());
     }
 
     #[test]

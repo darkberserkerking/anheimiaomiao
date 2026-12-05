@@ -197,6 +197,8 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/overlay/hide") => Response::json(200, &overlay_hide()),
         ("GET", "/api/overlay/status") => Response::json(200, &overlay_status()),
         ("POST", "/api/overlay/draw") => Response::json(200, &overlay_draw(request)),
+        ("POST", "/api/overlay/hud") => Response::json(200, &overlay_hud(request)),
+        ("POST", "/api/overlay/hud/hide") => Response::json(200, &overlay_hud_hide()),
         ("POST", "/api/overlay/d3d/hide") => Response::json(200, &overlay_d3d_hide()),
         ("GET", "/api/overlay/d3d/status") => Response::json(200, &overlay_d3d_status()),
         ("GET", "/api/input/backends") => Response::json(200, &drivers::status()),
@@ -781,6 +783,67 @@ fn input_backend(request: &Request) -> Value {
     {
         let _ = backend;
         json!({ "ok": false, "error": "input backend only supports Windows" })
+    }
+}
+
+/// HUD 胶囊：`{text, detail?, progress?, x?, y?, width?, height?, fallbackToGdi?}`。
+fn overlay_hud(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let fallback_to_gdi = value
+        .get("fallbackToGdi")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(true);
+
+    #[cfg(windows)]
+    {
+        let spec = match overlay_d3d::HudSpec::from_value(&value) {
+            Ok(spec) => spec,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        match overlay_d3d::draw_hud(&spec) {
+            Ok((x, y)) => json!({
+                "ok": true,
+                "backend": "d3d",
+                "hud": true,
+                "x": x,
+                "y": y,
+                "width": spec.width,
+                "height": spec.height,
+                "progress": spec.progress,
+            }),
+            Err(error) => {
+                if !fallback_to_gdi {
+                    return json!({ "ok": false, "error": error });
+                }
+                let summary = format!("{}｜{}", spec.text, spec.detail);
+                match overlay::show(&summary, 24, 24, 520, 48, 220) {
+                    Ok(()) => json!({ "ok": true, "backend": "gdi", "fallback": error }),
+                    Err(gdi_error) => json!({ "ok": false, "error": format!("{error}；GDI 回退也失败：{gdi_error}") }),
+                }
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = fallback_to_gdi;
+        json!({ "ok": false, "error": "overlay hud only supports Windows" })
+    }
+}
+
+fn overlay_hud_hide() -> Value {
+    #[cfg(windows)]
+    {
+        match overlay_d3d::hide() {
+            Ok(()) => json!({ "ok": true, "hidden": true }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay hud only supports Windows" })
     }
 }
 
