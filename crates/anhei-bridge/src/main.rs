@@ -5,8 +5,10 @@
 //! - 只接受本机页面来源；写操作必须 `confirm: true`；
 //! - 不发起任何外部网络请求。
 
+mod bmp;
 mod http;
 mod macro_plan;
+mod match_template;
 mod state;
 #[cfg(windows)]
 mod win;
@@ -18,6 +20,7 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 
+use anhei_miaomiao_vision::Region;
 use http::{Request, Response};
 use macro_plan::{Plan, Progress};
 
@@ -157,6 +160,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/window/focus") => Response::json(200, &window_focus(request)),
         ("GET", "/api/shots") => Response::json(200, &shots()),
         ("GET", "/api/shot") => shot(request),
+        ("POST", "/api/vision/find") => Response::json(200, &vision_find(request)),
         ("POST", "/api/click") => Response::json(200, &click(request, app)),
         ("POST", "/api/move") => Response::json(200, &move_mouse(request)),
         ("POST", "/api/key") => Response::json(200, &press_key(request)),
@@ -185,6 +189,115 @@ fn health() -> Value {
         "root": state::root_dir().display().to_string(),
         "version": env!("CARGO_PKG_VERSION"),
     })
+}
+
+/// 解析可选的搜索区域：缺省表示整帧。
+fn vision_region(value: &Value) -> Result<Option<Region>, String> {
+    let Some(region) = value.get("region") else {
+        return Ok(None);
+    };
+    if region.is_null() {
+        return Ok(None);
+    }
+    let number = |key: &str| -> Result<u64, String> {
+        region
+            .get(key)
+            .and_then(|item| item.as_u64())
+            .ok_or_else(|| format!("region.{key} 缺失或不是非负整数"))
+    };
+    let x = number("x")?;
+    let y = number("y")?;
+    let width = number("width")?;
+    let height = number("height")?;
+    if width == 0 || height == 0 {
+        return Err("region 宽高必须大于 0".to_owned());
+    }
+    if x > 16_384 || y > 16_384 || width > 16_384 || height > 16_384 {
+        return Err("region 超出允许范围（≤16384）".to_owned());
+    }
+    Ok(Some(Region::new(x as u32, y as u32, width as u32, height as u32)))
+}
+
+/// 截屏模板匹配：`{template, threshold?, region?}` → 命中坐标与置信度。
+fn vision_find(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let name = value
+        .get("template")
+        .and_then(|item| item.as_str())
+        .unwrap_or("")
+        .to_owned();
+    let threshold = value
+        .get("threshold")
+        .and_then(|item| item.as_f64())
+        .unwrap_or(0.8) as f32;
+    let region = match vision_region(&value) {
+        Ok(region) => region,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let root = state::root_dir();
+    let template_file = match match_template::template_path(&root, &name) {
+        Ok(path) => path,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+
+    #[cfg(windows)]
+    {
+        let shot = match win::capture_screen() {
+            Ok(shot) => shot,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        let frame_bytes = match std::fs::read(&shot.path) {
+            Ok(bytes) => bytes,
+            Err(error) => return json!({ "ok": false, "error": format!("读取截图失败：{error}") }),
+        };
+        let frame = match bmp::decode(&frame_bytes) {
+            Ok(frame) => frame,
+            Err(error) => return json!({ "ok": false, "error": error }),
+        };
+        let template_bytes = match std::fs::read(&template_file) {
+            Ok(bytes) => bytes,
+            Err(error) => return json!({ "ok": false, "error": format!("读取模板失败：{error}") }),
+        };
+        if template_bytes.len() > 8 * 1024 * 1024 {
+            return json!({ "ok": false, "error": "模板文件超过 8MiB" });
+        }
+        let template = match bmp::decode(&template_bytes) {
+            Ok(template) => template,
+            Err(error) => return json!({ "ok": false, "error": format!("模板解码失败：{error}") }),
+        };
+        let frame_size = json!({ "width": frame.width, "height": frame.height });
+        match match_template::find(&frame, &template, region, threshold) {
+            Ok(Some(found)) => json!({
+                "ok": true,
+                "found": true,
+                "x": found.x,
+                "y": found.y,
+                "width": found.width,
+                "height": found.height,
+                "confidence": found.confidence,
+                "template": name,
+                "frame": frame_size,
+            }),
+            Ok(None) => json!({
+                "ok": true,
+                "found": false,
+                "x": 0,
+                "y": 0,
+                "confidence": 0.0,
+                "template": name,
+                "frame": frame_size,
+            }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (template_file, region, threshold);
+        json!({ "ok": false, "error": "vision only supports Windows" })
+    }
 }
 
 fn capture() -> Value {

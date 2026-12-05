@@ -30,9 +30,11 @@
 | 录制回放（离线复现识别结果） | `vision/src/recorder.rs` | 可运行 |
 | worker 状态机（standby → warmed → supervising） | `lib/src/infrastructure/vision_client/runtime.rs` | 可运行 |
 | 真实抓屏（GDI → BMP） | `crates/anhei-bridge/src/win.rs` | 可运行（Windows） |
-| 屏幕尺寸/窗口查询 | `anhei-bridge` `/api/health` | 可运行 |
+| BMP 解码（24/32 位、行对齐） | `crates/anhei-bridge/src/bmp.rs` | 可运行（零依赖，含 3 个单测） |
+| **截图模板匹配（端到端）** | `crates/anhei-bridge/src/match_template.rs` + `/api/vision/find` | **可运行**：抓屏→解码→ZNCC，返回坐标与置信度；模板放 `data/templates/` |
+| 屏幕尺寸/窗口查询 | `anhei-bridge` `/api/health`、`/api/windows` | 可运行 |
 | OCR（PP-OCR / MNN） | `vision` 的 `OcrEngine` 实现位 | 接口+桩：模型与运行时未随仓库分发 |
-| GPU 模板匹配、颜色匹配 | 同上 | 接口+桩 |
+| GPU 模板匹配、颜色匹配 | 同上 | 接口+桩；CPU ZNCC 已可用于真实截图（见上） |
 | 专项识别器（技能栏/巅峰盘/拾取/Tooltip） | `lib/src/application/*` 消费视觉结果 | 逻辑可运行，感知为桩 |
 
 与原版的差异：原版用 Windows Graphics Capture + MNN PP-OCRv6 + D3D11 覆盖层；

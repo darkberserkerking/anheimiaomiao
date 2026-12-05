@@ -62,9 +62,12 @@ pub fn offline_dir() -> PathBuf {
     root_dir().join("data").join("offline")
 }
 
-/// 截图目录（本机临时目录）。
+/// 截图目录：跟随仓库根（便携安装可用），不写系统临时目录。
+///
+/// 之前写 `%TEMP%/anhei-shots`，在受限账户/沙箱里会因临时目录不可写而抓屏失败；
+/// 放进数据目录后与 `data/` 同级，行为和 `ANHEI_HOME` 一致。
 pub fn shots_dir() -> PathBuf {
-    std::env::temp_dir().join("anhei-shots")
+    root_dir().join("shots")
 }
 
 /// 汇总离线数据规模与事件定义。

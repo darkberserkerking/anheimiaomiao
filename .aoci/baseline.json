@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-04T16:24:43Z",
+  "updatedAt": "2026-12-05T02:18:13Z",
   "files": {
     ".cargo/config.toml": {
       "role": "index",
@@ -11,15 +11,15 @@
     },
     ".gitignore": {
       "role": "index",
-      "sha256": "481527e2b0f46a96acb0f4f96b20c26427ce9cc95cff68a49b97ebd1077f3689",
-      "normalizedSha256": "481527e2b0f46a96acb0f4f96b20c26427ce9cc95cff68a49b97ebd1077f3689",
-      "size": 380
+      "sha256": "7743f13c05e0945a42056dcea38ef0ead7a5e62a98137da4ec7238a0cd12886d",
+      "normalizedSha256": "7743f13c05e0945a42056dcea38ef0ead7a5e62a98137da4ec7238a0cd12886d",
+      "size": 387
     },
     "Cargo.lock": {
       "role": "index",
-      "sha256": "27ab2e530cd4cbdfef8c0d6aed0b4cb51c98d725aa6c227f9ea47b2bd29f666e",
-      "normalizedSha256": "27ab2e530cd4cbdfef8c0d6aed0b4cb51c98d725aa6c227f9ea47b2bd29f666e",
-      "size": 14517
+      "sha256": "664b75c781f49a4f3c0828a90bb70e5a7d3eab53bcf583a5574f5e3d61dfcbf7",
+      "normalizedSha256": "664b75c781f49a4f3c0828a90bb70e5a7d3eab53bcf583a5574f5e3d61dfcbf7",
+      "size": 14543
     },
     "Cargo.toml": {
       "role": "index",
@@ -41,15 +41,15 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "d6eeda393cc91b9b7d1774b23147cf371644ce9f1c1bba967bddcdefc04374cd",
-      "normalizedSha256": "d6eeda393cc91b9b7d1774b23147cf371644ce9f1c1bba967bddcdefc04374cd",
-      "size": 9172
+      "sha256": "f72e515e6881cb4e7ee42e042d70949425c0af186d7d77f6571ed6140f96f1d9",
+      "normalizedSha256": "f72e515e6881cb4e7ee42e042d70949425c0af186d7d77f6571ed6140f96f1d9",
+      "size": 9241
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "63d067df210a093d0408b11fccf7096cc19bf40370fab06fcb234c2003923725",
-      "normalizedSha256": "63d067df210a093d0408b11fccf7096cc19bf40370fab06fcb234c2003923725",
-      "size": 74254
+      "sha256": "7f9b15027e6f9b5b1d6803194df7093b5e7a0bbe80f4419b10348adbaa8ef576",
+      "normalizedSha256": "7f9b15027e6f9b5b1d6803194df7093b5e7a0bbe80f4419b10348adbaa8ef576",
+      "size": 75278
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -101,9 +101,15 @@
     },
     "crates/anhei-bridge/Cargo.toml": {
       "role": "index",
-      "sha256": "c965926182b263f682f350312312629ace47920133cc3057f9e0118dd74688b2",
-      "normalizedSha256": "b8da6ae7b93bef19c9f7890814fa83e51123e50ed89d98731642ef57b0966bda",
-      "size": 379
+      "sha256": "fb418bbca88a6527f755b285bc85b8cce26dba8cb634d6ac01edf45c5e06a0dd",
+      "normalizedSha256": "ffa190117ddb89339a7a19f36766d7534923f854ada9effc4a07f187bc06d1a0",
+      "size": 442
+    },
+    "crates/anhei-bridge/src/bmp.rs": {
+      "role": "index",
+      "sha256": "4be85db3d79d183450a3ca34c9c7e201d3c0d8c5ea5842930a6b168742ac9ec7",
+      "normalizedSha256": "4be85db3d79d183450a3ca34c9c7e201d3c0d8c5ea5842930a6b168742ac9ec7",
+      "size": 6099
     },
     "crates/anhei-bridge/src/http.rs": {
       "role": "index",
@@ -119,15 +125,21 @@
     },
     "crates/anhei-bridge/src/main.rs": {
       "role": "index",
-      "sha256": "a1f70109a1b5ebe972684b9d074db94331fc90856b1d7147cbdec15691ea6221",
-      "normalizedSha256": "48348ad376583252bab6b7642d01141631a5ea4be02e2dc33be85b43efe59808",
-      "size": 23751
+      "sha256": "403550772691fab61de0605cb16a8f8c6393552d007acaa51dbdde6e24256814",
+      "normalizedSha256": "4df853b49e7064f05e454d98999343aa08c8909dfd27cf6bb08f372f7e32732d",
+      "size": 28031
+    },
+    "crates/anhei-bridge/src/match_template.rs": {
+      "role": "index",
+      "sha256": "342b825a58d591a3adac479a6c3d8289c647538da80ec4161ceac4d8c82930d5",
+      "normalizedSha256": "342b825a58d591a3adac479a6c3d8289c647538da80ec4161ceac4d8c82930d5",
+      "size": 7090
     },
     "crates/anhei-bridge/src/state.rs": {
       "role": "index",
-      "sha256": "b0b05488614e8881b360bd91efd2a125aaf680eccaba6337a20111649fb12a14",
-      "normalizedSha256": "b0b05488614e8881b360bd91efd2a125aaf680eccaba6337a20111649fb12a14",
-      "size": 5128
+      "sha256": "176bfdf0aa01b735190f33480dcf969d3b4db3208b914de74055cf94258ca984",
+      "normalizedSha256": "176bfdf0aa01b735190f33480dcf969d3b4db3208b914de74055cf94258ca984",
+      "size": 5348
     },
     "crates/anhei-bridge/src/win.rs": {
       "role": "index",
@@ -1199,9 +1211,9 @@
     },
     "docs/FEATURES.md": {
       "role": "index",
-      "sha256": "4b7dd8957e077e089b5a01916aa24067888d358405679f22968bbb78ea4663fa",
-      "normalizedSha256": "4b7dd8957e077e089b5a01916aa24067888d358405679f22968bbb78ea4663fa",
-      "size": 7791
+      "sha256": "f35d5cc5f234a3d2b160fae2a8edd9c0f8216dce03f1706d00f7654b489762c9",
+      "normalizedSha256": "f35d5cc5f234a3d2b160fae2a8edd9c0f8216dce03f1706d00f7654b489762c9",
+      "size": 8185
     },
     "docs/IMPLEMENTATION-MATRIX.md": {
       "role": "index",
@@ -1667,7 +1679,11 @@
     },
     "code:crates/anhei-bridge/Cargo.toml": {
       "tag": "FV6T",
-      "fSha256": "32a901859b043a90886bc6397c39cfbe12529e1bdcbabfd9e0d565e7c2d7ec28"
+      "fSha256": "4f42551d3c05a050bea108f50ac1395bd3f2064732b7581eec35fbbc7202fa7a"
+    },
+    "code:crates/anhei-bridge/src/bmp.rs": {
+      "tag": "ID7S",
+      "fSha256": "b47b6c121ab16e523755acac1375481e2f9cba6509c7f8e37571779cb2178f89"
     },
     "code:crates/anhei-bridge/src/http.rs": {
       "tag": "IG6S",
@@ -1679,11 +1695,15 @@
     },
     "code:crates/anhei-bridge/src/main.rs": {
       "tag": "IN8S",
-      "fSha256": "3225713b3657e355a506ba8c4a4a86d0c35253ad6594474aa02accfd0d8a301c"
+      "fSha256": "e7ea7a85649babf6b95c42cd21bf72b1731f34f282235af8c9604afe05b9b8c4"
+    },
+    "code:crates/anhei-bridge/src/match_template.rs": {
+      "tag": "IA8S",
+      "fSha256": "a74c91ab7ae83fa796d758d9d58f6b5e13cc7f16693e928f9df263ec16c8eb7d"
     },
     "code:crates/anhei-bridge/src/state.rs": {
       "tag": "IG6S",
-      "fSha256": "2a1164965409c906c915ad7a7db77650e91a17cdc3e971e63a04c047af228b6e"
+      "fSha256": "6d6156a5d7c56de4df154125c821996981a2b88b31627133174f819ef5eaf693"
     },
     "code:crates/anhei-bridge/src/win.rs": {
       "tag": "IH7S",
