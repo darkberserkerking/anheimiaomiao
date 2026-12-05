@@ -5,6 +5,7 @@
 
 pub mod calibration;
 pub mod scheduler;
+pub mod replay;
 pub mod smart_combat;
 pub mod timeline;
 
@@ -21,3 +22,4 @@ pub use timeline::{key_code, Timeline, TimelineAction, TimelineEntry};
 
 /// crate 标识。
 pub const CRATE_ID: &str = "anhei-miaomiao-macro";
+pub use replay::{apply_event, ReplayPlan};

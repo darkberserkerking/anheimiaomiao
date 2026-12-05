@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-05T06:23:04Z",
+  "updatedAt": "2026-12-05T06:27:37Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "42d388d301ff2578deb72a3716035acd504e7a90413611ac9b79aa385248fe57",
-      "normalizedSha256": "a596444067b128b87c1f96fac1d36e119281b42a8260a74f7be965fcd5367556",
-      "size": 29935
+      "sha256": "c98b32bbb1beb357d1256afc624f2bf0e6811ad5fcba2dfdd133715fc2c892cf",
+      "normalizedSha256": "04ee9873c1793d73dd2aeadf6aaccd176fe1618603f2cac4b9881de198c4d5fb",
+      "size": 30608
     },
     "Cargo.lock": {
       "role": "index",
@@ -863,15 +863,21 @@
     },
     "crates/anhei-miaomiao-macro/src/lib.rs": {
       "role": "index",
-      "sha256": "454cf5d4446d270795095c9f517bc5524e1b838e99c7ed8367fda84c412936e5",
-      "normalizedSha256": "454cf5d4446d270795095c9f517bc5524e1b838e99c7ed8367fda84c412936e5",
-      "size": 835
+      "sha256": "d1602178eab1f6a64acee915acc878fa13460d8a14433791b2fb49681c74906c",
+      "normalizedSha256": "f3886ad01e9dd89a88684ebdac013d443130b1e1cf2956eb868cd034016bc768",
+      "size": 919
+    },
+    "crates/anhei-miaomiao-macro/src/replay.rs": {
+      "role": "index",
+      "sha256": "0b4083dec76e52f604e8ceaea54f526ba11139879733ab97195085f0ab7dce4d",
+      "normalizedSha256": "0b4083dec76e52f604e8ceaea54f526ba11139879733ab97195085f0ab7dce4d",
+      "size": 7547
     },
     "crates/anhei-miaomiao-macro/src/scheduler.rs": {
       "role": "index",
-      "sha256": "0257cc09dc6f157aaaf1e617e083af421b55cc145612b21955d20d082298dfa8",
-      "normalizedSha256": "2381552fdd6bd560de72c016e64c791910a97dcc8bb58b1f60d8adecb196bad2",
-      "size": 22567
+      "sha256": "d855e4e70ebcd4d6f9880bbd9dcc87173b8662e84785be4db2a10c94be8082f9",
+      "normalizedSha256": "cc0ddc9a75212310fa6e8020cca198160b52dae23d04ea014aa78ad544a410c6",
+      "size": 25144
     },
     "crates/anhei-miaomiao-macro/src/smart_combat.rs": {
       "role": "index",
@@ -2355,7 +2361,11 @@
     },
     "code:crates/anhei-miaomiao-macro/src/lib.rs": {
       "tag": "LG6T",
-      "fSha256": "36cfe28554e5bc9429697e8c61d9cf90e1498524ca29d2f31a547980846a305b"
+      "fSha256": "8bd51c79e879205b533bb121d961ccd4457b2356cb87ad10f74709fd546c8bf5"
+    },
+    "code:crates/anhei-miaomiao-macro/src/replay.rs": {
+      "tag": "KA6T",
+      "fSha256": "4406473d25dae034202d7d5ce0f1567cdcb11dd856cdc7ea051867ea2ea55745"
     },
     "code:crates/anhei-miaomiao-macro/src/scheduler.rs": {
       "tag": "AB8M",

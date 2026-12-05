@@ -76,7 +76,17 @@
   时间线新增 `TimelineAction::MouseWheel`（`wheelUp/wheelDown` 映射 ±120）；调度器新增
   `ExecutionMode`（Compat = 8ms / Turbo = 1ms，`set_execution_mode` + `tick_ms`），tick 下发滚轮。
 
+- **键鼠录制回放时序引擎（复刻原版 1.0.0/1.2.6「按原时序回放」）**：
+  `ReplayPlan` 将录制事件按速度缩放并归零时间轴，提供 `schedule()`/`next_due()`/`play()`
+  与 `apply_event`；`play` 按事件间隔调用注入 sleep，事件前后都可取消（取消随时生效），
+  支持按键/鼠标点击/移动/滚轮/释放全部。
+
 ### 验证
+
+**录制回放时序**
+- 单测：2 倍速下 1000/1010/1020 → 0/5/10；回放顺序 Down→Tap→Wheel 且 waits=[5,5]；
+  取消后只下发 1 条；`next_due` 不重复；空录制回放 0 条。
+- `cargo test -p anhei-miaomiao-macro`：35 个测试通过；clippy 无警告。
 
 **滚轮与执行节奏**
 - 单测：`action_from("wheelUp")=+120 / wheelDown=-120`；`ExecutionMode` 设置后 `tick_ms()` 为 8/1；
