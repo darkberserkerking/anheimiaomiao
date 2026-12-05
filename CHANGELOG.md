@@ -38,7 +38,16 @@
   `POST /api/vision/red-buttons` 在区域内检测红色按钮连通块，返回每颗的包围盒、中心点、
   像素数与填充率，参数 `minArea/maxSize/maxCount/minRed/redDominance` 可调。
 
+- **JSON 解析节点（复刻原版 1.7.0）**：`POST /api/json/pick` 按路径 `a.b[0].c`（`$` 或空为根）
+  从任意 JSON 取值，返回 `found/type/value`；取不到时 `ok=true + found=false + reason=unparsed`
+  （对应"未解析"出口，不打断流程）。
+
 ### 验证
+
+**JSON 解析**
+- 单测：路径解析（点/下标/`$`/非法括号）、嵌套取值、缺失路径返回 None、类型标签（text/number/bool/object/array/null）。
+- 实机：`lines[0].text` → `type=text value=暴击伤害`；`lines[9].text` → `found=false reason=unparsed`；
+  `score` → `type=number value=0.93`。
 
 **多点取色与红色按钮**
 - 单测：红按钮检测的 2 颗按钮中心/填充率、噪点与超大红色块过滤、无红色为空、最大数量截断、非法缓冲。

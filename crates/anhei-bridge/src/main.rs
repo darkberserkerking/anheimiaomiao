@@ -7,6 +7,7 @@
 
 mod beacon;
 mod bmp;
+mod json_path;
 mod move_path;
 mod red_button;
 mod wait_condition;
@@ -204,6 +205,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/vision/ocr") => Response::json(200, &vision_ocr(request)),
         ("POST", "/api/vision/ocr/warmup") => Response::json(200, &vision_ocr_warmup()),
         ("POST", "/api/vision/healthbar") => Response::json(200, &vision_healthbar(request)),
+        ("POST", "/api/json/pick") => Response::json(200, &json_pick(request)),
         ("POST", "/api/vision/wait") => Response::json(200, &vision_wait(request)),
         ("GET", "/api/vision/ocr/status") => Response::json(200, &vision_ocr_status()),
         ("POST", "/api/overlay/show") => Response::json(200, &overlay_show(request)),
@@ -1513,6 +1515,39 @@ fn vision_wait(request: &Request) -> Value {
     {
         let _ = (kind, mode, timeout_ms, interval_ms, region, multi_scale, keywords, template, threshold, color, tolerance, color_point);
         json!({ "ok": false, "error": "vision wait only supports Windows" })
+    }
+}
+
+/// JSON 按路径取值（复刻原版 1.7.0「JSON 解析」节点）：取不到走"未解析"出口。
+fn json_pick(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let path = value
+        .get("path")
+        .and_then(|item| item.as_str())
+        .unwrap_or("")
+        .to_owned();
+    if path.chars().count() > 256 {
+        return json!({ "ok": false, "error": "path 过长（≤256 字符）" });
+    }
+    let root = value.get("json").cloned().unwrap_or(Value::Null);
+    match json_path::pick(&root, &path) {
+        Ok(Some(found)) => json!({
+            "ok": true,
+            "found": true,
+            "path": path,
+            "type": json_path::value_type(found).id(),
+            "value": found,
+        }),
+        Ok(None) => json!({
+            "ok": true,
+            "found": false,
+            "path": path,
+            "reason": "unparsed",
+        }),
+        Err(error) => json!({ "ok": false, "error": error }),
     }
 }
 
