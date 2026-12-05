@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anhei_miaomiao_vision::{
-    CapturedFrame, CpuNaiveMatcher, Found, GrayTemplate, Region, TemplateMatcher,
+    CapturedFrame, CpuNaiveMatcher, Found, GrayTemplate, Region, TemplateMatcher, DENSE_SCALES,
 };
 
 use crate::bmp::DecodedBmp;
@@ -47,7 +47,64 @@ pub fn template_path(root: &Path, name: &str) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-/// 在帧内匹配模板。尺寸不合法或计算量超限时返回 Err，而不是静默返回 None。
+/// 一次找图的完整结果：命中（可空）、实测最高分、实际匹配尺度与算法名。
+#[derive(Debug, Clone, PartialEq)]
+pub struct FindOutcome {
+    pub found: Option<Found>,
+    pub best_score: f32,
+    pub scale: f32,
+    pub algorithm: &'static str,
+}
+
+/// 找图（可开稠密尺度阶梯）。尺寸不合法或计算量超限时返回 Err。
+pub fn find_ex(
+    frame: &DecodedBmp,
+    template: &DecodedBmp,
+    region: Option<Region>,
+    threshold: f32,
+    multi_scale: bool,
+) -> Result<FindOutcome, String> {
+    if template.width == 0 || template.height == 0 {
+        return Err("模板尺寸无效".to_owned());
+    }
+    if template.width > frame.width || template.height > frame.height {
+        return Err("模板比画面还大".to_owned());
+    }
+    if template.rgba.len() != (template.width as usize) * (template.height as usize) * 4 {
+        return Err("模板像素数据长度与尺寸不符".to_owned());
+    }
+    let region = region.unwrap_or_else(|| Region::full(frame.width, frame.height));
+    let candidates = (region.width as u64) * (region.height as u64);
+    let pixels = (template.width as u64) * (template.height as u64);
+    let work_scale = if multi_scale { 5 } else { 1 };
+    if candidates.saturating_mul(pixels).saturating_mul(work_scale) > MAX_WORK {
+        return Err("搜索区域与模板组合过大，请缩小 region 或换更小的模板".to_owned());
+    }
+    let frame = CapturedFrame::new(frame.width, frame.height, frame.rgba.clone());
+    let template = GrayTemplate::from_rgba(&template.rgba, template.width, template.height);
+    let matcher = CpuNaiveMatcher::new(threshold.clamp(0.0, 1.0));
+    if multi_scale {
+        let (hit, best_score) = matcher.match_multiscale(&frame, &template, region, &DENSE_SCALES);
+        Ok(FindOutcome {
+            best_score,
+            scale: hit.as_ref().map(|hit| hit.scale).unwrap_or(1.0),
+            found: hit.map(|hit| hit.found),
+            algorithm: "zncc-multiscale",
+        })
+    } else {
+        let (found, best_score) = matcher.match_template_scored(&frame, &template, region);
+        Ok(FindOutcome {
+            found,
+            best_score,
+            scale: 1.0,
+            algorithm: "zncc",
+        })
+    }
+}
+
+#[allow(dead_code)]
+/// 在帧内匹配模板（单尺度，兼容旧调用）。
+/// 尺寸不合法或计算量超限时返回 Err，而不是静默返回 None。
 pub fn find(
     frame: &DecodedBmp,
     template: &DecodedBmp,
@@ -77,7 +134,7 @@ pub fn find(
 
 #[cfg(test)]
 mod tests {
-    use super::{find, template_path, MAX_NAME_LEN};
+    use super::{find, find_ex, template_path, MAX_NAME_LEN};
     use crate::bmp::DecodedBmp;
     use anhei_miaomiao_vision::Region;
     use std::fs;
@@ -172,5 +229,32 @@ mod tests {
             rgba: vec![0; 10],
         };
         assert!(find(&frame, &broken, None, 0.8).is_err());
+    }
+
+    #[test]
+    fn multi_scale_finds_template_and_reports_scale() {
+        let frame = noise_frame(96, 96);
+        let template = crop_template(&frame, 20, 20, 12);
+        let outcome = find_ex(&frame, &template, None, 0.9, true).expect("no error");
+        let found = outcome.found.expect("hit");
+        assert_eq!((found.x as i32, found.y as i32), (26, 26));
+        assert!((outcome.scale - 1.0).abs() < 0.01, "scale={}", outcome.scale);
+        assert_eq!(outcome.algorithm, "zncc-multiscale");
+        assert!(outcome.best_score > 0.9);
+    }
+
+    #[test]
+    fn find_ex_reports_best_score_when_below_threshold() {
+        let frame = noise_frame(64, 64);
+        let flat = DecodedBmp {
+            width: 10,
+            height: 10,
+            rgba: vec![128; 10 * 10 * 4],
+        };
+        let outcome = find_ex(&frame, &flat, None, 0.99, false).expect("no error");
+        assert!(outcome.found.is_none());
+        assert!(outcome.best_score >= 0.0 && outcome.best_score < 0.99);
+        assert_eq!(outcome.algorithm, "zncc");
+        assert!((outcome.scale - 1.0).abs() < f32::EPSILON);
     }
 }

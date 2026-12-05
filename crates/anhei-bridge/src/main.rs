@@ -414,31 +414,35 @@ fn vision_find(request: &Request) -> Value {
             }
         }
 
-        match match_template::find(&frame, &template, region, threshold) {
-            Ok(Some(found)) => json!({
-                "ok": true,
-                "found": true,
-                "x": found.x,
-                "y": found.y,
-                "width": found.width,
-                "height": found.height,
-                "confidence": found.confidence,
-                "template": name,
-                "frame": frame_size,
-                "backend": "cpu",
-                "fallback": gpu_error,
-            }),
-            Ok(None) => json!({
-                "ok": true,
-                "found": false,
-                "x": 0,
-                "y": 0,
-                "confidence": 0.0,
-                "template": name,
-                "frame": frame_size,
-                "backend": "cpu",
-                "fallback": gpu_error,
-            }),
+        let multi_scale = value
+            .get("multiScale")
+            .and_then(|item| item.as_bool())
+            .unwrap_or(true);
+        match match_template::find_ex(&frame, &template, region, threshold, multi_scale) {
+            Ok(outcome) => {
+                let hit = outcome.found.as_ref();
+                json!({
+                    "ok": true,
+                    "found": hit.is_some(),
+                    "x": hit.map(|found| found.x).unwrap_or(0.0),
+                    "y": hit.map(|found| found.y).unwrap_or(0.0),
+                    "centerX": hit.map(|found| found.x).unwrap_or(0.0),
+                    "centerY": hit.map(|found| found.y).unwrap_or(0.0),
+                    "width": hit.map(|found| found.width).unwrap_or(0.0),
+                    "height": hit.map(|found| found.height).unwrap_or(0.0),
+                    "matchWidth": hit.map(|found| found.width).unwrap_or(0.0),
+                    "matchHeight": hit.map(|found| found.height).unwrap_or(0.0),
+                    "confidence": hit.map(|found| found.confidence).unwrap_or(0.0),
+                    "maxScore": outcome.best_score,
+                    "scale": outcome.scale,
+                    "algorithm": outcome.algorithm,
+                    "multiScale": multi_scale,
+                    "template": name,
+                    "frame": frame_size,
+                    "backend": "cpu",
+                    "fallback": gpu_error,
+                })
+            }
             Err(error) => json!({ "ok": false, "error": error }),
         }
     }

@@ -14,24 +14,39 @@
   `workflow-logs/run-<UTC时间>-<pid>.txt`，逐轮记录 CONFIG / HIT / CLICK / DRY / MISS / ERR
   与最终 `stop=... actions=... misses=... errors=... elapsedMs=...`；运行结束按最新 50 份滚动清理。
   CLI 新增 `--log-dir DIR` 与 `--no-log`（默认写当前目录下 `workflow-logs/`）。
-
 - **窗口控制与失焦自动拉回（复刻原版 1.7.13）**：桥新增 `GET /api/window/foreground`、
   `POST /api/window/topmost`（置顶 / 取消置顶）、`POST /api/window/activate`（还原并拉到前台）；
   `anhei-runtime` 新增 `--pull-back TITLE`：运行中前台被其它窗口抢走时自动拉回，
   限频 2 秒，日志写 `PULLBACK` 行。
+- **找图/等图稠密尺度 + 命中元数据（复刻原版 1.7.0/1.7.1）**：
+  `POST /api/vision/find` 默认开启稠密尺度阶梯（主尺度 ±18% 五档：0.82/0.91/1.0/1.09/1.18），
+  跨尺度按中心距离去重；`multiScale:false` 保持旧单尺度行为。响应新增
+  `algorithm`（`zncc-multiscale` / `zncc`）、`scale`（实际匹配尺度）、`maxScore`（未命中时的实测最高分）、
+  `centerX/centerY`、`matchWidth/matchHeight`；命中坐标仍是匹配框中心点。
 
 ### 验证
 
-- 桥实机：`foreground` 返回标题/pid；对 `anhei-overlay` 置顶/取消置顶均返回 ok；
-  `activate` 对当前前台窗口返回 ok，对不存在窗口返回「未找到窗口」。
-- runtime 单测：`title_matches` 精确匹配（去空白）、2 秒限频只拉回一次、前台已匹配时不拉回；
-  实机 `--pull-back no-such-window` 日志出现 `PULLBACK failed` 且运行继续到 duration 停止。
-### 验证（调试日志）
-
-- unlog 单测：时间戳（epoch / 已知日期）、写入与结束行、prune 只保留最新 50 份且不动其它文件。
-- `run_with_log` 集成单测：命中/点击/超时停止都会落盘，`stop=` 汇总正确。
+**调试日志**
+- 单测：时间戳（epoch/已知日期）、写入与结束行、prune 只保留最新 50 份且不动其它文件；
+  `run_with_log` 命中/点击/超时停止都会落盘，`stop=` 汇总正确。
 - 实机：`anhei-runtime --template docs/FEATURES.md --log-dir target/wf-logs --duration-ms 500`
-  生成 `run-20261205-...txt`，含 CONFIG、`[ERR] find failed: 模板必须是 .bmp 文件`、`stop=duration`。
+  生成日志，含 CONFIG、`[ERR] find failed`、`stop=duration`。
+
+**窗口控制与失焦拉回**
+- 桥实机：`foreground` 返回标题/pid；对 `anhei-overlay` 置顶/取消置顶返回 ok；
+  `activate` 对当前前台窗口返回 ok，对不存在窗口返回「未找到窗口」。
+- runtime 单测：`title_matches` 精确匹配、2 秒限频只拉回一次、前台匹配时不拉回；
+  实机 `--pull-back no-such-window` 日志出现 `PULLBACK failed` 且运行继续到 duration 停止。
+
+**稠密尺度找图**
+- 视觉 crate 单测：`resize_gray` 尺寸/非法尺度、缩放嵌入模板在正确尺度与中心命中、
+  未命中仍返回最高分、同尺度命中。
+- 桥单测：`multi_scale_finds_template_and_reports_scale`、
+  `find_ex_reports_best_score_when_below_threshold`；原单尺度 `find` 用例保持通过。
+- 实机：截图裁 40×20 模板（CPU、region 300×160）→ `multiScale:true` 返回
+  `algorithm=zncc-multiscale, scale=1.0, maxScore≈0.978, center=(317,200)`；
+  `multiScale:false` 返回 `algorithm=zncc`，均命中。
+
 ## [0.1.10] - 2026-12-05
 
 ### 新增

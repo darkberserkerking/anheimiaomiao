@@ -19,7 +19,7 @@ pub use recorder::{
     VisionResult,
 };
 pub use stub::{StubResponses, StubVision};
-pub use template::{zncc, CpuNaiveMatcher, GrayTemplate, TemplateMatcher};
+pub use template::{resize_gray, zncc, CpuNaiveMatcher, GrayTemplate, ScaleHit, TemplateMatcher, DENSE_SCALES};
 pub use yolo::{DetectionEngine, StubDetection, YoloConfig};
 
 /// crate 标识。
