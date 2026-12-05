@@ -7,6 +7,8 @@
 
 mod bmp;
 mod drivers;
+#[cfg(windows)]
+mod gpu_match;
 mod http;
 mod macro_plan;
 mod match_template;
@@ -274,6 +276,14 @@ fn vision_find(request: &Request) -> Value {
 
     #[cfg(windows)]
     {
+        let backend = value
+            .get("backend")
+            .and_then(|item| item.as_str())
+            .unwrap_or("auto")
+            .to_ascii_lowercase();
+        if backend != "cpu" && backend != "gpu" && backend != "auto" {
+            return json!({ "ok": false, "error": "backend 只支持 auto/cpu/gpu" });
+        }
         let frame = match capture_frame() {
             Ok(frame) => frame,
             Err(error) => return json!({ "ok": false, "error": error }),
@@ -290,6 +300,59 @@ fn vision_find(request: &Request) -> Value {
             Err(error) => return json!({ "ok": false, "error": format!("模板解码失败：{error}") }),
         };
         let frame_size = json!({ "width": frame.width, "height": frame.height });
+        let rect = region.unwrap_or_else(|| Region::full(frame.width, frame.height));
+
+        // 优先 GPU（复刻原版 template_gpu）；auto 时按计算量选择，失败回退 CPU。
+        let want_gpu = backend == "gpu"
+            || (backend == "auto"
+                && gpu_match::should_use_gpu(
+                    &frame,
+                    &template,
+                    (rect.x, rect.y, rect.width, rect.height),
+                ));
+        let mut gpu_error: Option<String> = None;
+        if want_gpu {
+            match gpu_match::find(
+                &frame,
+                &template,
+                (rect.x, rect.y, rect.width, rect.height),
+                threshold,
+            ) {
+                Ok(Some(hit)) => {
+                    return json!({
+                        "ok": true,
+                        "found": true,
+                        "x": hit.x,
+                        "y": hit.y,
+                        "width": template.width as f32,
+                        "height": template.height as f32,
+                        "confidence": hit.score,
+                        "template": name,
+                        "frame": frame_size,
+                        "backend": "gpu",
+                    })
+                }
+                Ok(None) => {
+                    return json!({
+                        "ok": true,
+                        "found": false,
+                        "x": 0,
+                        "y": 0,
+                        "confidence": 0.0,
+                        "template": name,
+                        "frame": frame_size,
+                        "backend": "gpu",
+                    })
+                }
+                Err(error) => {
+                    if backend == "gpu" {
+                        return json!({ "ok": false, "error": error });
+                    }
+                    gpu_error = Some(error);
+                }
+            }
+        }
+
         match match_template::find(&frame, &template, region, threshold) {
             Ok(Some(found)) => json!({
                 "ok": true,
@@ -301,6 +364,8 @@ fn vision_find(request: &Request) -> Value {
                 "confidence": found.confidence,
                 "template": name,
                 "frame": frame_size,
+                "backend": "cpu",
+                "fallback": gpu_error,
             }),
             Ok(None) => json!({
                 "ok": true,
@@ -310,6 +375,8 @@ fn vision_find(request: &Request) -> Value {
                 "confidence": 0.0,
                 "template": name,
                 "frame": frame_size,
+                "backend": "cpu",
+                "fallback": gpu_error,
             }),
             Err(error) => json!({ "ok": false, "error": error }),
         }
@@ -320,7 +387,6 @@ fn vision_find(request: &Request) -> Value {
         json!({ "ok": false, "error": "vision only supports Windows" })
     }
 }
-
 /// 取色：`{x, y}` → 该像素 RGBA。
 fn vision_color(request: &Request) -> Value {
     let value = match payload(request) {

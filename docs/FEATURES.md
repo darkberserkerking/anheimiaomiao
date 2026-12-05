@@ -35,7 +35,8 @@
 | **取色 / 区域质心** | `crates/anhei-bridge/src/pixel_ops.rs` + `/api/vision/color`、`/api/vision/centroid` | **可运行**：颜色观察者与点击目标定位的感知原语（含容差与命中数） |
 | 屏幕尺寸/窗口查询 | `anhei-bridge` `/api/health`、`/api/windows` | 可运行 |
 | **OCR（Windows 原生）** | `crates/anhei-bridge/src/ocr_win.rs` + `/api/vision/ocr` | **可运行**：`Windows.Media.Ocr`，内存位图直识，返回行/词与包围盒；不随仓库分发模型 |
-| GPU 模板匹配、颜色匹配 | 同上 | 接口+桩；CPU ZNCC 已可用于真实截图（见上） |
+| **GPU 模板匹配（D3D11 计算着色器）** | `crates/anhei-bridge/src/gpu_match.rs` + `gpu_match.hlsl` | **可运行**：`backend=cpu/gpu/auto`，设备不可用回退 CPU |
+| 颜色匹配 | 同上 | 接口+桩 |
 | 专项识别器（技能栏/巅峰盘/拾取/Tooltip） | `lib/src/application/*` 消费视觉结果 | 逻辑可运行，感知为桩 |
 
 与原版的差异：原版用 Windows Graphics Capture + MNN PP-OCRv6 + D3D11 覆盖层；

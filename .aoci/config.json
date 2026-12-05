@@ -11,6 +11,7 @@
     "crates/**/*.rs",
     "crates/**/Cargo.toml",
     "crates/**/*.json",
+    "crates/**/*.hlsl",
     "tests/integration/*.rs",
     "frontend/src/**/*.ts",
     "frontend/src/**/*.tsx",
