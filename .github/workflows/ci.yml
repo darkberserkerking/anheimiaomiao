@@ -23,7 +23,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # 与生成 package-lock.json 的 npm（11.x）保持一致；npm 10 会判定锁文件不同步
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
