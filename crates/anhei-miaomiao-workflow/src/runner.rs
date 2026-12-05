@@ -251,6 +251,7 @@ impl Runner {
         let mut timers: HashMap<String, Instant> = HashMap::new();
         let mut steps = 0_usize;
         let mut last_output: Option<Value> = None;
+        let mut edge_counts: HashMap<(String, String, String), u64> = HashMap::new();
         let run_started = Instant::now();
 
         while let Some(node_id) = queue.pop_front() {
@@ -376,6 +377,41 @@ impl Runner {
 
             let next = select_next(node, &outgoing, input_value.as_ref(), &mut loop_counts);
             for target in next {
+                let edge = outgoing
+                    .get(node.id.as_str())
+                    .and_then(|edges| edges.iter().find(|edge| edge.to == target))
+                    .copied();
+                if let Some(edge) = edge {
+                    if edge.back_edge {
+                        let key = (
+                            edge.from.clone(),
+                            edge.to.clone(),
+                            edge.from_port.clone(),
+                        );
+                        let count = edge_counts.entry(key).or_insert(0);
+                        *count += 1;
+                        if edge.max_retries > 0 && *count > edge.max_retries {
+                            let limited = RuntimeStateDelta {
+                                node_id: node.id.clone(),
+                                kind: kind.to_owned(),
+                                phase: "retry-limited".to_owned(),
+                                detail: format!(
+                                    "回边 {}→{} 已达重试上限 {}",
+                                    edge.from, edge.to, edge.max_retries
+                                ),
+                            };
+                            self.sink.emit_delta(&limited);
+                            deltas.push(limited);
+                            self.debug_record(
+                                node,
+                                "retry-limited",
+                                &format!("回边 {}→{} 达上限", edge.from, edge.to),
+                                run_started.elapsed().as_millis() as u64,
+                            );
+                            continue;
+                        }
+                    }
+                }
                 queue.push_back(target);
             }
         }
@@ -762,6 +798,8 @@ mod tests {
             to: to.to_owned(),
             from_port: String::new(),
             to_port: String::new(),
+                    back_edge: false,
+            max_retries: 0,
         }
     }
 
@@ -907,12 +945,16 @@ mod tests {
                     to: "yes".to_owned(),
                     from_port: "true".to_owned(),
                     to_port: String::new(),
+                                    back_edge: false,
+                    max_retries: 0,
                 },
                 WorkflowEdge {
                     from: "condition".to_owned(),
                     to: "no".to_owned(),
                     from_port: "false".to_owned(),
                     to_port: String::new(),
+                                    back_edge: false,
+                    max_retries: 0,
                 },
             ],
             ..WorkflowIR::default()
@@ -939,12 +981,16 @@ mod tests {
                     to: "body".to_owned(),
                     from_port: "body".to_owned(),
                     to_port: String::new(),
+                                    back_edge: false,
+                    max_retries: 0,
                 },
                 WorkflowEdge {
                     from: "loop".to_owned(),
                     to: "stop".to_owned(),
                     from_port: "exit".to_owned(),
                     to_port: String::new(),
+                                    back_edge: false,
+                    max_retries: 0,
                 },
                 edge("body", "loop"),
             ],
@@ -1119,12 +1165,16 @@ mod tests {
                     to: "yes".to_owned(),
                     from_port: "true".to_owned(),
                     to_port: String::new(),
+                                    back_edge: false,
+                    max_retries: 0,
                 },
                 WorkflowEdge {
                     from: "cond".to_owned(),
                     to: "no".to_owned(),
                     from_port: "false".to_owned(),
                     to_port: String::new(),
+                                    back_edge: false,
+                    max_retries: 0,
                 },
             ],
             ..WorkflowIR::default()
@@ -1185,6 +1235,38 @@ mod tests {
         assert_eq!(entries[0].status, "entered");
         assert!(entries.windows(2).all(|pair| pair[1].at_ms >= pair[0].at_ms));
         assert!(log.filter("grid").len() >= 2);
+    }
+
+    #[test]
+    fn back_edge_retry_limit_stops_loop() {
+        let workflow = WorkflowIR {
+            nodes: vec![
+                node("timer", NodeKind::Timer, json!({"intervalMs": 1})),
+                node("notify", NodeKind::Notify, json!({"content": "x"})),
+            ],
+            edges: vec![
+                edge("timer", "notify"),
+                WorkflowEdge {
+                    from: "notify".to_owned(),
+                    to: "timer".to_owned(),
+                    from_port: String::new(),
+                    to_port: String::new(),
+                    back_edge: true,
+                    max_retries: 2,
+                },
+            ],
+            ..WorkflowIR::default()
+        };
+        let (runner, _, _, _) = runner();
+        let report = runner.run(&workflow, RunMode::Normal);
+        assert_eq!(report.status, RunStatus::Completed);
+        // 初始 1 次 + 回边 2 次 = 3 次经过 timer。
+        assert_eq!(report.entered.iter().filter(|id| *id == "timer").count(), 3);
+        assert_eq!(report.entered.iter().filter(|id| *id == "notify").count(), 3);
+        assert!(report
+            .deltas
+            .iter()
+            .any(|delta| delta.phase == "retry-limited" && delta.node_id == "notify"));
     }
 
     #[test]

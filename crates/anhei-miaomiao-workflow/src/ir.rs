@@ -136,6 +136,8 @@ mod tests {
                 to: "n2".to_owned(),
                 from_port: String::new(),
                 to_port: String::new(),
+                            back_edge: false,
+                max_retries: 0,
             }],
             ..WorkflowIR::default()
         };
@@ -166,6 +168,8 @@ mod tests {
                 to: "missing".to_owned(),
                 from_port: String::new(),
                 to_port: String::new(),
+                            back_edge: false,
+                max_retries: 0,
             }],
             ..WorkflowIR::default()
         };

@@ -73,6 +73,12 @@ pub struct WorkflowEdge {
     pub from_port: String,
     /// 目标节点输入端口，默认 `in`。
     pub to_port: String,
+    /// 是否为回边（自由回边终态，复刻原版 1.7.0）。
+    #[serde(default)]
+    pub back_edge: bool,
+    /// 回边最多经过次数；0 表示不限（需要配合运行步数上限兜底）。
+    #[serde(default)]
+    pub max_retries: u64,
 }
 
 /// 工作流 IR 根对象。

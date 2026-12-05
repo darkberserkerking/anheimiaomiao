@@ -35,7 +35,11 @@
         "required": ["from", "to"],
         "properties": {
           "from": { "type": "string" },
-          "to": { "type": "string" }
+          "to": { "type": "string" },
+          "fromPort": { "type": "string", "default": "" },
+          "toPort": { "type": "string", "default": "" },
+          "backEdge": { "type": "boolean", "default": false },
+          "maxRetries": { "type": "integer", "default": 0 }
         }
       }
     }
