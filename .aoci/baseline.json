@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-06T06:36:03Z",
+  "updatedAt": "2026-12-06T08:15:44Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "77cd73819896fbef9a267dd89e4418c356806d62694ee1b3496316aa2f8b2363",
-      "normalizedSha256": "77cd73819896fbef9a267dd89e4418c356806d62694ee1b3496316aa2f8b2363",
-      "size": 90263
+      "sha256": "e350fadd2cfcd83ea81f0665fda1accc1e5767c9b970ba5a79350dc44c30a132",
+      "normalizedSha256": "e350fadd2cfcd83ea81f0665fda1accc1e5767c9b970ba5a79350dc44c30a132",
+      "size": 90427
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1433,9 +1433,9 @@
     },
     "docs/FEATURES.md": {
       "role": "index",
-      "sha256": "c0c1955054b8150e915161cd1a3f706f032fa98f71903b3f2b5727eb65e83abc",
-      "normalizedSha256": "c0c1955054b8150e915161cd1a3f706f032fa98f71903b3f2b5727eb65e83abc",
-      "size": 10987
+      "sha256": "ebaadc3f2b451a46a69af8753e975df04229aaeae389c4dd3997ad5e129af7b2",
+      "normalizedSha256": "ebaadc3f2b451a46a69af8753e975df04229aaeae389c4dd3997ad5e129af7b2",
+      "size": 15943
     },
     "docs/IMPLEMENTATION-MATRIX.md": {
       "role": "index",
@@ -2789,7 +2789,7 @@
     },
     "code:docs/FEATURES.md": {
       "tag": "SG8S",
-      "fSha256": "ad055ee8ddb98b1598a08b1b7674f35079b61a6caed6ec91408117352e5704d3"
+      "fSha256": "c8c0bca562c04abfd0a03c25bb3cb7d9bea0689469da89ce12e76d6e6522f7c6"
     },
     "code:docs/IMPLEMENTATION-MATRIX.md": {
       "tag": "SG8S",

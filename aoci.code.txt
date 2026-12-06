@@ -347,7 +347,7 @@ worm-tours.json[FC4T]: F:离线巡游配置副本：路线绑定与循环上限 
 ===/<repository>/docs/===
 COMPLIANCE.md[SG6T]: F:合规与风险声明：离线承诺、无商业社交能力、自动化风险与版权边界 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/system_cmd.rs | A:- | S:声明文案必须与 system_cmd 的合规正文保持一致；不得写入任何联网能力或担保承诺
 DATA-SOURCES.md[SG8S]: F:游戏数据来源与字段契约：d2core 可查证范围、字段级对照、可信度与不确定项 | R:code:data/offline/offline-pack.schema.json,code:tools/check_data_contract.py | A:- | S:版本基准 3.3.0/S16；词缀区间随物品强度缩放，只对『野蛮人+头盔』上下文有效；技能/暗金/掉落/事件时间表站点未覆盖，不得声称已对齐
-FEATURES.md[SG8S]: F:五大功能域的实现矩阵：实现位置、状态口径与去商业化差异 | R:code:README.md,code:docs/IMPLEMENTATION-MATRIX.md | A:- | S:状态口径必须与代码一致：有真实副作用才写可运行，接口桩不得写成已实现；新增能力需同步更新本表
+FEATURES.md[SG8S]: F:八项主功能目标与实现矩阵：逻辑层/接入层状态口径、缺口与四阶段计划 | R:code:crates/anhei-miaomiao-lib/src/application/paragon.rs,code:crates/anhei-miaomiao-workflow/src/runner.rs,code:crates/anhei-bridge/src/main.rs | A:- | S:状态必须与代码一致：逻辑层原型/仅校验不得写成已交付可用；八项目标与仓库外 docs-replication-plan.md 同步；剔除千岛/广场/社区/账号/会员/支付
 IMPLEMENTATION-MATRIX.md[SG8S]: F:需求-实现对照矩阵：110 项严格口径、33 项删除清单与本地化改造项 | R:code:docs/COMPLIANCE.md,code:README.md | A:- | S:110 项口径 = 143 − 9 − 1 − 23；与 04 文档字面 134 口径差 1 仅因 F-102，改计数必须同时说明口径
 REPLICA-NOTES.md[SG7S]: F:复刻进度与偏差清单：已完成范围、明确不做项、仍存偏差与后续计划 | R:code:docs/COMPLIANCE.md,code:frontend/src/ui/sound.ts | A:- | S:只对齐结构与交互，不复制图标/色值/音效；像素比对未完成，需用户提供同尺寸截图才能收敛
 TEST-REPORT.md[SG7S]: F:测试报告：470 项通过、分模块覆盖、断网验证方法与已知限制 | R:code:docs/IMPLEMENTATION-MATRIX.md | A:- | S:数字必须与最近一次全量运行一致；更新测试数时同步改汇总表，避免报告与真实结果脱节
