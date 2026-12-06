@@ -425,7 +425,7 @@ Events.tsx[AU6S]: F:世界事件提醒页：本地时钟倒计时与进行中标
 Home.tsx[AU5T]: F:功能中心入口墙：七个可用功能入口（被删交易入口不再出现） | R:code:frontend/src/components/Sidebar.tsx | A:Home | S:入口集合必须与后端已实现模块一致，不得为已删功能保留入口
 Loot.tsx[AU5T]: F:战利品筛选页：本地规则演示与装等过滤 | R:code:frontend/src/pages/Home.tsx | A:Loot | S:演示规则要与后端 loot_filter 默认规则同构，改规则需两端同步
 MacroWorkbench.tsx[AU7S]: F:按键宏页：方案面板 + 策略配置列 + 录制面板 + 自动能力/技能策略 + 快速步骤 | R:code:frontend/src/pages/macroModel.ts,code:frontend/src/components/MacroSchemePanel.tsx | A:MacroWorkbench | S:策略配置为本地 UI 配置并注明后端联动待接入；执行走宏方案接口
-MagicBox.tsx[AU6T]: F:魔盒页：功能库页签（内置/工作流）、呼出键与常驻菜单占位、自动嬗变 | R:code:frontend/src/pages/magicBoxModel.ts,code:frontend/src/api/bridge.ts | A:MagicBox | S:常驻菜单联动/呼出键录制未接入时必须标注；工作流页签复用工作流页运行
+MagicBox.tsx[AU6T]: F:魔盒页：8 扇区轮盘/分页指派、功能库页签、呼出键与常驻菜单、自动嬗变 | R:code:frontend/src/pages/magicBoxModel.ts,code:frontend/src/api/bridge.ts | A:MagicBox | S:拖拽指派未接入时必须标注；指派只存本地 localStorage；无会员入口
 Paragon.tsx[AU5T]: F:自动巅峰盘页：盘面/规划/演练、校准识别与自动校准、新手教程弹窗 | R:code:frontend/src/pages/paragonModel.ts,code:frontend/src/api/bridge.ts | A:Paragon | S:教程首次显示并可不再提示；真实点盘需确认；无会员入口
 Settings.tsx[AU5T]: F:设置页：本地开关、全局热键面板与合规信息，无账号/会员/订阅/自动更新开关 | R:code:frontend/src/components/HotkeySettingsPanel.tsx | A:Settings | S:不得新增自动更新检查、埋点或账号相关开关；所有开关只影响本地行为
 ToolPages.tsx[AU7S]: F:轻量工具页集合：伤害对比、消息通知、截图录屏、巅峰盘 | R:code:frontend/src/pages/Home.tsx | A:DamageCompare,NotifyPanel,CapturePanel,ParagonPanel | S:四个组件共用同一文件，改动单个组件不要影响其它三个的导出名
@@ -438,7 +438,7 @@ damageModel.ts[AU5T]: F:伤害对比展示模型：百分比格式、结论色�
 helltideModel.ts[AU5T]: F:地狱狂潮展示模型：进度摘要（波次/塔/以太/供奉）与百分比 | R:code:frontend/src/pages/WorldMap.tsx | A:formatHelltideProgress,helltidePercent | S:百分比夹取 0–100；纯函数便于 node --test 单测
 hotkeyModel.ts[AU5T]: F:热键页模型：动作白名单/标签、录键规范化与展示 | R:code:frontend/src/components/HotkeySettingsPanel.tsx | A:HOTKEY_ACTIONS,actionLabel,normalizeMainKey | S:前端动作白名单必须与桥端一致（含 compass-toggle）；不支持键回退不臆造
 macroModel.ts[AU5T]: F:按键宏页模型：自动能力、技能槽、触发/输出方式、连招摘要与空态提示 | R:code:frontend/src/pages/MacroWorkbench.tsx,code:frontend/src/components/MacroSchemePanel.tsx | A:TRIGGER_MODES,OUTPUT_MODES,comboSummary,COMBO_EMPTY_HINT | S:手柄/G HUB 未接入时必须标注并禁用；摘要只反映已保存的连招字段
-magicBoxModel.ts[AU5T]: F:魔盒展示模型：进度摘要/百分比、功能徽标、常驻菜单与功能库摘要 | R:code:frontend/src/pages/MagicBox.tsx | A:MENU_TOGGLES,featureSummary,featureBadge | S:预留位数量不得为负；纯函数便于 node --test 单测
+magicBoxModel.ts[AU5T]: F:魔盒展示模型：进度/功能徽标、常驻菜单、轮盘 8 扇区 3 页的指派与持久化校验 | R:code:frontend/src/pages/MagicBox.tsx | A:WHEEL_SLOTS,defaultWheelPages,loadWheelPages,assignSlot,clearSlot,assignedCount | S:非法存储数据必须回退默认；越界页/扇区不得写入；纯函数便于 node --test 单测
 mapModel.ts[AU5T]: F:地图页展示模型：POI 配色、坐标缩放、寻路/定位/导航摘要、信标颜色与摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:hexToRgba,beaconSummary,formatNavStatus | S:非法颜色回退金色；信标距离取整；纯函数便于 node --test 单测
 paragonModel.ts[AU5T]: F:巅峰盘展示模型：节点配色、规划摘要、执行状态摘要 | R:code:frontend/src/pages/Paragon.tsx | A:nodeColor,planSummary,formatParagonProgress | S:起始节点优先着色；纯函数便于 node --test 单测
 recorderModel.ts[AU5T]: F:录制面板展示模型：时长格式化、录制状态摘要、导出/忽略统计摘要 | R:code:frontend/src/components/RecorderPanel.tsx | A:formatDuration,recorderSummary,exportSummary | S:纯函数便于 node --test 单测；负数/NaN 时长按 0ms；摘要必须包含忽略统计

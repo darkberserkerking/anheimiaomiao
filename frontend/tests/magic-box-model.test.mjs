@@ -3,10 +3,18 @@ import assert from 'node:assert/strict';
 
 import {
   MENU_TOGGLES,
+  WHEEL_PAGES,
+  WHEEL_SLOTS,
+  assignSlot,
+  assignedCount,
+  clearSlot,
+  defaultWheelPages,
   featureBadge,
   featureSummary,
   formatMagicProgress,
+  loadWheelPages,
   progressPercent,
+  wheelPageLabel,
 } from '../src/pages/magicBoxModel.ts';
 
 test('处理进度摘要', () => {
@@ -32,4 +40,23 @@ test('常驻菜单与功能库摘要', () => {
   assert.equal(MENU_TOGGLES[0].label, '魔盒界面');
   assert.equal(featureSummary(13), '已内置 13 项 / 预留位 5 项');
   assert.equal(featureSummary(20), '已内置 20 项 / 预留位 0 项');
+});
+
+test('轮盘默认 3 页 × 8 扇区', () => {
+  const pages = defaultWheelPages();
+  assert.equal(pages.length, WHEEL_PAGES);
+  assert.equal(pages[0].length, WHEEL_SLOTS);
+  assert.equal(assignedCount(pages, 0), 0);
+});
+
+test('轮盘指派/清除与非法数据回退', () => {
+  let pages = defaultWheelPages();
+  pages = assignSlot(pages, 0, 3, 'auto_transmute');
+  assert.equal(pages[0][3], 'auto_transmute');
+  assert.equal(assignedCount(pages, 0), 1);
+  pages = clearSlot(pages, 0, 3);
+  assert.equal(pages[0][3], null);
+  assert.equal(assignSlot(pages, 9, 0, 'x'), pages);
+  assert.deepEqual(loadWheelPages('not-json'), defaultWheelPages());
+  assert.equal(wheelPageLabel(0), '第 1/3 页');
 });
