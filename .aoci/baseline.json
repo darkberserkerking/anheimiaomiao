@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-06T08:15:44Z",
+  "updatedAt": "2026-12-06T08:20:15Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "e350fadd2cfcd83ea81f0665fda1accc1e5767c9b970ba5a79350dc44c30a132",
-      "normalizedSha256": "e350fadd2cfcd83ea81f0665fda1accc1e5767c9b970ba5a79350dc44c30a132",
-      "size": 90427
+      "sha256": "40c91c4bd7684f8f013bed724087ec71a0c0e5b6bd8be6d5d8690a470d105030",
+      "normalizedSha256": "40c91c4bd7684f8f013bed724087ec71a0c0e5b6bd8be6d5d8690a470d105030",
+      "size": 90817
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1433,9 +1433,9 @@
     },
     "docs/FEATURES.md": {
       "role": "index",
-      "sha256": "ebaadc3f2b451a46a69af8753e975df04229aaeae389c4dd3997ad5e129af7b2",
-      "normalizedSha256": "ebaadc3f2b451a46a69af8753e975df04229aaeae389c4dd3997ad5e129af7b2",
-      "size": 15943
+      "sha256": "3ba7cb7c0c1dccb065d02111f54e1eee9bf5d88e49951f8beea5020a1f9c6e08",
+      "normalizedSha256": "3ba7cb7c0c1dccb065d02111f54e1eee9bf5d88e49951f8beea5020a1f9c6e08",
+      "size": 16623
     },
     "docs/IMPLEMENTATION-MATRIX.md": {
       "role": "index",
@@ -1460,6 +1460,12 @@
       "sha256": "7b0a69fa6054961be73a8168ff7c6a1a8691272319b79b3b5bc11f9fbe75c47f",
       "normalizedSha256": "7b0a69fa6054961be73a8168ff7c6a1a8691272319b79b3b5bc11f9fbe75c47f",
       "size": 4718
+    },
+    "docs/UI-REFERENCE.md": {
+      "role": "index",
+      "sha256": "bde9b3825dd9ff0a1a3dcf6a9c194bbb707888edfaa5f9987fd7d21afde47d8f",
+      "normalizedSha256": "bde9b3825dd9ff0a1a3dcf6a9c194bbb707888edfaa5f9987fd7d21afde47d8f",
+      "size": 15303
     },
     "docs/aoci.md": {
       "role": "index",
@@ -2789,7 +2795,7 @@
     },
     "code:docs/FEATURES.md": {
       "tag": "SG8S",
-      "fSha256": "c8c0bca562c04abfd0a03c25bb3cb7d9bea0689469da89ce12e76d6e6522f7c6"
+      "fSha256": "562e4461d56b8e455af18769af71f3fe70ae2580246c374ad4d4014c83ea754b"
     },
     "code:docs/IMPLEMENTATION-MATRIX.md": {
       "tag": "SG8S",
@@ -2806,6 +2812,10 @@
     "code:docs/UI-INVENTORY.md": {
       "tag": "SG6S",
       "fSha256": "11b24bae36eec808320e6edf01732b7a700f162c01e3adc52263e097e6ff821a"
+    },
+    "code:docs/UI-REFERENCE.md": {
+      "tag": "SG8S",
+      "fSha256": "7e27780292528c0abcff016890a1478b0e054abc44f6d98efc4b65736ad44ca1"
     },
     "code:docs/aoci.md": {
       "tag": "SG8S",
