@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   affixSummary,
+  describeResult,
   formatDelta,
   parseAffixValue,
   verdictTone,
@@ -37,5 +38,22 @@ test('词缀摘要包含单位与空状态', () => {
       { id: 'r2', name: '', value: 1000, unit: 'flat', conditional: false },
     ]),
     '暴击伤害 12% / r2 1000',
+  );
+});
+
+test('计算过程摘要', () => {
+  assert.equal(
+    describeResult({ beforeScore: 10, afterScore: 12, deltaPercent: 20, verdict: '明显提升' }),
+    '10 → 12（+20.0%）· 明显提升',
+  );
+  assert.match(
+    describeResult({
+      beforeScore: 0,
+      afterScore: 5,
+      deltaPercent: 100,
+      verdict: '明显提升',
+      ignoredConditional: [{ name: '条件增伤' }],
+    }),
+    /条件词条未计入：条件增伤/,
   );
 });

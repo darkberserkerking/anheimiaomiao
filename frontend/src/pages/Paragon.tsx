@@ -35,6 +35,13 @@ export default function Paragon() {
   const [calScale, setCalScale] = useState(1);
   const [brightness, setBrightness] = useState(130);
   const [autoCalBusy, setAutoCalBusy] = useState(false);
+  const [showTutorial, setShowTutorial] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('anhei.paragon.tutorial') !== '1';
+    } catch {
+      return true;
+    }
+  });
   const [litNodes, setLitNodes] = useState<Set<string>>(new Set());
   const [detectNotice, setDetectNotice] = useState('');
 
@@ -182,6 +189,15 @@ export default function Paragon() {
     [plan?.steps],
   );
 
+  const dismissTutorial = useCallback(() => {
+    setShowTutorial(false);
+    try {
+      localStorage.setItem('anhei.paragon.tutorial', '1');
+    } catch {
+      // 隐私模式下忽略
+    }
+  }, []);
+
   const view = useMemo(() => {
     const nodes = board?.nodes ?? [];
     const width = Math.max(360, ...nodes.map((node) => node.x + 80));
@@ -207,6 +223,9 @@ export default function Paragon() {
         >
           {running ? '演练中' : status?.done ? '已完成' : '待运行'}
         </span>
+        <button type="button" className={BUTTON} onClick={() => setShowTutorial(true)}>
+          新手教程
+        </button>
       </header>
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-[12px]">
@@ -402,6 +421,29 @@ export default function Paragon() {
           </section>
         </aside>
       </div>
+
+      {showTutorial ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+          <div className="w-full max-w-md rounded-xl border border-line bg-surface p-4 shadow-card">
+            <h2 className="text-[15px] font-semibold text-ink">自动巅峰盘 · 新手教程</h2>
+            <ul className="mt-2 space-y-1.5 text-[12px] text-sub">
+              <li>· 前提：游戏内巅峰盘全屏展开后缩到最小，盘面居中完整露出。</li>
+              <li>· 步骤一：选择盘面 → 校准（或自动校准盘框）→ 识别已点亮节点。</li>
+              <li>· 步骤二：设置预算/已用与点击模式 → 先演练 → 确认无误后再真实点盘。</li>
+              <li>· 排障：卡住先停止再重新开始；识别失败可调整区域/亮度阈值/校准锚点。</li>
+              <li>· 本地版无会员计算；HUD 状态卡在点盘时显示，结束自动隐藏。</li>
+            </ul>
+            <div className="mt-3 flex justify-end gap-2">
+              <button type="button" className={BUTTON} onClick={() => setShowTutorial(false)}>
+                关闭
+              </button>
+              <button type="button" className={BUTTON} onClick={dismissTutorial}>
+                知道了，不再显示
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <p className="rounded-lg border border-[#f3c9c9] bg-[#fdf1f1] p-2 text-[12px] text-[#c23b3b]">{error}</p>

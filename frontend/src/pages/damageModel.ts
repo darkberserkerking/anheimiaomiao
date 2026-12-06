@@ -39,3 +39,19 @@ export function affixSummary(rows: AffixRow[]): string {
     .map((row) => `${row.name || row.id || '未命名'} ${row.value}${row.unit === 'percent' ? '%' : ''}`)
     .join(' / ');
 }
+
+/** 计算过程摘要。 */
+export function describeResult(result: {
+  verdict?: string;
+  beforeScore?: number;
+  afterScore?: number;
+  deltaPercent?: number;
+  notes?: string[];
+  ignoredConditional?: Array<{ name: string }>;
+}): string {
+  const head = `${result.beforeScore ?? 0} → ${result.afterScore ?? 0}（${formatDelta(result.deltaPercent)}）· ${result.verdict ?? '—'}`;
+  const ignored = (result.ignoredConditional ?? []).map((item) => item.name).join('、');
+  const notes = (result.notes ?? []).filter(Boolean).join('；');
+  const tail = [notes, ignored ? `条件词条未计入：${ignored}` : ''].filter(Boolean).join('；');
+  return tail ? `${head}；${tail}` : head;
+}

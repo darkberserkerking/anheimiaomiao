@@ -24,3 +24,15 @@ export function featureBadge(status: string): { label: string; className: string
   }
   return { label: '待接入', className: 'bg-[#eef1f6] text-[#6f7478]' };
 }
+
+/** 游戏内常驻菜单开关（本地预置，实际联动待接入）。 */
+export const MENU_TOGGLES: Array<{ id: string; label: string }> = [
+  { id: 'magic-box', label: '魔盒界面' },
+  { id: 'blacksmith', label: '铁匠界面' },
+  { id: 'occultist', label: '秘术师界面' },
+];
+
+/** 功能库摘要。 */
+export function featureSummary(count: number, reserved = 18): string {
+  return `已内置 ${count} 项 / 预留位 ${Math.max(0, reserved - count)} 项`;
+}

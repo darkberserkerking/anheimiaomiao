@@ -5,10 +5,12 @@ import {
   magicBoxStart,
   magicBoxStatus,
   magicBoxStop,
+  workflowList,
   type MagicBoxFeature,
   type MagicBoxTransmuteStatus,
+  type WorkflowSummary,
 } from '../api/bridge';
-import { featureBadge, formatMagicProgress, progressPercent } from './magicBoxModel';
+import { MENU_TOGGLES, featureBadge, featureSummary, formatMagicProgress, progressPercent } from './magicBoxModel';
 
 const BUTTON =
   'rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-[#4a5262] disabled:opacity-40';
@@ -26,6 +28,12 @@ export default function MagicBox() {
   const [slots, setSlots] = useState<boolean[]>(() => [...DEFAULT_SLOTS]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [tab, setTab] = useState<'builtin' | 'workflow'>('builtin');
+  const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
+  const [callKey] = useState('F9');
+  const [menus, setMenus] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(MENU_TOGGLES.map((item) => [item.id, true])),
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -49,6 +57,13 @@ export default function MagicBox() {
     }, 800);
     return () => window.clearInterval(timer);
   }, [refresh]);
+
+  useEffect(() => {
+    if (tab !== 'workflow') return;
+    void workflowList()
+      .then((value) => setWorkflows(value.workflows ?? []))
+      .catch(() => undefined);
+  }, [tab]);
 
   useEffect(() => {
     setSlots((current) => {
@@ -111,8 +126,63 @@ export default function MagicBox() {
       </header>
 
       <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
-        <h2 className="text-[13px] font-semibold text-ink">内置功能（{features.length}）</h2>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <header className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[13px] font-semibold text-ink">功能库</h2>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              className={`rounded px-2 py-0.5 text-[11.5px] ${
+                tab === 'builtin' ? 'bg-accent text-white' : 'border border-line text-sub'
+              }`}
+              onClick={() => setTab('builtin')}
+            >
+              内置功能
+            </button>
+            <button
+              type="button"
+              className={`rounded px-2 py-0.5 text-[11.5px] ${
+                tab === 'workflow' ? 'bg-accent text-white' : 'border border-line text-sub'
+              }`}
+              onClick={() => setTab('workflow')}
+            >
+              工作流
+            </button>
+          </div>
+          <span className="text-[11.5px] text-sub">{featureSummary(features.length)}</span>
+          <span className="ml-auto text-[11.5px] text-sub">呼出键：{callKey}（录制待接入）</span>
+        </header>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11.5px] text-sub">
+          游戏内常驻菜单：
+          {MENU_TOGGLES.map((item) => (
+            <label key={item.id} className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={menus[item.id] ?? false}
+                onChange={(event) =>
+                  setMenus((current) => ({ ...current, [item.id]: event.target.checked }))
+                }
+              />
+              {item.label}
+            </label>
+          ))}
+          <span>（联动待接入）</span>
+        </div>
+        {tab === 'workflow' ? (
+          <div className="mt-2 space-y-1">
+            {workflows.length === 0 ? (
+              <p className="text-[12px] text-sub">暂无工作流；可在「工作流」页新建。</p>
+            ) : (
+              workflows.map((workflow) => (
+                <div key={workflow.name} className="flex items-center gap-2 rounded-lg border border-line px-2 py-1 text-[12px]">
+                  <span className="text-ink">{workflow.name}</span>
+                  <span className="text-sub">{workflow.nodes} 节点</span>
+                  <span className="ml-auto text-[11px] text-sub">复用工作流页运行</span>
+                </div>
+              ))
+            )}
+          </div>
+        ) : null}
+        <div className={`mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 ${tab === 'builtin' ? '' : 'hidden'}`}>
           {features.map((feature) => {
             const badge = featureBadge(feature.status);
             return (

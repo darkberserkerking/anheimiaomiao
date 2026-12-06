@@ -10,7 +10,14 @@ import {
   type DamageCompareResult,
   type DamageHistoryEntry,
 } from '../api/bridge';
-import { affixSummary, formatDelta, parseAffixValue, verdictTone, type AffixRow } from './damageModel';
+import {
+  affixSummary,
+  describeResult,
+  formatDelta,
+  parseAffixValue,
+  verdictTone,
+  type AffixRow,
+} from './damageModel';
 
 const BUTTON =
   'rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-[#4a5262] disabled:opacity-40';
@@ -120,6 +127,7 @@ export default function DamageCompare() {
   const [ocrEngine, setOcrEngine] = useState('auto');
   const [ocrText, setOcrText] = useState('');
   const [ocrBusy, setOcrBusy] = useState(false);
+  const [listening, setListening] = useState(false);
 
   const refreshHistory = useCallback(async () => {
     try {
@@ -233,7 +241,21 @@ export default function DamageCompare() {
             本地词缀权重模型；条件触发词条单独参考不计入总分。悬停装备自动识别待接入，当前为手动/桥接口输入。
           </p>
         </div>
-        <span className="ml-auto rounded bg-[#eef1f6] px-2 py-0.5 text-[11px] text-sub">本地计算</span>
+        <label className="ml-auto flex items-center gap-1 text-[12px] text-sub">
+          <input
+            type="checkbox"
+            checked={listening}
+            onChange={(event) => setListening(event.target.checked)}
+          />
+          监听悬停（自动触发待接入）
+        </label>
+        <span
+          className={`rounded px-2 py-0.5 text-[11px] ${
+            listening ? 'bg-[#e8f7ef] text-[#1f8a57]' : 'bg-[#eef1f6] text-sub'
+          }`}
+        >
+          {listening ? '监听中' : '已关闭'}
+        </span>
       </header>
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-[12.5px]">
@@ -349,6 +371,14 @@ export default function DamageCompare() {
               </p>
             ) : null}
             <p className="text-[11.5px] text-sub">词缀摘要：{affixSummary(before)} → {affixSummary(after)}</p>
+            <details className="mt-1 rounded-lg border border-line bg-[#f7f8fa] p-2 text-[11.5px] text-sub">
+              <summary className="cursor-pointer text-ink">计算过程</summary>
+              <p className="mt-1">{describeResult(result)}</p>
+              <p className="mt-1">
+                权重：进攻类百分比 1.0；冷却/资源/移速等 0.3；其它百分比 0.5；固定值 0.02。
+                条件触发词条不计入总分，仅单列参考。
+              </p>
+            </details>
           </div>
         ) : (
           <p className="mt-2 text-[12px] text-sub">还没有结果：填写词条后点“开始对比”。</p>

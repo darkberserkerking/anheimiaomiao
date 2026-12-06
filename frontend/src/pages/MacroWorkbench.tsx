@@ -10,6 +10,7 @@ import {
 } from '../api/bridge';
 import MacroSchemePanel from '../components/MacroSchemePanel';
 import RecorderPanel from '../components/RecorderPanel';
+import { AUTO_ABILITIES, DEFAULT_SKILL_NAMES, SKILL_SLOT_COUNT, abilityBadge, slotLabel } from './macroModel';
 import { useToast } from '../ui/Toast';
 
 /**
@@ -43,6 +44,10 @@ export default function MacroWorkbench() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const toast = useToast();
+  const [abilities, setAbilities] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(AUTO_ABILITIES.map((ability) => [ability.id, false])),
+  );
+  const [skillNames, setSkillNames] = useState<string[]>(() => [...DEFAULT_SKILL_NAMES]);
 
   const running = progress?.running ?? false;
 
@@ -172,6 +177,59 @@ export default function MacroWorkbench() {
         <MacroSchemePanel incoming={imported} />
         <RecorderPanel onScheme={(scheme) => setImported({ scheme, token: Date.now() })} />
       </div>
+
+      <section className="mt-5 rounded-xl border border-line bg-surface p-3 shadow-card">
+        <header className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[14px] font-semibold text-ink">自动能力</h2>
+          <span className="text-[11.5px] text-sub">默认关闭；参数面板待接入，仅保存本地开关状态</span>
+        </header>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {AUTO_ABILITIES.map((ability) => {
+            const enabled = abilities[ability.id] ?? false;
+            const badge = abilityBadge(enabled);
+            return (
+              <label key={ability.id} className="flex items-center gap-2 rounded-lg border border-line px-2 py-1.5">
+                <input
+                  type="checkbox"
+                  checked={enabled}
+                  onChange={(event) =>
+                    setAbilities((current) => ({ ...current, [ability.id]: event.target.checked }))
+                  }
+                />
+                <span className="text-[12.5px] text-ink">{ability.name}</span>
+                <span className={`ml-auto rounded px-1.5 py-0.5 text-[10.5px] ${badge.className}`}>
+                  {badge.label}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mt-4 rounded-xl border border-line bg-surface p-3 shadow-card">
+        <header className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[14px] font-semibold text-ink">技能策略</h2>
+          <span className="text-[11.5px] text-sub">6 个技能槽；点击槽位选技能 / 拖拽排序待接入</span>
+        </header>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: SKILL_SLOT_COUNT }, (_, index) => (
+            <div key={index} className="rounded-lg border border-line px-2 py-2">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-sub">#{index + 1}</span>
+                <span className="text-[12px] text-sub">空闲</span>
+              </div>
+              <input
+                className="mt-1 w-full rounded border border-line bg-surface px-1.5 py-0.5 text-[12px]"
+                value={skillNames[index] ?? ''}
+                onChange={(event) =>
+                  setSkillNames((current) => current.map((item, position) => (position === index ? event.target.value : item)))
+                }
+                placeholder={slotLabel(index, [])}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
 
       <h2 className="mt-6 text-[15px] font-semibold text-ink">快速步骤（临时执行）</h2>
       <p className="mt-1 text-[12px] text-sub">见下方：步骤 → SendInput，适合临时连按；持久化请用上方宏方案。</p>
