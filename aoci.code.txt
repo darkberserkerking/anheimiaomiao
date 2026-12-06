@@ -53,7 +53,7 @@ json_path.rs[KA6T]: F:JSON 按路径取值：点/下标路径、缺失返回未�
 macro_plan.rs[KA7S]: F:宏计划解析与校验：点击/按键/等待/移动，含进度结构 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:parse,Plan,Step,Progress | S:steps 最多 200、repeat 1~100、坐标 0~16384、点击 1~200 且间隔 10~5000ms；纯函数可测，不触发真实输入
 macro_scheme.rs[KA6T]: F:宏方案桥接口：本地存储与按方案运行（Scheduler 时间线/定时/循环/兼容-极速/dryRun 演练） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/macro/scheme/list,/api/macro/scheme/save,/api/macro/scheme/run,/api/macro/scheme/status | S:只读写 data/macro 与 127.0.0.1；运行需方案启用与 confirm:true；dryRun 用 MockBackend 不注入真实输入；同一时间只允许一个方案运行
 magic_box.rs[KA6T]: F:魔盒助手：功能卡 + 自动嬗变状态机（演练槽位/真实视觉检测） | R:code:crates/anhei-bridge/src/slot_grid.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/magicbox/features,TransmuteSession,detect_backpack_occupancy | S:真实模式必须用视觉检测；演练用 simulateSlots；真实点击执行待接入；未接入功能标注 planned
-main.rs[IN8S]: F:本机回环 HTTP 桥：视觉（含槽位网格）/输入/工作流/宏/工具/地图/罗盘/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/slot_grid.rs,code:crates/anhei-bridge/src/magic_box.rs | A:/api/vision/slots,/api/magicbox/*,/api/anticensor/* | S:视觉接口只读本地截图；危险操作 confirm:true；只绑 127.0.0.1
+main.rs[IN8S]: F:本机回环 HTTP 桥：视觉/OCR/输入/工作流/宏/工具/地图/罗盘/巅峰盘/反和谐/伤害对比 | R:code:crates/anhei-bridge/src/tooltip_parse.rs,code:crates/anhei-bridge/src/damage_compare_api.rs | A:/api/damage/parse-tooltip,/api/damage/*,/api/vision/slots | S:OCR 只读本地截图；只绑 127.0.0.1
 map_nav_api.rs[KA6T]: F:地图导航：离线区域/POI/地名/巡游路线读取、搜索、路线查询与本地 A* 网格寻路 | R:code:crates/anhei-bridge/src/main.rs,code:data/offline/poi-locations.json,code:data/offline/worm-routes.json | A:/api/map/data,/api/map/search,/api/map/route,/api/map/path,find_path | S:只读 data/offline；无路可走必须明确报错；障碍外扩净空；不联网、无会员限制
 match_template.rs[IA8S]: F:截图模板匹配：校验模板名/尺寸/计算量，跑单尺度或稠密尺度 ZNCC，返回命中/最高分/尺度 | R:code:crates/anhei-bridge/src/bmp.rs,code:crates/anhei-miaomiao-vision/src/template.rs | A:template_path,find,find_ex,FindOutcome | S:模板只允许 data/templates 下的 .bmp 纯文件名；多尺度时计算量按 5 倍计入上限；未命中返回 None 但给出 best_score；algorithm 区分 zncc/zncc-multiscale
 mnn.rs[IR7S]: F:动态加载 MNN shim 与 MNN.dll，提供模型加载与单次前向的 Rust 封装 | R:code:crates/anhei-bridge/src/ocr_mnn.rs,code:crates/anhei-bridge/mnn_shim/shim.cpp | A:MnnModel,model_dir,missing_files | S:必须预加载同目录 MNN.dll 再加载 shim；模型用内存加载（非 ASCII 路径下 MNN 文件接口会失败）；句柄由上层串行化
@@ -70,6 +70,7 @@ red_button.rs[KA6S]: F:红色按钮检测：红色连通块取包围盒/中心/�
 slot_grid.rs[KA6T]: F:槽位网格识别：区域切分、行列推断、主色占比占用判定与 /api/vision/slots | R:code:crates/anhei-bridge/src/workflow_api.rs,code:crates/anhei-bridge/src/magic_box.rs | A:/api/vision/slots,divide_region,infer_layout,cell_occupied,detect_grid | S:占用判定按主色占比；极小格/超界返回空；纯函数便于单测
 state.rs[IG6S]: F:仓库根解析、截图目录与离线状态快照（规模/事件 id） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:root_dir,shots_dir,snapshot,count_array,event_ids | S:离线文件缺失或损坏必须返回 0 并给警告，不得 panic 或伪造数据；截图目录跟随仓库根，不写系统临时目录
 text_input.rs[KA6T]: F:文本输入校验与 UTF-16 码元换算（桥接层，平台无关） | R:code:crates/anhei-bridge/src/win.rs,code:crates/anhei-bridge/src/main.rs | A:utf16_units,validate,MAX_CHARS,MAX_INTERVAL_MS | S:空文本拒绝；按字符数而非字节计上限 1000；间隔上限 500ms；表情按代理对算两码元
+tooltip_parse.rs[KA6T]: F:tooltip OCR 文本解析：词条名/数值/单位/条件触发标记 + /api/damage/parse-tooltip | R:code:crates/anhei-bridge/src/damage_compare_api.rs,code:crates/anhei-bridge/src/ocr.rs | A:/api/damage/parse-tooltip,parse_tooltip,first_number | S:优先匹配离线词缀目录；未知名称仅取数字前文本且长度受限；条件触发只做标记不臆测数值；OCR 失败明确报错
 wait_condition.rs[KA6S]: F:等待判定纯逻辑：出现/消失模式、关键词（包含 / = 全等）与任一命中 | R:code:crates/anhei-bridge/src/main.rs | A:WaitMode,condition_met,keyword_matches,first_keyword_hit | S:出现模式要求 found、消失模式要求 !found；空关键词不算命中；= 前缀走全等；多关键词任一命中即达成
 wgc.rs[IH8M]: F:WGC 窗口抓屏：WinRT 帧池 + D3D11 纹理回读，按窗口标题抓 RGBA | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/gpu_match.rs | A:capture_window,WgcFrame | S:每个处理线程必须自行 RoInitialize(MTA)，否则 CreateForWindow 返回 E_ACCESSDENIED；可执行文件路径含非 ASCII 时系统同样拒绝；每次调用新建设备/帧池未复用
 win.rs[IR8L]: F:Windows 真实能力：抓屏、SendInput 键鼠/文本、光标、窗口、显示亲和性、后台投递与按键状态 | R:code:crates/anhei-bridge/src/workflow_api.rs | A:key_event,is_key_down,mouse_down,mouse_up,type_text,background_post_key | S:key_event 不等待；is_key_down 只读 GetAsyncKeyState；后台投递前必须校验窗口存在/可见/未最小化
@@ -387,7 +388,7 @@ index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/bod
 main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
 
 ===/<repository>/frontend/src/api/===
-bridge.ts[IN7S]: F:前端桥接客户端：健康/截图/宏/工作流/热键/录制/伤害/魔盒/地图/罗盘/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/anti_censor_api.rs | A:anticensorDetect,anticensorPlan,anticensorApply,anticensorRollback | S:只访问 127.0.0.1:17890；apply 始终带 confirm:true；请求失败必须抛出可展示错误
+bridge.ts[IN7S]: F:前端桥接客户端：健康/视觉/宏/工作流/热键/录制/伤害（含 tooltip 解析）/魔盒/地图/罗盘/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/tooltip_parse.rs | A:damageParseTooltip,damageCompare,damageHistory | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误
 events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
 invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
 types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
@@ -413,7 +414,7 @@ zh-CN.json[AL5T]: F:中文界面文案 | R:- | A:- | S:key 结构必须与 en-US
 AIAssistant.tsx[AU5T]: F:AI 助手页：本地规则判定演示与 BYOK 模式提示，不发网络请求 | R:code:frontend/src/api/invoke.ts | A:AIAssistant | S:默认模式显示 local-rules；不得在页面内直接发起 fetch 或 WebSocket 调用
 AntiCensor.tsx[AU4T]: F:反和谐页：写入项检测、参数输入、计划预览/警告、应用（确认+备份）与备份回滚 | R:code:frontend/src/pages/antiCensorModel.ts,code:frontend/src/api/bridge.ts | A:AntiCensor | S:不得内置资源下载；应用前必须明确确认；启动参数占位符注明待确认；无会员/云端入口
 Clicker.tsx[AU5T]: F:鼠标连点器页：间隔/次数/按键配置与时刻预览 | R:code:crates/anhei-miaomiao-lib/src/application/clicker.rs | A:Clicker | S:前端校验阈值必须与后端一致（10ms / 100000）
-DamageCompare.tsx[AU5T]: F:装备伤害对比页：前后词条编辑、基准、最近结果与历史对比（手动/桥输入） | R:code:frontend/src/pages/damageModel.ts,code:frontend/src/api/bridge.ts | A:DamageCompare | S:明确标注“悬停 OCR 待接入”，不得伪装自动识别；无会员/云端入口；历史清空需显式点击
+DamageCompare.tsx[AU5T]: F:装备伤害对比页：前后词条编辑、tooltip OCR 识别填充、基准、最近结果与历史 | R:code:frontend/src/api/bridge.ts,code:frontend/src/pages/damageModel.ts | A:DamageCompare | S:OCR 识别只填入选定一侧并提示可手动修正；无法识别时明确提示调整区域/引擎；无会员入口
 Events.tsx[AU6S]: F:世界事件提醒页：本地时钟倒计时与进行中标记 | R:code:crates/anhei-miaomiao-lib/src/application/world_events_application.rs | A:Events | S:倒计时必须与后端 countdown 同算法；不得引入网络对时
 Home.tsx[AU5T]: F:功能中心入口墙：七个可用功能入口（被删交易入口不再出现） | R:code:frontend/src/components/Sidebar.tsx | A:Home | S:入口集合必须与后端已实现模块一致，不得为已删功能保留入口
 Loot.tsx[AU5T]: F:战利品筛选页：本地规则演示与装等过滤 | R:code:frontend/src/pages/Home.tsx | A:Loot | S:演示规则要与后端 loot_filter 默认规则同构，改规则需两端同步

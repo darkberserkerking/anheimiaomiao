@@ -5,6 +5,7 @@ import {
   damageClear,
   damageCompare,
   damageHistory,
+  damageParseTooltip,
   type DamageCatalogEntry,
   type DamageCompareResult,
   type DamageHistoryEntry,
@@ -114,6 +115,11 @@ export default function DamageCompare() {
   const [catalog, setCatalog] = useState<DamageCatalogEntry[]>([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [ocrRegion, setOcrRegion] = useState({ x: 480, y: 120, width: 760, height: 720 });
+  const [ocrTarget, setOcrTarget] = useState<'before' | 'after'>('before');
+  const [ocrEngine, setOcrEngine] = useState('auto');
+  const [ocrText, setOcrText] = useState('');
+  const [ocrBusy, setOcrBusy] = useState(false);
 
   const refreshHistory = useCallback(async () => {
     try {
@@ -181,6 +187,41 @@ export default function DamageCompare() {
     }
   }, []);
 
+  const recognize = useCallback(async () => {
+    setOcrBusy(true);
+    try {
+      const region =
+        ocrRegion.width > 0 && ocrRegion.height > 0 ? ocrRegion : undefined;
+      const value = await damageParseTooltip({ region, engine: ocrEngine });
+      if (!value.ok) {
+        setError(value.error ?? '识别失败');
+        return;
+      }
+      setError('');
+      setOcrText(value.text ?? '');
+      const affixes = value.affixes ?? [];
+      if (affixes.length === 0) {
+        setNotice('未识别到词条：请把装备 tooltip 放在识别区域内，或调整区域/OCR 引擎');
+        return;
+      }
+      const rows: AffixRow[] = affixes.map((affix) => ({
+        ...newRow(),
+        id: `ocr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: affix.name,
+        value: affix.value,
+        unit: affix.unit,
+        conditional: affix.conditional,
+      }));
+      if (ocrTarget === 'before') setBefore(rows);
+      else setAfter(rows);
+      setNotice(`已识别 ${affixes.length} 条词条并填充到${ocrTarget === 'before' ? '换装前' : '换装后'}；可再手动修正`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setOcrBusy(false);
+    }
+  }, [ocrEngine, ocrRegion, ocrTarget]);
+
   const notes = useMemo(() => (result?.notes ?? []).filter(Boolean), [result?.notes]);
 
   return (
@@ -240,6 +281,52 @@ export default function DamageCompare() {
           开始对比
         </button>
       </div>
+
+      <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+        <header className="flex flex-wrap items-center gap-2">
+          <h3 className="text-[13px] font-semibold text-ink">从截图识别 tooltip（OCR）</h3>
+          <span className="text-[11.5px] text-sub">把装备悬停 tooltip 保持在识别区域内，再点识别；识别结果会填入选定一侧</span>
+        </header>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+          <span className="text-sub">区域 x/y/w/h</span>
+          {(['x', 'y', 'width', 'height'] as const).map((key) => (
+            <input
+              key={key}
+              type="number"
+              className="w-20 rounded border border-line bg-surface px-1.5 py-0.5"
+              value={ocrRegion[key]}
+              onChange={(event) =>
+                setOcrRegion((current) => ({ ...current, [key]: Number(event.target.value) || 0 }))
+              }
+            />
+          ))}
+          <select
+            className="rounded border border-line bg-surface px-2 py-0.5"
+            value={ocrTarget}
+            onChange={(event) => setOcrTarget(event.target.value as 'before' | 'after')}
+          >
+            <option value="before">填充到换装前</option>
+            <option value="after">填充到换装后</option>
+          </select>
+          <select
+            className="rounded border border-line bg-surface px-2 py-0.5"
+            value={ocrEngine}
+            onChange={(event) => setOcrEngine(event.target.value)}
+          >
+            <option value="auto">OCR 自动</option>
+            <option value="windows">Windows OCR</option>
+            <option value="mnn">MNN OCR</option>
+          </select>
+          <button type="button" className={BUTTON} onClick={() => void recognize()} disabled={ocrBusy}>
+            {ocrBusy ? '识别中…' : '识别悬停 tooltip'}
+          </button>
+        </div>
+        {ocrText ? (
+          <p className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-[#f7f8fa] p-2 text-[11.5px] text-sub">
+            {ocrText.slice(0, 400)}
+          </p>
+        ) : null}
+      </section>
 
       <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
         <h3 className="text-[13px] font-semibold text-ink">最近对比结果</h3>

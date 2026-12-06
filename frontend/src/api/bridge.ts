@@ -797,3 +797,30 @@ export function anticensorApply(payload: {
 export function anticensorRollback(backupId: string): Promise<{ ok: boolean; restored?: string[]; error?: string }> {
   return request('/api/anticensor/rollback', { method: 'POST', body: JSON.stringify({ backupId }) });
 }
+
+
+// ---------------------------------------------------------------------------
+// 装备 tooltip OCR 解析
+// ---------------------------------------------------------------------------
+
+export type DamageParsedAffix = {
+  name: string;
+  value: number;
+  unit: 'percent' | 'flat';
+  conditional: boolean;
+};
+
+export function damageParseTooltip(payload: {
+  text?: string;
+  region?: { x: number; y: number; width: number; height: number };
+  engine?: string;
+}): Promise<{
+  ok: boolean;
+  source?: string;
+  text?: string;
+  count?: number;
+  affixes?: DamageParsedAffix[];
+  error?: string;
+}> {
+  return request('/api/damage/parse-tooltip', { method: 'POST', body: JSON.stringify(payload) });
+}

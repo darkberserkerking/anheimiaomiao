@@ -19,6 +19,7 @@ mod recorder;
 mod red_button;
 mod slot_grid;
 mod text_input;
+mod tooltip_parse;
 mod workflow_api;
 mod wait_condition;
 mod drivers;
@@ -304,6 +305,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/magicbox/transmute/start") => Response::json(200, &magic_box::start_handler(request)),
         ("POST", "/api/magicbox/transmute/stop") => Response::json(200, &magic_box::stop_handler(request)),
         ("GET", "/api/magicbox/transmute/status") => Response::json(200, &magic_box::status_handler(request)),
+        ("POST", "/api/damage/parse-tooltip") => Response::json(200, &tooltip_parse::parse_tooltip_handler(request)),
         ("POST", "/api/damage/compare") => Response::json(200, &damage_compare_api::compare_handler(request)),
         ("GET", "/api/damage/catalog") => Response::json(200, &damage_compare_api::catalog_handler(request)),
         ("GET", "/api/damage/history") => Response::json(200, &damage_compare_api::history_handler(request)),
