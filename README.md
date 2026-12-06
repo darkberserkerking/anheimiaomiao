@@ -7,6 +7,14 @@
 > 只对齐能力与交互，不复刻其图标、色值、音效与商业模块，也不包含任何授权绕过。
 > 自动化可能违反游戏服务条款，风险自负，详见 [docs/COMPLIANCE.md](docs/COMPLIANCE.md)。
 
+## 目标与路线图
+
+项目目标为八项主功能：**按键宏、自动巅峰盘、魔盒助手、地图导航、国服一键反和谐、装备伤害对比、自动罗盘、工作流**。
+各项功能的当前状态、缺口与 P1→P4 实现计划见 [docs/FEATURES.md](docs/FEATURES.md)；
+UI 结构、控件清单与打磨顺序见 [docs/UI-REFERENCE.md](docs/UI-REFERENCE.md)（原版参考截图归档于
+[docs/ui-reference/](docs/ui-reference/)，仅作结构/交互参考，不复制视觉素材）。
+本地版不含千岛/广场/社区/账号/会员/支付等线上业务。
+
 ---
 
 ## 快速开始（Windows 10/11）
