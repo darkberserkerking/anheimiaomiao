@@ -20,6 +20,7 @@ mod gpu_match;
 mod healthbar;
 mod hud_follow;
 mod hud_stack;
+mod hud_status_card;
 #[cfg(windows)]
 mod input_driver;
 #[cfg(windows)]
@@ -226,6 +227,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/overlay/beacon/status") => Response::json(200, &overlay_beacon_status()),
         ("POST", "/api/overlay/hud/hide") => Response::json(200, &overlay_hud_hide()),
         ("POST", "/api/overlay/hud/stack") => Response::json(200, &overlay_hud_stack(request)),
+        ("POST", "/api/overlay/workflow-card") => Response::json(200, &overlay_workflow_card(request)),
+        ("GET", "/api/overlay/workflow-card/status") => Response::json(200, &overlay_workflow_card_status()),
+        ("POST", "/api/overlay/hud/yield") => Response::json(200, &overlay_hud_yield(request)),
         ("POST", "/api/overlay/d3d/hide") => Response::json(200, &overlay_d3d_hide()),
         ("GET", "/api/overlay/d3d/status") => Response::json(200, &overlay_d3d_status()),
         ("GET", "/api/input/backends") => Response::json(200, &drivers::status()),
@@ -1357,6 +1361,148 @@ fn overlay_hud_stack(request: &Request) -> Value {
     {
         let _ = (inputs, x, y, width, height, spacing, enter_ms, exit_ms, hide_from_capture);
         json!({ "ok": false, "error": "overlay hud stack only supports Windows" })
+    }
+}
+
+static WORKFLOW_CARD: std::sync::OnceLock<std::sync::Mutex<Option<hud_status_card::WorkflowCard>>> =
+    std::sync::OnceLock::new();
+static CARD_YIELDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static CARD_SHOWING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn workflow_card_slot(
+) -> &'static std::sync::Mutex<Option<hud_status_card::WorkflowCard>> {
+    WORKFLOW_CARD.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// 绘制工作流状态卡；返回是否真的显示。
+fn draw_workflow_card(card: &hud_status_card::WorkflowCard) -> Result<(), String> {
+    let spec = overlay_d3d::HudSpec {
+        text: card.title(),
+        detail: card.detail(),
+        progress: card.progress,
+        x: None,
+        y: Some(20),
+        width: 360,
+        height: 72,
+    };
+    overlay_d3d::draw_hud(&spec).map(|_| ())
+}
+
+/// 工作流状态卡：`{workflow, node?, status, progress?}`。
+fn overlay_workflow_card(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let card = match hud_status_card::WorkflowCard::from_value(&value) {
+        Ok(card) => card,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let yielded = CARD_YIELDED.load(std::sync::atomic::Ordering::SeqCst);
+    if let Ok(mut guard) = workflow_card_slot().lock() {
+        *guard = Some(card.clone());
+    }
+    if !hud_status_card::should_show(&card, yielded) {
+        if let Err(error) = overlay_d3d::hide() {
+            return json!({ "ok": false, "error": error });
+        }
+        CARD_SHOWING.store(false, std::sync::atomic::Ordering::SeqCst);
+        let reason = if yielded { "yielded" } else { "terminal" };
+        return json!({
+            "ok": true,
+            "shown": false,
+            "reason": reason,
+            "workflow": card.workflow,
+            "node": card.node,
+            "status": card.state.label(),
+        });
+    }
+    #[cfg(windows)]
+    {
+        if let Err(error) = draw_workflow_card(&card) {
+            return json!({ "ok": false, "error": error });
+        }
+        CARD_SHOWING.store(true, std::sync::atomic::Ordering::SeqCst);
+        json!({
+            "ok": true,
+            "shown": true,
+            "workflow": card.workflow,
+            "node": card.node,
+            "status": card.state.label(),
+            "progress": card.progress,
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = card;
+        json!({ "ok": false, "error": "workflow card only supports Windows" })
+    }
+}
+
+fn overlay_workflow_card_status() -> Value {
+    let card = workflow_card_slot()
+        .lock()
+        .ok()
+        .and_then(|guard| guard.clone());
+    let card_value = match card {
+        Some(card) => json!({
+            "workflow": card.workflow,
+            "node": card.node,
+            "status": card.state.label(),
+            "progress": card.progress,
+        }),
+        None => Value::Null,
+    };
+    json!({
+        "ok": true,
+        "showing": CARD_SHOWING.load(std::sync::atomic::Ordering::SeqCst),
+        "yielded": CARD_YIELDED.load(std::sync::atomic::Ordering::SeqCst),
+        "card": card_value,
+    })
+}
+
+/// HUD 让位：更高优先级 HUD（原版为巅峰盘）占用/释放 HUD。
+/// `{active: true|false, owner?: "paragon"}`
+fn overlay_hud_yield(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let active = value
+        .get("active")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(true);
+    let owner = value
+        .get("owner")
+        .and_then(|item| item.as_str())
+        .unwrap_or("")
+        .to_owned();
+    if active {
+        CARD_YIELDED.store(true, std::sync::atomic::Ordering::SeqCst);
+        let was_showing = CARD_SHOWING.swap(false, std::sync::atomic::Ordering::SeqCst);
+        if was_showing {
+            let _ = overlay_d3d::hide();
+        }
+        json!({ "ok": true, "yielded": true, "owner": owner, "cardHidden": was_showing })
+    } else {
+        CARD_YIELDED.store(false, std::sync::atomic::Ordering::SeqCst);
+        let card = workflow_card_slot()
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone());
+        let mut restored = false;
+        if let Some(card) = card {
+            if hud_status_card::should_show(&card, false) {
+                #[cfg(windows)]
+                {
+                    if draw_workflow_card(&card).is_ok() {
+                        CARD_SHOWING.store(true, std::sync::atomic::Ordering::SeqCst);
+                        restored = true;
+                    }
+                }
+            }
+        }
+        json!({ "ok": true, "yielded": false, "owner": owner, "restored": restored })
     }
 }
 

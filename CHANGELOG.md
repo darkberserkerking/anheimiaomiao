@@ -107,7 +107,20 @@
   `draw_hud_stack` 一帧绘制多行（避免逐条闪烁），动画结束后按最终状态补画一帧，避免退场残影；
   支持 `hideFromCapture`。
 
+- **工作流状态卡（复刻原版 1.4.0）**：新增 `POST /api/overlay/workflow-card`
+  `{workflow, node?, status, progress?}`，运行/暂停时在 HUD 顶部显示工作流名称、当前执行节点与
+  运行状态（含进度条），完成/失败/停止后自动隐藏；新增 `POST /api/overlay/hud/yield`
+  `{active, owner?}` 实现「被更高优先级 HUD（原版为巅峰盘）占用时让位，释放后恢复」，
+  `GET /api/overlay/workflow-card/status` 可查询显示/让位状态。
+
 ### 验证
+
+**工作流状态卡**
+- 单测：解析状态别名、拒绝空名称/非法状态、终态隐藏、让位不显示且释放可恢复、
+  标题/副标题包含节点与状态（5 个）。
+- 实机：`running` → `shown=true`、状态查询 `showing=true`；`yield{active:true}` →
+  `cardHidden=true`，期间更新卡返回 `reason=yielded`；`yield{active:false}` →
+  `restored=true`；`completed` → `reason=terminal` 且 `showing=false`。
 
 **HUD 胶囊堆叠**
 - 单测：堆叠偏移、入场滑入/淡入到 Visible、移除先退场再消失、已有条目更新不重复入场、
