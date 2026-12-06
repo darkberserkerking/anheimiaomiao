@@ -21,6 +21,7 @@ mod gpu_match;
 mod healthbar;
 mod hud_follow;
 mod hud_stack;
+mod frame_dedupe;
 mod hotfix;
 mod hud_status_card;
 #[cfg(windows)]
@@ -910,6 +911,7 @@ fn overlay_draw(request: &Request) -> Value {
                     "width": width,
                     "height": height,
                     "shapes": shapes.len(),
+                    "presented": !overlay_d3d::last_frame_skipped(),
                 });
                 match overlay_d3d::apply_capture_policy(hide_from_capture) {
                     Ok(()) => response["captureProtected"] = json!(hide_from_capture),
@@ -1361,6 +1363,7 @@ fn overlay_hud_stack(request: &Request) -> Value {
             "width": last_size.0,
             "height": last_size.1,
             "animating": last_animating,
+            "presented": !overlay_d3d::last_frame_skipped(),
             "hideFromCapture": hide_from_capture,
         })
     }
@@ -1881,6 +1884,7 @@ fn overlay_hud(request: &Request) -> Value {
                     "width": spec.width,
                     "height": spec.height,
                     "progress": spec.progress,
+                    "presented": !overlay_d3d::last_frame_skipped(),
                 });
                 match overlay_d3d::apply_capture_policy(hide_from_capture) {
                     Ok(()) => response["captureProtected"] = json!(hide_from_capture),

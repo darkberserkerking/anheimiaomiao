@@ -71,6 +71,51 @@ struct CachedFrame {
 }
 
 static LAST_FRAME: OnceLock<Mutex<Option<CachedFrame>>> = OnceLock::new();
+static LAST_STAMP: OnceLock<Mutex<Option<crate::frame_dedupe::FrameStamp>>> = OnceLock::new();
+static LAST_SKIPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn last_stamp() -> &'static Mutex<Option<crate::frame_dedupe::FrameStamp>> {
+    LAST_STAMP.get_or_init(|| Mutex::new(None))
+}
+
+/// 最近一次呈现是否因帧去重被跳过。
+pub fn last_frame_skipped() -> bool {
+    LAST_SKIPPED.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// 呈现一帧：位置/尺寸/像素与上一帧完全相同则跳过（降低空闲刷新开销）。
+fn present_with_dedupe(
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    pixels: &[u8],
+) -> Result<(), String> {
+    let next = crate::frame_dedupe::stamp(x, y, width, height, pixels);
+    let skip = {
+        let guard = last_stamp().lock().map_err(|_| "帧签名锁不可用".to_owned())?;
+        !crate::frame_dedupe::should_present(guard.as_ref(), &next)
+    };
+    if skip {
+        LAST_SKIPPED.store(true, std::sync::atomic::Ordering::SeqCst);
+        return Ok(());
+    }
+    crate::overlay::present_bgra(x, y, width, height, pixels)?;
+    if let Ok(mut guard) = last_stamp().lock() {
+        *guard = Some(next);
+    }
+    LAST_SKIPPED.store(false, std::sync::atomic::Ordering::SeqCst);
+    reapply_capture_policy();
+    remember_frame(x, y, width, height, pixels);
+    Ok(())
+}
+
+fn reset_dedupe() {
+    if let Ok(mut guard) = last_stamp().lock() {
+        *guard = None;
+    }
+    LAST_SKIPPED.store(false, std::sync::atomic::Ordering::SeqCst);
+}
 
 fn last_frame() -> &'static Mutex<Option<CachedFrame>> {
     LAST_FRAME.get_or_init(|| Mutex::new(None))
@@ -96,6 +141,16 @@ pub fn reposition(x: i32, y: i32) -> Result<(), String> {
     };
     crate::overlay::present_bgra(x, y, frame.width, frame.height, &frame.pixels)?;
     reapply_capture_policy();
+    if let Ok(mut guard) = last_stamp().lock() {
+        *guard = Some(crate::frame_dedupe::stamp(
+            x,
+            y,
+            frame.width,
+            frame.height,
+            &frame.pixels,
+        ));
+    }
+    LAST_SKIPPED.store(false, std::sync::atomic::Ordering::SeqCst);
     if let Ok(mut guard) = last_frame().lock() {
         if let Some(cached) = guard.as_mut() {
             cached.x = x;
@@ -571,14 +626,13 @@ pub fn draw(x: i32, y: i32, width: u32, height: u32, shapes: &[Shape]) -> Result
             .map_err(|error| format!("结束绘制失败：{error}"))?;
     }
     let pixels = readback(overlay)?;
-    crate::overlay::present_bgra(x, y, width, height, &pixels)?;
-    reapply_capture_policy();
-    remember_frame(x, y, width, height, &pixels);
+    present_with_dedupe(x, y, width, height, &pixels)?;
     Ok(())
 }
 
 /// 隐藏覆盖层。
 pub fn hide() -> Result<(), String> {
+    reset_dedupe();
     crate::overlay::hide()
 }
 
@@ -792,9 +846,7 @@ pub fn draw_hud(spec: &HudSpec) -> Result<(i32, i32), String> {
         .x
         .unwrap_or_else(|| ((screen_width - spec.width as i32) / 2).max(0));
     let y = spec.y.unwrap_or(20);
-    crate::overlay::present_bgra(x, y, spec.width, spec.height, &pixels)?;
-    reapply_capture_policy();
-    remember_frame(x, y, spec.width, spec.height, &pixels);
+    present_with_dedupe(x, y, spec.width, spec.height, &pixels)?;
     Ok((x, y))
 }
 /// 堆叠渲染的一条胶囊（相对堆叠原点的偏移与透明度）。
@@ -934,9 +986,7 @@ pub fn draw_hud_stack(
             .map_err(|error| format!("结束绘制失败：{error}"))?;
     }
     let pixels = readback(overlay)?;
-    crate::overlay::present_bgra(x, y, width, total_height, &pixels)?;
-    reapply_capture_policy();
-    remember_frame(x, y, width, total_height, &pixels);
+    present_with_dedupe(x, y, width, total_height, &pixels)?;
     Ok((width, total_height))
 }
 
