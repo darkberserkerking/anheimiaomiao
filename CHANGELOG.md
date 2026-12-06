@@ -210,7 +210,26 @@
   规划结果与 SVG 盘面顺序、演练执行与状态、使用要点；盘框识别/校准/D2Core 导入/HUD 小窗/后台输入
   明确标注为后续打磨。
 
+- **国服一键反和谐（P4-2）**：新增 `anti_censor_api.rs` 与
+  `/api/anticensor/detect|plan|apply|rollback`：
+  - 检测默认战网配置 `%APPDATA%\Battle.net\Battle.net.config` 与游戏 `WTF\Config.wtf`；
+  - **计划预览**：战网启动参数 `AdditionalLaunchArguments` 追加（具体参数值日志未写清 → 用户填写）、
+    `OverrideArchive` 设为 0/1；文件不存在会明确警告并跳过，不猜配置结构；
+  - **应用前自动备份**（`data/anticensor/backups/<id>/` + manifest），必须 `confirm:true`；支持回滚；
+  - 不内置任何第三方资源，默认只生成计划。
+- 前端 `AntiCensor` 页重写：写入项检测、游戏目录/战网配置/启动参数/OverrideArchive 输入、
+  计划预览与警告、应用（确认+备份）、备份列表与回滚；标注待确认项。
+
 ### 验证
+
+**国服一键反和谐**
+- 桥单测 5 个：`set` 变量替换/追加、启动参数安全追加（重复/找不到键不动）、计划就绪判定、
+  应用→备份→回滚完整往返、不可执行计划拒绝。
+- 实机（仓库内临时文件）：计划 ready、2 项存在；应用后 `AdditionalLaunchArguments = "-abc -launch"`、
+  `OverrideArchive "0"`，生成备份；回滚后恢复 `OverrideArchive "1"` 与原始启动参数。
+  （%TEMP% 在本机沙箱拒写，改用仓库内路径；属环境限制。）
+- 前端模型单测 3 个（`npm run test:model` 合计 **31 通过**）；`npm run build`、全仓
+  `cargo test`/`clippy` 通过。
 
 **自动巅峰盘**
 - 桥单测 6 个：示例盘面加载、起始节点与预算约束、预算不超支、大预算连通性/全覆盖、过小预算提示、盘面 id 非空。

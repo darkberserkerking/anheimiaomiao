@@ -10,6 +10,7 @@ mod background_input;
 mod capture_protection;
 mod clicker;
 mod damage_compare_api;
+mod anti_censor_api;
 mod auto_compass;
 mod bmp;
 mod json_path;
@@ -281,6 +282,10 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/hotkey/register") => Response::json(200, &hotkeys::register_handler(request)),
         ("POST", "/api/hotkey/unregister") => Response::json(200, &hotkeys::unregister_handler(request)),
         ("GET", "/api/hotkey/list") => Response::json(200, &hotkeys::list_handler(request)),
+        ("GET", "/api/anticensor/detect") => Response::json(200, &anti_censor_api::detect_handler(request)),
+        ("POST", "/api/anticensor/plan") => Response::json(200, &anti_censor_api::plan_handler(request)),
+        ("POST", "/api/anticensor/apply") => Response::json(200, &anti_censor_api::apply_handler(request)),
+        ("POST", "/api/anticensor/rollback") => Response::json(200, &anti_censor_api::rollback_handler(request)),
         ("GET", "/api/paragon/boards") => Response::json(200, &paragon_api::boards_handler(request)),
         ("POST", "/api/paragon/plan") => Response::json(200, &paragon_api::plan_handler(request)),
         ("POST", "/api/paragon/run") => Response::json(200, &paragon_api::run_handler(request)),

@@ -743,3 +743,57 @@ export function paragonStop(): Promise<{ ok: boolean; stopping: boolean }> {
 export function paragonStatus(): Promise<ParagonStatus> {
   return request<ParagonStatus>('/api/paragon/status');
 }
+
+// ---------------------------------------------------------------------------
+// 国服一键反和谐（计划/备份/应用/回滚）
+// ---------------------------------------------------------------------------
+
+export type AntiCensorItem = {
+  target: string;
+  path: string;
+  exists: boolean;
+  proposed: string;
+  note: string;
+};
+
+export type AntiCensorPlan = {
+  ready: boolean;
+  items: AntiCensorItem[];
+  warnings: string[];
+};
+
+export type AntiCensorDetect = {
+  ok: boolean;
+  battleNetConfig: { path: string; exists: boolean } | null;
+  gameConfig: { path: string; exists: boolean } | null;
+  backups: Array<{ id: string; atMs: number; files: number }>;
+};
+
+export function anticensorDetect(gameDir = ''): Promise<AntiCensorDetect> {
+  return request(`/api/anticensor/detect?gameDir=${encodeURIComponent(gameDir)}`);
+}
+
+export function anticensorPlan(payload: {
+  battleNetConfig?: string;
+  gameDir?: string;
+  launchArgument?: string;
+  overrideArchive?: string;
+}): Promise<{ ok: boolean; plan: AntiCensorPlan; error?: string }> {
+  return request('/api/anticensor/plan', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function anticensorApply(payload: {
+  battleNetConfig?: string;
+  gameDir?: string;
+  launchArgument?: string;
+  overrideArchive?: string;
+}): Promise<{ ok: boolean; backupId?: string; written?: string[]; skipped?: string[]; error?: string }> {
+  return request('/api/anticensor/apply', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, confirm: true }),
+  });
+}
+
+export function anticensorRollback(backupId: string): Promise<{ ok: boolean; restored?: string[]; error?: string }> {
+  return request('/api/anticensor/rollback', { method: 'POST', body: JSON.stringify({ backupId }) });
+}
