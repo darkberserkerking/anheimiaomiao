@@ -142,7 +142,22 @@
   （entered/lastDelta/通知/错误）与本地调试日志；不含云端同步/工作流广场/会员入口。
   画布模型抽到 `workflowModel.ts`（编辑态↔IR、默认配置、自动布局、id 去重、连线校验）。
 
+- **宏方案桥接口 + 前端面板（P1）**：新增 `/api/macro/scheme/list|get|save|delete|run|stop|status`；
+  方案存 `data/macro/*.json`（原子写、名称白名单）；运行复用 `anhei-miaomiao-macro` 的
+  `Scheduler`（时间线/定时动作/循环、兼容 8ms / 极速 1ms），输入走 SendInput，`dryRun:true`
+  改用 MockBackend 只演练不注入。前端新增「宏方案（时间线）」面板：方案列表/加载/保存/删除、
+  连招步骤与定时动作编辑、方案名/启用/技能槽键、整份方案 JSON 高级编辑、运行/停止/状态
+  （tick/动作数/最近事件/错误）；原有快速步骤区保留。
+
 ### 验证
+
+**宏方案**
+- 单测（bridge）：名称白名单/路径、保存-读取-删除往返、容错解析（非对象退化默认不 panic）、
+  存储目录在 `data/macro`（4 个）；调度器行为沿用 macro crate 既有测试。
+- 实机（dryRun，不注入真实输入）：`save → list(rotationSteps=2) → get → run(turbo, dryRun)`
+  后 `status` 显示 `ticks>0, actions=12, lastEntry=rotation:r2 @60ms`；`stop` 后
+  `phase=stopped, running=false`；禁用方案运行被拒绝；`delete` 成功。
+- 前端 `npm run build` 通过；全仓 `cargo test` 与 `clippy -D warnings` 通过。
 
 **工作流编辑器**
 - 前端模型单测 6 个（`npm run test:model`，Node 内建 test）：默认配置、自动布局、编辑态↔IR 往返

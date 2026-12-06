@@ -10,6 +10,7 @@ serde_json = { workspace = true }
 anhei-miaomiao-ai = { path = "../anhei-miaomiao-ai" }
 anhei-miaomiao-domain = { path = "../anhei-miaomiao-domain" }
 anhei-miaomiao-input = { path = "../anhei-miaomiao-input" }
+anhei-miaomiao-macro = { path = "../anhei-miaomiao-macro" }
 anhei-miaomiao-vision = { path = "../anhei-miaomiao-vision" }
 anhei-miaomiao-workflow = { path = "../anhei-miaomiao-workflow" }
 

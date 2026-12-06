@@ -21,7 +21,7 @@ worm-routes.json[FC6T]: F:蠕虫巡游路线样集：2 条原创路线点列 | R
 worm-tours.json[FC5T]: F:巡游配置样例：路线绑定、是否停在事件、循环上限 | R:code:crates/anhei-miaomiao-lib/src/application/worm_tour.rs | A:tours[].routeId,tours[].maxLoops | S:routeId 必须与 worm-routes.json 中的路线 id 对应，悬空引用会导致巡游无路线可用
 
 ===/<repository>/crates/anhei-bridge/===
-Cargo.toml[FV6T]: F:回环桥 crate 清单：标准库 TCP + serde/serde_json + 领域/输入/AI/视觉/工作流 crate + windows/windows-sys | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:anhei-miaomiao-domain,anhei-miaomiao-input,anhei-miaomiao-ai,anhei-miaomiao-vision,anhei-miaomiao-workflow | S:不得引入 WebView/HTTP 框架；网络只允许标准库且仅连 127.0.0.1；依赖只用于本地能力编排
+Cargo.toml[FV6T]: F:回环桥 crate 清单：标准库 TCP + serde/serde_json + 领域/输入/宏/视觉/工作流 crate | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/macro_scheme.rs | A:anhei-miaomiao-macro,anhei-miaomiao-domain,anhei-miaomiao-input,anhei-miaomiao-ai,anhei-miaomiao-vision,anhei-miaomiao-workflow | S:不得引入 WebView/HTTP 框架；网络只允许标准库且仅连 127.0.0.1；依赖只用于本地能力编排
 
 ===/<repository>/crates/anhei-bridge/mnn_shim/===
 shim.cpp[KA7S]: F:MNN C++ shim：createFromBuffer 加载模型、resize 输入、跑一次前向并回传输出 | R:code:crates/anhei-bridge/src/mnn.rs | A:anhei_mnn_load_buffer,anhei_mnn_run,anhei_mnn_free_output,anhei_mnn_free | S:C ABI，不得抛异常；输出超过 64M 浮点视为异常；使用前必须已加载 MNN.dll
@@ -47,7 +47,8 @@ input_driver.rs[IN7M]: F:输入后端选择与路由：standard（默认）/ int
 interception.rs[IR7M]: F:Interception 驱动注入：动态加载 interception.dll，发送键盘扫描码与鼠标绝对/按键事件 | R:code:crates/anhei-bridge/src/input_driver.rs,code:crates/anhei-bridge/src/drivers.rs | A:InterceptionApi,Context,KeyStroke,MouseStroke,normalize | S:KeyStroke 8 字节、MouseStroke 20 字节，须与官方头一致；设备号键盘=1、鼠标=11；坐标归一化 0..65535；上下文用完必须销毁
 json_path.rs[KA6T]: F:JSON 按路径取值：点/下标路径、缺失返回未解析、类型标签 | R:code:crates/anhei-bridge/src/main.rs | A:parse_path,pick,value_type,PickedType,Segment | S:路径支持 a.b[0].c 与 $ 根；取不到返回 Ok(None) 而不是 Err；非法下标/括号返回 Err；类型只做标签不转换
 macro_plan.rs[KA7S]: F:宏计划解析与校验：点击/按键/等待/移动，含进度结构 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:parse,Plan,Step,Progress | S:steps 最多 200、repeat 1~100、坐标 0~16384、点击 1~200 且间隔 10~5000ms；纯函数可测，不触发真实输入
-main.rs[IN8S]: F:本机回环 HTTP 桥：健康/截图/视觉/JSON/覆盖层/输入/窗口/热更/连点器/工作流/宏 | R:code:crates/anhei-bridge/src/workflow_api.rs,code:crates/anhei-bridge/src/clicker.rs | A:/api/workflow/*,/api/tool/clicker/*,/api/hotfix/*,/api/overlay/* | S:工作流运行异步执行并由 status/stop 管理；危险操作 confirm:true；只绑 127.0.0.1
+macro_scheme.rs[KA6T]: F:宏方案桥接口：本地存储与按方案运行（Scheduler 时间线/定时/循环/兼容-极速/dryRun 演练） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/macro/scheme/list,/api/macro/scheme/save,/api/macro/scheme/run,/api/macro/scheme/status | S:只读写 data/macro 与 127.0.0.1；运行需方案启用与 confirm:true；dryRun 用 MockBackend 不注入真实输入；同一时间只允许一个方案运行
+main.rs[IN8S]: F:本机回环 HTTP 桥：健康/截图/视觉/JSON/覆盖层/输入/窗口/热更/连点器/工作流/宏方案/宏 | R:code:crates/anhei-bridge/src/macro_scheme.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/macro/scheme/*,/api/workflow/*,/api/tool/clicker/*,/api/overlay/* | S:宏方案运行异步执行并由 scheme/status/stop 管理；危险操作 confirm:true；只绑 127.0.0.1
 match_template.rs[IA8S]: F:截图模板匹配：校验模板名/尺寸/计算量，跑单尺度或稠密尺度 ZNCC，返回命中/最高分/尺度 | R:code:crates/anhei-bridge/src/bmp.rs,code:crates/anhei-miaomiao-vision/src/template.rs | A:template_path,find,find_ex,FindOutcome | S:模板只允许 data/templates 下的 .bmp 纯文件名；多尺度时计算量按 5 倍计入上限；未命中返回 None 但给出 best_score；algorithm 区分 zncc/zncc-multiscale
 mnn.rs[IR7S]: F:动态加载 MNN shim 与 MNN.dll，提供模型加载与单次前向的 Rust 封装 | R:code:crates/anhei-bridge/src/ocr_mnn.rs,code:crates/anhei-bridge/mnn_shim/shim.cpp | A:MnnModel,model_dir,missing_files | S:必须预加载同目录 MNN.dll 再加载 shim；模型用内存加载（非 ASCII 路径下 MNN 文件接口会失败）；句柄由上层串行化
 move_path.rs[KA6M]: F:鼠标移动路径生成：瞬间/滑行/螺旋/环绕四种方式（纯几何，可单测） | R:code:crates/anhei-bridge/src/win.rs,code:crates/anhei-bridge/src/main.rs | A:Mode,PathOptions,generate | S:点集含起点与精确终点、去重、上限 2000；滑行缓入缓出；螺旋半径线性收敛；环绕按 turns 转圈后 3 步落点
@@ -213,7 +214,7 @@ Cargo.toml[FV6T]: F:宏调度 crate 的包清单与测试依赖 | R:code:crates/
 
 ===/<repository>/crates/anhei-miaomiao-macro/src/===
 calibration.rs[DB7S]: F:F9 技能基准校准状态机，四种校准模式 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:Calibration::begin,sample,finish,SKILL_CALIBRATION_BINDING | S:采样为空时 finish 必须失败而不是给出 0 基准；绑定键固定为 F9，与看板提示一致
-lib.rs[LG6T]: F:宏调度层入口：调度器、时间线、回放、智能战斗、校准与再导出 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-miaomiao-macro/src/replay.rs | A:Scheduler,ReplayPlan,Timeline,SmartCombatDecider | S:只依赖输入/视觉抽象；默认桩构建不触碰驱动、GPU 或模型
+lib.rs[LG6T]: F:宏调度层入口：调度器（含执行节奏）、时间线、回放、智能战斗、校准与再导出 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs | A:Scheduler,ExecutionMode,ReplayPlan,Timeline,SmartCombatDecider | S:ExecutionMode 供桥/上层选择兼容 8ms 或极速 1ms；只依赖输入/视觉抽象
 replay.rs[KA6T]: F:键鼠录制回放：速度缩放、相对时间轴、按序下发与可取消播放 | R:code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-miaomiao-input/src/recorder.rs | A:ReplayPlan,from_recording,next_due,play,apply_event | S:首事件归零到 0ms；同一事件不得重复下发；sleep 后再次检查取消；回放失败立即返回 InputError
 scheduler.rs[AB8M]: F:宏调度器：状态机、tick 下发、循环回放（跨轮保持按住）、节奏与急停 | R:code:crates/anhei-miaomiao-macro/src/timeline.rs,code:crates/anhei-miaomiao-macro/src/replay.rs | A:Scheduler,set_loop_enabled,loop_enabled,ExecutionMode,tick | S:循环默认关闭保持单趟语义；循环时 elapsed 归零重新计时；按下的键不主动释放；关闭循环后已复位时间线还会完整跑最后一趟
 smart_combat.rs[KB8M]: F:智能战斗判定：怪物数、前台进程与距离条件 | R:code:crates/anhei-miaomiao-domain/src/scheme.rs | A:SmartCombatDecider::decide,CombatSnapshot | S:requireGameForeground 为真时前台进程不匹配一律不施放；半径与数量阈值取方案配置，不得硬编码
@@ -376,7 +377,7 @@ index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/bod
 main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
 
 ===/<repository>/frontend/src/api/===
-bridge.ts[IN7S]: F:前端桥接客户端：健康/状态/截图/点击/宏/工作流（列表/读写/校验/演练/运行/停止/状态） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:health,workflowList,workflowSave,workflowRun,workflowStatus | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误；工作流运行始终带 confirm:true
+bridge.ts[IN7S]: F:前端桥接客户端：健康/状态/截图/点击/宏/宏方案/工作流（列表/读写/校验/运行/停止/状态） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/macro_scheme.rs | A:health,macroSchemeList,macroSchemeSave,macroSchemeRun,workflowRun | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误；宏方案运行带 confirm:true，演练用 dryRun
 events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
 invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
 types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
@@ -385,6 +386,7 @@ types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/in
 DebugLogWindow.tsx[AU4T]: F:本地调试日志窗口 | R:code:frontend/src/pages/WorkflowEditor.tsx | A:DebugLogWindow | S:只展示内存文本；不发请求。
 FeatureBar.tsx[AU5T]: F:功能条本地按钮组 | R:- | A:FeatureBar | S:无权限判断；不发请求。
 LuaEditor.tsx[AU5T]: F:纯本地 Lua 编辑器：环境选择、文本编辑与本地预检 | R:code:frontend/src/pages/MagicBox.tsx | A:LuaEditor,LuaEnv | S:不得发起网络请求；定时任务环境必须直接提示零能力。
+MacroSchemePanel.tsx[AU5T]: F:宏方案面板：方案列表/加载/保存/删除、连招步骤与定时动作编辑、JSON 高级编辑、运行/停止/状态 | R:code:frontend/src/api/bridge.ts,code:frontend/src/pages/MacroWorkbench.tsx | A:MacroSchemePanel | S:默认演练模式（dryRun）避免误注入；保存/运行/停止都走本地桥；错误必须展示
 RadialWheel.tsx[AU5T]: F:轮盘 SVG 本地绘制 | R:- | A:RadialWheel | S:只根据 selected 渲染；无权限字段。
 Sidebar.tsx[AU5T]: F:左侧主导航：功能中心/按键宏/战利品/工具箱/工作流 + AI/设置 | R:code:frontend/src/App.tsx | A:Sidebar,ViewId | S:导航项与 App 的 ViewId 必须同步，改名会静默丢页
 StatusHud.tsx[AU4T]: F:覆盖层状态 HUD | R:- | A:StatusHud | S:只展示本地状态；不发请求。
@@ -402,7 +404,7 @@ Clicker.tsx[AU5T]: F:鼠标连点器页：间隔/次数/按键配置与时刻预
 Events.tsx[AU6S]: F:世界事件提醒页：本地时钟倒计时与进行中标记 | R:code:crates/anhei-miaomiao-lib/src/application/world_events_application.rs | A:Events | S:倒计时必须与后端 countdown 同算法；不得引入网络对时
 Home.tsx[AU5T]: F:功能中心入口墙：七个可用功能入口（被删交易入口不再出现） | R:code:frontend/src/components/Sidebar.tsx | A:Home | S:入口集合必须与后端已实现模块一致，不得为已删功能保留入口
 Loot.tsx[AU5T]: F:战利品筛选页：本地规则演示与装等过滤 | R:code:frontend/src/pages/Home.tsx | A:Loot | S:演示规则要与后端 loot_filter 默认规则同构，改规则需两端同步
-MacroWorkbench.tsx[AU7S]: F:按键宏页：步骤编辑、间隔调节与时间线预览 | R:code:frontend/src/pages/Home.tsx | A:MacroWorkbench | S:时间线只做预览，真实下发由后端宏调度器执行；停止提示必须标明 CTRL+F12
+MacroWorkbench.tsx[AU7S]: F:按键宏页：宏方案面板 + 快速步骤编辑与执行、进度与停止 | R:code:frontend/src/components/MacroSchemePanel.tsx,code:frontend/src/api/bridge.ts | A:MacroWorkbench | S:持久化走方案面板；快速步骤只做临时执行；停止必须提示并释放按键
 MagicBox.tsx[AU6T]: F:魔盒页面：示例脚本选择与本地预检展示 | R:code:frontend/src/components/LuaEditor.tsx | A:MagicBox | S:页面只读本地示例，不请求后端；运行结果仅来自本地预检。
 Settings.tsx[AU5T]: F:设置页：仅本地开关与信息展示，无账号/会员/订阅/自动更新开关 | R:code:frontend/src/pages/AIAssistant.tsx | A:Settings | S:不得新增自动更新检查、埋点或账号相关开关；所有开关只影响本地行为
 ToolPages.tsx[AU7S]: F:轻量工具页集合：伤害对比、消息通知、截图录屏、巅峰盘 | R:code:frontend/src/pages/Home.tsx | A:DamageCompare,NotifyPanel,CapturePanel,ParagonPanel | S:四个组件共用同一文件，改动单个组件不要影响其它三个的导出名

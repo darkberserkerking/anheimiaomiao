@@ -261,3 +261,96 @@ export function workflowStop(): Promise<{ ok: boolean; stopping: boolean }> {
 export function workflowStatus(): Promise<WorkflowRunStatus> {
   return request('/api/workflow/status');
 }
+
+// ---------------------------------------------------------------------------
+// 宏方案（本地存储 + 时间线运行）
+// ---------------------------------------------------------------------------
+
+export type MacroRotationStep = {
+  id: string;
+  action: string;
+  key: string;
+  delayMs: number;
+  enabled: boolean;
+};
+
+export type MacroTimedAction = {
+  id: string;
+  atMs: number;
+  action: string;
+  key: string;
+  enabled: boolean;
+};
+
+export type MacroScheme = {
+  id?: string;
+  name: string;
+  enabled: boolean;
+  rotationSteps?: MacroRotationStep[];
+  timedActions?: MacroTimedAction[];
+  skillSlot?: { key?: string; [key: string]: unknown };
+  trigger?: Record<string, unknown>;
+  [key: string]: unknown;
+};
+
+export type MacroSchemeSummary = {
+  name: string;
+  schemeName: string;
+  enabled: boolean;
+  rotationSteps: number;
+  timedActions: number;
+  path: string;
+  bytes: number;
+  modifiedMs: number;
+};
+
+export type MacroSchemeStatus = {
+  ok: boolean;
+  running: boolean;
+  phase: string;
+  ticks: number;
+  actions: number;
+  lastEntry: string | null;
+  error: string | null;
+  mode: string;
+  dryRun: boolean;
+};
+
+export function macroSchemeList(): Promise<{ ok: boolean; dir: string; schemes: MacroSchemeSummary[] }> {
+  return request('/api/macro/scheme/list');
+}
+
+export function macroSchemeGet(name: string): Promise<{ ok: boolean; name: string; scheme: MacroScheme; error?: string }> {
+  return request(`/api/macro/scheme/get?name=${encodeURIComponent(name)}`);
+}
+
+export function macroSchemeSave(name: string, scheme: MacroScheme): Promise<{ ok: boolean; name: string; path?: string; error?: string }> {
+  return request('/api/macro/scheme/save', {
+    method: 'POST',
+    body: JSON.stringify({ name, scheme }),
+  });
+}
+
+export function macroSchemeDelete(name: string): Promise<{ ok: boolean; deleted: boolean; error?: string }> {
+  return request('/api/macro/scheme/delete', { method: 'POST', body: JSON.stringify({ name }) });
+}
+
+export function macroSchemeRun(payload: {
+  name?: string;
+  scheme?: MacroScheme;
+  mode?: 'compat' | 'turbo';
+  dryRun?: boolean;
+}): Promise<{ ok: boolean; running?: boolean; mode?: string; dryRun?: boolean; error?: string }> {
+  return request('/api/macro/scheme/run', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, confirm: true }),
+  });
+}
+
+export function macroSchemeStop(): Promise<{ ok: boolean; stopping: boolean }> {
+  return request('/api/macro/scheme/stop', { method: 'POST', body: '{}' });
+}
+
+export function macroSchemeStatus(): Promise<MacroSchemeStatus> {
+  return request('/api/macro/scheme/status');
+}

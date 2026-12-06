@@ -9,6 +9,7 @@ dependencies = [
  "anhei-miaomiao-ai",
  "anhei-miaomiao-domain",
  "anhei-miaomiao-input",
+ "anhei-miaomiao-macro",
  "anhei-miaomiao-vision",
  "anhei-miaomiao-workflow",
  "serde",

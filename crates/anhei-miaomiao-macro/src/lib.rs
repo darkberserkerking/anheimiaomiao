@@ -13,7 +13,8 @@ pub use calibration::{
     Calibration, CalibrationMode, CalibrationState, SKILL_CALIBRATION_BINDING,
 };
 pub use scheduler::{
-    EmergencyStopBinding, MacroError, MacroPhase, MacroStatus, Scheduler, StatusEmitter,
+    EmergencyStopBinding, ExecutionMode, MacroError, MacroPhase, MacroStatus, Scheduler,
+    StatusEmitter,
 };
 pub use smart_combat::{
     sample_monster_count, CastDecision, CombatSnapshot, SmartCombatDecider,

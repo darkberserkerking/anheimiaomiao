@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-06T08:49:29Z",
+  "updatedAt": "2026-12-06T08:55:06Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -11,15 +11,15 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "df20a58a8df5414ce9ce0ff15b938e19092ec527b22a644473c9eb8e4d0d6365",
-      "normalizedSha256": "cba71381be368f4c2fd484d3d7ab1b0350558ea83755c6c2dd98aecfcd1f6557",
-      "size": 40944
+      "sha256": "a0c2b3a3d30fa39065ed7ec90bfc5bddfd92ce97ea2779e9c305ff3ab7ca6fce",
+      "normalizedSha256": "c9d7cd907461e105d2b42d3d1c965c296dc5e49ef655307fd5cb164085a41907",
+      "size": 42235
     },
     "Cargo.lock": {
       "role": "index",
-      "sha256": "9540d3edd1b4018344e4e6b62a9bf12500e474d2433610d19666c376a22b8672",
-      "normalizedSha256": "9540d3edd1b4018344e4e6b62a9bf12500e474d2433610d19666c376a22b8672",
-      "size": 16618
+      "sha256": "b249b36a1b491e41529f51648eb1113344062e17c0d81013951d232daa0e76e3",
+      "normalizedSha256": "b249b36a1b491e41529f51648eb1113344062e17c0d81013951d232daa0e76e3",
+      "size": 16643
     },
     "Cargo.toml": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "1e2aa1dfb3cbee0f551b43d91c99ce594696c96166c6bda467484e6a241c25ab",
-      "normalizedSha256": "1e2aa1dfb3cbee0f551b43d91c99ce594696c96166c6bda467484e6a241c25ab",
-      "size": 92243
+      "sha256": "ec50777e9ec96b5d1ac85f6e5f86101b64e89010fe878a9cadf0a467a71aaaea",
+      "normalizedSha256": "ec50777e9ec96b5d1ac85f6e5f86101b64e89010fe878a9cadf0a467a71aaaea",
+      "size": 93268
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -101,9 +101,9 @@
     },
     "crates/anhei-bridge/Cargo.toml": {
       "role": "index",
-      "sha256": "72b14b356eb3b24b8980e6a3ec291692594869f76a708e9e6311fbab94072cc1",
-      "normalizedSha256": "72b14b356eb3b24b8980e6a3ec291692594869f76a708e9e6311fbab94072cc1",
-      "size": 1424
+      "sha256": "e3d373db9cc82ef3a861440b026183d30138ed35ff93f864222bde061793d02c",
+      "normalizedSha256": "e3d373db9cc82ef3a861440b026183d30138ed35ff93f864222bde061793d02c",
+      "size": 1484
     },
     "crates/anhei-bridge/mnn_shim/shim.cpp": {
       "role": "index",
@@ -231,11 +231,17 @@
       "normalizedSha256": "acb7b441a684ef4ac09b6ede5ba934484909d6b50ae7950171508f8ad2e5b3da",
       "size": 6948
     },
+    "crates/anhei-bridge/src/macro_scheme.rs": {
+      "role": "index",
+      "sha256": "3915af32d520c12e32ae48652cd14be37b5809706ef7e761824e8eb0207d5020",
+      "normalizedSha256": "3915af32d520c12e32ae48652cd14be37b5809706ef7e761824e8eb0207d5020",
+      "size": 16636
+    },
     "crates/anhei-bridge/src/main.rs": {
       "role": "index",
-      "sha256": "6650902c7af5924bd51a942177dc85bc54e15777fc9d87144c486fa0cd0aebd7",
-      "normalizedSha256": "6650902c7af5924bd51a942177dc85bc54e15777fc9d87144c486fa0cd0aebd7",
-      "size": 117347
+      "sha256": "abff8241127018ef349c2c50c569ff60edc4373930b2fc6b864e51d0ba8d027b",
+      "normalizedSha256": "abff8241127018ef349c2c50c569ff60edc4373930b2fc6b864e51d0ba8d027b",
+      "size": 118101
     },
     "crates/anhei-bridge/src/match_template.rs": {
       "role": "index",
@@ -917,9 +923,9 @@
     },
     "crates/anhei-miaomiao-macro/src/lib.rs": {
       "role": "index",
-      "sha256": "d1602178eab1f6a64acee915acc878fa13460d8a14433791b2fb49681c74906c",
-      "normalizedSha256": "f3886ad01e9dd89a88684ebdac013d443130b1e1cf2956eb868cd034016bc768",
-      "size": 919
+      "sha256": "68ec1829c157eac5acc544e0c3f7ee584190b497c93ccf5ad1e908e7e36ddcb5",
+      "normalizedSha256": "68ec1829c157eac5acc544e0c3f7ee584190b497c93ccf5ad1e908e7e36ddcb5",
+      "size": 913
     },
     "crates/anhei-miaomiao-macro/src/replay.rs": {
       "role": "index",
@@ -1439,9 +1445,9 @@
     },
     "docs/FEATURES.md": {
       "role": "index",
-      "sha256": "ee1a89ecceefc8a2712ec3a2898b1c9073c391f5a2320b6066cfa24ba128d393",
-      "normalizedSha256": "ee1a89ecceefc8a2712ec3a2898b1c9073c391f5a2320b6066cfa24ba128d393",
-      "size": 18569
+      "sha256": "ffb275eaf1485f90feea2cef74f384e207920e8af8935c5c27b1de5b5117c5d2",
+      "normalizedSha256": "ffb275eaf1485f90feea2cef74f384e207920e8af8935c5c27b1de5b5117c5d2",
+      "size": 18791
     },
     "docs/IMPLEMENTATION-MATRIX.md": {
       "role": "index",
@@ -1529,9 +1535,9 @@
     },
     "frontend/src/api/bridge.ts": {
       "role": "index",
-      "sha256": "4a04e27926530b43cf6a05ea4822011c5dd69cfe8762fd1cbbe1e688152c8f57",
-      "normalizedSha256": "4a04e27926530b43cf6a05ea4822011c5dd69cfe8762fd1cbbe1e688152c8f57",
-      "size": 6986
+      "sha256": "ea39db8f6ea4ac33c1e76c6b28b4d940854371b2285f4922dc0f3efbcf9424ed",
+      "normalizedSha256": "2ca34db99de4ed73d83f6e9add2d7ac9821f28cecf09286c675c0b89687c026b",
+      "size": 9592
     },
     "frontend/src/api/events.ts": {
       "role": "index",
@@ -1568,6 +1574,12 @@
       "sha256": "2bb00fe8b089ef3a14bf89082ded6d2b4faf6bc881090c45b1bcbb7f85b17852",
       "normalizedSha256": "2bb00fe8b089ef3a14bf89082ded6d2b4faf6bc881090c45b1bcbb7f85b17852",
       "size": 3002
+    },
+    "frontend/src/components/MacroSchemePanel.tsx": {
+      "role": "index",
+      "sha256": "f3158fafe6124e85de1fcc6e74982593e5bff09ad42b7945057bfa9a2793e02e",
+      "normalizedSha256": "f3158fafe6124e85de1fcc6e74982593e5bff09ad42b7945057bfa9a2793e02e",
+      "size": 16963
     },
     "frontend/src/components/RadialWheel.tsx": {
       "role": "index",
@@ -1661,9 +1673,9 @@
     },
     "frontend/src/pages/MacroWorkbench.tsx": {
       "role": "index",
-      "sha256": "e1514b88cdbe2b9eed3287e837978a916b03b56a4b73a7711f0e3c93bef89a12",
-      "normalizedSha256": "843a666921ec7fd8132b09fd220fe25d052ab5188db8051111660eadf7aa7680",
-      "size": 15616
+      "sha256": "5bcb966953827c96239ebac3802d5d5da012f0314ef9d26d4e391c268ab2babc",
+      "normalizedSha256": "5bcb966953827c96239ebac3802d5d5da012f0314ef9d26d4e391c268ab2babc",
+      "size": 15576
     },
     "frontend/src/pages/MagicBox.tsx": {
       "role": "index",
@@ -1919,7 +1931,7 @@
     },
     "code:crates/anhei-bridge/Cargo.toml": {
       "tag": "FV6T",
-      "fSha256": "7fea4b129d12402b4adbeed86af2cbce31dd4274f85cabb5d99b47d04f047d80"
+      "fSha256": "85e6333066f2f72e9572ee3bdaa3eb41bf3d7e858c0720f96c782ec7a0883eff"
     },
     "code:crates/anhei-bridge/mnn_shim/shim.cpp": {
       "tag": "KA7S",
@@ -2005,9 +2017,13 @@
       "tag": "KA7S",
       "fSha256": "d92f52f4bc196287f3efd6bde4c8db08fcd5b7f1bb681a7d78e347e38421f0e0"
     },
+    "code:crates/anhei-bridge/src/macro_scheme.rs": {
+      "tag": "KA6T",
+      "fSha256": "7b947101740cfafcb28316fc0583625e6267592172fa4142e54091084295c0ca"
+    },
     "code:crates/anhei-bridge/src/main.rs": {
       "tag": "IN8S",
-      "fSha256": "1c51e3d2dcea9a246c2ced4bef4a2157ebe92cca080702d5ac3721deac0e9929"
+      "fSha256": "22a7ff24f41a68e8649c27836191156ca2eddba2ca7a6d924e6a4c4c06838689"
     },
     "code:crates/anhei-bridge/src/match_template.rs": {
       "tag": "IA8S",
@@ -2463,7 +2479,7 @@
     },
     "code:crates/anhei-miaomiao-macro/src/lib.rs": {
       "tag": "LG6T",
-      "fSha256": "8bd51c79e879205b533bb121d961ccd4457b2356cb87ad10f74709fd546c8bf5"
+      "fSha256": "00d6940ecfe93e07cf65479c3a109d2d2e5a5a9fe7aa77a47a6f3ca5c72a35c3"
     },
     "code:crates/anhei-miaomiao-macro/src/replay.rs": {
       "tag": "KA6T",
@@ -2871,7 +2887,7 @@
     },
     "code:frontend/src/api/bridge.ts": {
       "tag": "IN7S",
-      "fSha256": "0080629f0d4b0ed8eae5961444592ea263d7876f70b126d2d8b3202bb357bbae"
+      "fSha256": "e214046c92cbe0215284a6775561297613fcfcc83885c6bce4d03444f61e9aee"
     },
     "code:frontend/src/api/events.ts": {
       "tag": "AM7T",
@@ -2896,6 +2912,10 @@
     "code:frontend/src/components/LuaEditor.tsx": {
       "tag": "AU5T",
       "fSha256": "e95b045eacd20b07ac1467f52093038616ddca52a267f659a56a2c40b3bbb8e8"
+    },
+    "code:frontend/src/components/MacroSchemePanel.tsx": {
+      "tag": "AU5T",
+      "fSha256": "1344100696197cd0005a1da46698b5d9c4326e241e0566566deb3f975c10ae7e"
     },
     "code:frontend/src/components/RadialWheel.tsx": {
       "tag": "AU5T",
@@ -2959,7 +2979,7 @@
     },
     "code:frontend/src/pages/MacroWorkbench.tsx": {
       "tag": "AU7S",
-      "fSha256": "9e4f485af2d101b6f3dbe7ae199275e1fb64a19aef09e1f6b1747c18b43ce6bb"
+      "fSha256": "321f07550e51438f9dd976e7009067bc00a049f594908e299c578c4ed421509f"
     },
     "code:frontend/src/pages/MagicBox.tsx": {
       "tag": "AU6T",

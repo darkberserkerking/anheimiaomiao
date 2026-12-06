@@ -25,6 +25,7 @@ mod hud_stack;
 mod frame_dedupe;
 mod hotfix;
 mod hud_status_card;
+mod macro_scheme;
 #[cfg(windows)]
 mod input_driver;
 #[cfg(windows)]
@@ -263,6 +264,13 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/macro/run") => Response::json(200, &macro_run(request, app)),
         ("POST", "/api/macro/stop") => Response::json(200, &stop_all(app)),
         ("GET", "/api/macro/status") => Response::json(200, &macro_status(app)),
+        ("GET", "/api/macro/scheme/list") => Response::json(200, &macro_scheme::list_handler(request)),
+        ("GET", "/api/macro/scheme/get") => Response::json(200, &macro_scheme::get_handler(request)),
+        ("POST", "/api/macro/scheme/save") => Response::json(200, &macro_scheme::save_handler(request)),
+        ("POST", "/api/macro/scheme/delete") => Response::json(200, &macro_scheme::delete_handler(request)),
+        ("POST", "/api/macro/scheme/run") => Response::json(200, &macro_scheme::run_handler(request)),
+        ("POST", "/api/macro/scheme/stop") => Response::json(200, &macro_scheme::stop_handler(request)),
+        ("GET", "/api/macro/scheme/status") => Response::json(200, &macro_scheme::status_handler(request)),
         _ => Response::json(404, &json!({ "ok": false, "error": "not found" })),
     }
 }

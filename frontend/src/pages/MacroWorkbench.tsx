@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { macroRun, macroStatus, macroStop, type MacroProgress, type MacroStep } from '../api/bridge';
+import MacroSchemePanel from '../components/MacroSchemePanel';
 import { useToast } from '../ui/Toast';
 
 /**
@@ -157,6 +158,13 @@ export default function MacroWorkbench() {
           </button>
         </div>
       </header>
+
+      <div className="mt-4">
+        <MacroSchemePanel />
+      </div>
+
+      <h2 className="mt-6 text-[15px] font-semibold text-ink">快速步骤（临时执行）</h2>
+      <p className="mt-1 text-[12px] text-sub">见下方：步骤 → SendInput，适合临时连按；持久化请用上方宏方案。</p>
 
       <div className="mt-4 space-y-2">
         {rows.map((row, index) => (
