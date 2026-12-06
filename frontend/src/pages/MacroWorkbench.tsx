@@ -10,7 +10,15 @@ import {
 } from '../api/bridge';
 import MacroSchemePanel from '../components/MacroSchemePanel';
 import RecorderPanel from '../components/RecorderPanel';
-import { AUTO_ABILITIES, DEFAULT_SKILL_NAMES, SKILL_SLOT_COUNT, abilityBadge, slotLabel } from './macroModel';
+import {
+  AUTO_ABILITIES,
+  DEFAULT_SKILL_NAMES,
+  OUTPUT_MODES,
+  SKILL_SLOT_COUNT,
+  TRIGGER_MODES,
+  abilityBadge,
+  slotLabel,
+} from './macroModel';
 import { useToast } from '../ui/Toast';
 
 /**
@@ -48,6 +56,12 @@ export default function MacroWorkbench() {
     Object.fromEntries(AUTO_ABILITIES.map((ability) => [ability.id, false])),
   );
   const [skillNames, setSkillNames] = useState<string[]>(() => [...DEFAULT_SKILL_NAMES]);
+  const [menuKey, setMenuKey] = useState('HOME');
+  const [triggerKey, setTriggerKey] = useState('M4');
+  const [triggerMode, setTriggerMode] = useState('hold');
+  const [outputMode, setOutputMode] = useState('standard');
+  const [processName, setProcessName] = useState('Diablo IV.exe');
+  const [macroHud, setMacroHud] = useState(true);
 
   const running = progress?.running ?? false;
 
@@ -173,8 +187,85 @@ export default function MacroWorkbench() {
         </div>
       </header>
 
-      <div className="mt-4 space-y-4">
-        <MacroSchemePanel incoming={imported} />
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <MacroSchemePanel
+          incoming={imported}
+          onRequestRecord={() =>
+            document.getElementById('macro-recorder')?.scrollIntoView({ behavior: 'smooth' })
+          }
+        />
+
+        <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+          <h2 className="text-[13px] font-semibold text-ink">策略配置</h2>
+          <div className="mt-2 space-y-2 text-[12px]">
+            <label className="flex flex-wrap items-center gap-2 text-sub">
+              <span className="w-24">游戏内菜单呼出键</span>
+              <input
+                className="flex-1 rounded border border-line bg-surface px-1.5 py-0.5"
+                value={menuKey}
+                onChange={(event) => setMenuKey(event.target.value)}
+              />
+            </label>
+            <label className="flex flex-wrap items-center gap-2 text-sub">
+              <span className="w-24">触发按键</span>
+              <input
+                className="flex-1 rounded border border-line bg-surface px-1.5 py-0.5"
+                value={triggerKey}
+                onChange={(event) => setTriggerKey(event.target.value)}
+              />
+            </label>
+            <label className="flex flex-wrap items-center gap-2 text-sub">
+              <span className="w-24">触发模式</span>
+              <select
+                className="rounded border border-line bg-surface px-1.5 py-0.5"
+                value={triggerMode}
+                onChange={(event) => setTriggerMode(event.target.value)}
+              >
+                {TRIGGER_MODES.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-wrap items-center gap-2 text-sub">
+              <span className="w-24">输出方式</span>
+              <select
+                className="rounded border border-line bg-surface px-1.5 py-0.5"
+                value={outputMode}
+                onChange={(event) => setOutputMode(event.target.value)}
+              >
+                {OUTPUT_MODES.map((item) => (
+                  <option key={item.value} value={item.value} disabled={item.disabled}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-wrap items-center gap-2 text-sub">
+              <span className="w-24">目标进程</span>
+              <input
+                className="flex-1 rounded border border-line bg-surface px-1.5 py-0.5"
+                value={processName}
+                onChange={(event) => setProcessName(event.target.value)}
+              />
+            </label>
+            <label className="flex items-center gap-1 text-sub">
+              <input
+                type="checkbox"
+                checked={macroHud}
+                onChange={(event) => setMacroHud(event.target.checked)}
+              />
+              宏状态 HUD
+            </label>
+            <p className="text-[11px] text-sub">
+              本卡为本地 UI 配置（后端执行参数/进程过滤联动待接入）；手柄/G HUB 需外部驱动。
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <div className="mt-4" id="macro-recorder">
         <RecorderPanel onScheme={(scheme) => setImported({ scheme, token: Date.now() })} />
       </div>
 

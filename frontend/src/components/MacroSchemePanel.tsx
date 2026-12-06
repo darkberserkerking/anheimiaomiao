@@ -52,10 +52,11 @@ const BUTTON =
 
 interface MacroSchemePanelProps {
   incoming?: { scheme: MacroScheme; token: number } | null;
+  onRequestRecord?: () => void;
 }
 
 /** 宏方案（时间线）：本地存储 + 按方案运行/停止/状态。 */
-export default function MacroSchemePanel({ incoming }: MacroSchemePanelProps) {
+export default function MacroSchemePanel({ incoming, onRequestRecord }: MacroSchemePanelProps) {
   const [summaries, setSummaries] = useState<MacroSchemeSummary[]>([]);
   const [currentName, setCurrentName] = useState('');
   const [scheme, setScheme] = useState<MacroScheme>(emptyScheme);
@@ -277,6 +278,33 @@ export default function MacroSchemePanel({ incoming }: MacroSchemePanelProps) {
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-[13px] font-semibold text-ink">连招循环</h3>
+            <span
+              className={`rounded px-2 py-0.5 text-[11px] ${
+                scheme.enabled ? 'bg-[#e8f7ef] text-[#1f8a57]' : 'bg-[#eef1f6] text-sub'
+              }`}
+            >
+              {scheme.enabled ? '已启用' : '待运行'}
+            </span>
+            <label className="flex items-center gap-1 text-[11.5px] text-sub">
+              <input
+                type="checkbox"
+                checked={scheme.rotationTimingMode === 'human'}
+                onChange={(event) =>
+                  setScheme((current) => ({
+                    ...current,
+                    rotationTimingMode: event.target.checked ? 'human' : 'fixed',
+                  }))
+                }
+              />
+              拟人节奏
+            </label>
+            <button
+              type="button"
+              className={BUTTON}
+              onClick={() => onRequestRecord?.()}
+            >
+              录制
+            </button>
             <button
               type="button"
               className={BUTTON}
@@ -328,6 +356,34 @@ export default function MacroSchemePanel({ incoming }: MacroSchemePanelProps) {
                 </label>
                 <button
                   type="button"
+                  className="text-[11px] text-sub disabled:opacity-30"
+                  disabled={index === 0}
+                  onClick={() =>
+                    setScheme((current) => {
+                      const steps = [...(current.rotationSteps ?? [])];
+                      [steps[index - 1], steps[index]] = [steps[index], steps[index - 1]];
+                      return { ...current, rotationSteps: steps };
+                    })
+                  }
+                >
+                  上移
+                </button>
+                <button
+                  type="button"
+                  className="text-[11px] text-sub disabled:opacity-30"
+                  disabled={index === rotationSteps.length - 1}
+                  onClick={() =>
+                    setScheme((current) => {
+                      const steps = [...(current.rotationSteps ?? [])];
+                      [steps[index], steps[index + 1]] = [steps[index + 1], steps[index]];
+                      return { ...current, rotationSteps: steps };
+                    })
+                  }
+                >
+                  下移
+                </button>
+                <button
+                  type="button"
                   className="ml-auto text-[11px] text-[#c23b3b]"
                   onClick={() =>
                     setScheme((current) => ({
@@ -341,7 +397,7 @@ export default function MacroSchemePanel({ incoming }: MacroSchemePanelProps) {
               </div>
             ))}
             {rotationSteps.length === 0 ? (
-              <p className="text-[12px] text-sub">还没有步骤：点“+ 步骤”添加连招循环。</p>
+              <p className="text-[12px] text-sub">拖入技能生成连招循环步骤条（当前可先点“+ 步骤”）</p>
             ) : null}
           </div>
         </div>

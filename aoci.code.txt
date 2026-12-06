@@ -394,7 +394,7 @@ index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/bod
 main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
 
 ===/<repository>/frontend/src/api/===
-bridge.ts[IN7S]: F:前端桥接客户端：健康/视觉/宏/工作流/热键/录制/伤害/魔盒/地图/信标/罗盘/狂潮/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/beacon.rs | A:overlayBeacon,overlayBeaconHide,overlayBeaconStatus | S:只访问 127.0.0.1:17890；信标颜色用 RGBA 数组；请求失败必须抛出可展示错误
+bridge.ts[IN7S]: F:前端桥接客户端：宏方案类型（含 rotationTimingMode）与执行/状态接口 | R:code:crates/anhei-bridge/src/macro_scheme.rs | A:MacroScheme,macroSchemeSave,macroSchemeRun | S:rotationTimingMode 必须原样保存/读取；只访问 127.0.0.1:17890
 events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
 invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
 types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
@@ -404,7 +404,7 @@ DebugLogWindow.tsx[AU4T]: F:本地调试日志窗口 | R:code:frontend/src/pages
 FeatureBar.tsx[AU5T]: F:功能条本地按钮组 | R:- | A:FeatureBar | S:无权限判断；不发请求。
 HotkeySettingsPanel.tsx[AU5T]: F:设置页全局热键面板：录制/手动填写、注册/注销、已注册列表与错误展示 | R:code:frontend/src/pages/hotkeyModel.ts,code:frontend/src/api/bridge.ts | A:HotkeySettingsPanel | S:只允许本地安全动作；注册失败原因（含 Win32 错误码）必须原样展示；不联网
 LuaEditor.tsx[AU5T]: F:纯本地 Lua 编辑器：环境选择、文本编辑与本地预检 | R:code:frontend/src/pages/MagicBox.tsx | A:LuaEditor,LuaEnv | S:不得发起网络请求；定时任务环境必须直接提示零能力。
-MacroSchemePanel.tsx[AU5T]: F:宏方案面板：方案列表/加载/保存/删除、连招与定时编辑、JSON 高级编辑、运行/停止/状态、接收录制导入 | R:code:frontend/src/components/RecorderPanel.tsx,code:frontend/src/api/bridge.ts | A:MacroSchemePanel,incoming | S:导入只更新编辑态并提示未保存；运行需方案启用；默认演练模式
+MacroSchemePanel.tsx[AU5T]: F:宏方案面板：方案列表/保存/删除、连招与定时编辑（拟人节奏/排序/录制跳转）、运行状态 | R:code:frontend/src/pages/macroModel.ts,code:frontend/src/api/bridge.ts | A:MacroSchemePanel,incoming,onRequestRecord | S:拟人节奏写入 rotationTimingMode 并随方案持久化；录制按钮只滚动/跳转，不自动保存
 RadialWheel.tsx[AU5T]: F:轮盘 SVG 本地绘制 | R:- | A:RadialWheel | S:只根据 selected 渲染；无权限字段。
 RecorderPanel.tsx[AU5T]: F:键鼠录制面板：开始/停止、左键开关、导出宏方案/保存/清空、状态轮询与载入宏方案 | R:code:frontend/src/api/bridge.ts,code:frontend/src/pages/recorderModel.ts | A:RecorderPanel | S:默认不录鼠标左键；导出方案只写入宏方案编辑态，不自动保存/运行；错误必须展示
 Sidebar.tsx[AU5T]: F:左侧主导航：功能中心/按键宏/战利品/工具箱/工作流 + AI/设置 | R:code:frontend/src/App.tsx | A:Sidebar,ViewId | S:导航项与 App 的 ViewId 必须同步，改名会静默丢页
@@ -424,7 +424,7 @@ DamageCompare.tsx[AU5T]: F:伤害对比页：监听开关、计算过程、OCR �
 Events.tsx[AU6S]: F:世界事件提醒页：本地时钟倒计时与进行中标记 | R:code:crates/anhei-miaomiao-lib/src/application/world_events_application.rs | A:Events | S:倒计时必须与后端 countdown 同算法；不得引入网络对时
 Home.tsx[AU5T]: F:功能中心入口墙：七个可用功能入口（被删交易入口不再出现） | R:code:frontend/src/components/Sidebar.tsx | A:Home | S:入口集合必须与后端已实现模块一致，不得为已删功能保留入口
 Loot.tsx[AU5T]: F:战利品筛选页：本地规则演示与装等过滤 | R:code:frontend/src/pages/Home.tsx | A:Loot | S:演示规则要与后端 loot_filter 默认规则同构，改规则需两端同步
-MacroWorkbench.tsx[AU7S]: F:按键宏页：宏方案面板 + 录制面板 + 自动能力/技能策略 + 快速步骤执行 | R:code:frontend/src/pages/macroModel.ts,code:frontend/src/components/MacroSchemePanel.tsx | A:MacroWorkbench | S:自动能力/技能槽仅为本地 UI 状态并注明待接入；执行仍走宏方案接口
+MacroWorkbench.tsx[AU7S]: F:按键宏页：方案面板 + 策略配置列 + 录制面板 + 自动能力/技能策略 + 快速步骤 | R:code:frontend/src/pages/macroModel.ts,code:frontend/src/components/MacroSchemePanel.tsx | A:MacroWorkbench | S:策略配置为本地 UI 配置并注明后端联动待接入；执行走宏方案接口
 MagicBox.tsx[AU6T]: F:魔盒页：功能库页签（内置/工作流）、呼出键与常驻菜单占位、自动嬗变 | R:code:frontend/src/pages/magicBoxModel.ts,code:frontend/src/api/bridge.ts | A:MagicBox | S:常驻菜单联动/呼出键录制未接入时必须标注；工作流页签复用工作流页运行
 Paragon.tsx[AU5T]: F:自动巅峰盘页：盘面/规划/演练、校准识别与自动校准、新手教程弹窗 | R:code:frontend/src/pages/paragonModel.ts,code:frontend/src/api/bridge.ts | A:Paragon | S:教程首次显示并可不再提示；真实点盘需确认；无会员入口
 Settings.tsx[AU5T]: F:设置页：本地开关、全局热键面板与合规信息，无账号/会员/订阅/自动更新开关 | R:code:frontend/src/components/HotkeySettingsPanel.tsx | A:Settings | S:不得新增自动更新检查、埋点或账号相关开关；所有开关只影响本地行为
@@ -437,7 +437,7 @@ compassModel.ts[AU5T]: F:自动罗盘展示模型：动作中文标签与状态�
 damageModel.ts[AU5T]: F:伤害对比展示模型：百分比格式、结论色调、数值解析、词缀摘要、计算过程摘要 | R:code:frontend/src/pages/DamageCompare.tsx | A:describeResult,formatDelta,affixSummary | S:计算过程必须包含得分与条件词条说明；纯函数便于单测
 helltideModel.ts[AU5T]: F:地狱狂潮展示模型：进度摘要（波次/塔/以太/供奉）与百分比 | R:code:frontend/src/pages/WorldMap.tsx | A:formatHelltideProgress,helltidePercent | S:百分比夹取 0–100；纯函数便于 node --test 单测
 hotkeyModel.ts[AU5T]: F:热键页模型：动作白名单/标签、录键规范化与展示 | R:code:frontend/src/components/HotkeySettingsPanel.tsx | A:HOTKEY_ACTIONS,actionLabel,normalizeMainKey | S:前端动作白名单必须与桥端一致（含 compass-toggle）；不支持键回退不臆造
-macroModel.ts[AU5T]: F:按键宏页模型：自动能力清单、技能槽数量与标签、能力状态徽标 | R:code:frontend/src/pages/MacroWorkbench.tsx | A:AUTO_ABILITIES,SKILL_SLOT_COUNT,abilityBadge,slotLabel | S:参数面板/拖拽未接入时必须标注待接入，不得伪装有后端行为
+macroModel.ts[AU5T]: F:按键宏页模型：自动能力、技能槽、触发/输出方式、连招摘要与空态提示 | R:code:frontend/src/pages/MacroWorkbench.tsx,code:frontend/src/components/MacroSchemePanel.tsx | A:TRIGGER_MODES,OUTPUT_MODES,comboSummary,COMBO_EMPTY_HINT | S:手柄/G HUB 未接入时必须标注并禁用；摘要只反映已保存的连招字段
 magicBoxModel.ts[AU5T]: F:魔盒展示模型：进度摘要/百分比、功能徽标、常驻菜单与功能库摘要 | R:code:frontend/src/pages/MagicBox.tsx | A:MENU_TOGGLES,featureSummary,featureBadge | S:预留位数量不得为负；纯函数便于 node --test 单测
 mapModel.ts[AU5T]: F:地图页展示模型：POI 配色、坐标缩放、寻路/定位/导航摘要、信标颜色与摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:hexToRgba,beaconSummary,formatNavStatus | S:非法颜色回退金色；信标距离取整；纯函数便于 node --test 单测
 paragonModel.ts[AU5T]: F:巅峰盘展示模型：节点配色、规划摘要、执行状态摘要 | R:code:frontend/src/pages/Paragon.tsx | A:nodeColor,planSummary,formatParagonProgress | S:起始节点优先着色；纯函数便于 node --test 单测

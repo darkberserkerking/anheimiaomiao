@@ -288,6 +288,7 @@ export type MacroScheme = {
   enabled: boolean;
   rotationSteps?: MacroRotationStep[];
   timedActions?: MacroTimedAction[];
+  rotationTimingMode?: string;
   skillSlot?: { key?: string; [key: string]: unknown };
   trigger?: Record<string, unknown>;
   [key: string]: unknown;

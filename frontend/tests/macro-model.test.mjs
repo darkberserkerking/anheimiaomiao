@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 
 import {
   AUTO_ABILITIES,
+  COMBO_EMPTY_HINT,
+  OUTPUT_MODES,
   SKILL_SLOT_COUNT,
+  TRIGGER_MODES,
   abilityBadge,
+  comboSummary,
   slotLabel,
 } from '../src/pages/macroModel.ts';
 
@@ -23,4 +27,15 @@ test('技能槽数量与标签', () => {
 test('自动能力徽标', () => {
   assert.deepEqual(abilityBadge(true), { label: '开启', className: 'bg-[#e8f7ef] text-[#1f8a57]' });
   assert.deepEqual(abilityBadge(false), { label: '关闭', className: 'bg-[#eef1f6] text-[#6f7478]' });
+});
+
+test('连招循环摘要与空态提示', () => {
+  assert.equal(comboSummary([{ enabled: true }, { enabled: false }, {}], true), '2/3 步启用 · 拟人节奏开');
+  assert.match(COMBO_EMPTY_HINT, /拖入技能生成连招循环步骤条/);
+});
+
+test('触发/输出方式选项（手柄/G HUB 禁用）', () => {
+  assert.equal(TRIGGER_MODES.length, 2);
+  assert.equal(OUTPUT_MODES[0].label, '标准输入');
+  assert.equal(OUTPUT_MODES.filter((item) => item.disabled).length, 2);
 });

@@ -25,3 +25,26 @@ export function slotLabel(index: number, names: string[]): string {
   const name = names[index]?.trim();
   return name && name.length > 0 ? name : `技能槽 ${index + 1}（空）`;
 }
+
+export const TRIGGER_MODES: Array<{ value: string; label: string }> = [
+  { value: 'hold', label: '按住' },
+  { value: 'toggle', label: '点击' },
+];
+
+export const OUTPUT_MODES: Array<{ value: string; label: string; disabled?: boolean }> = [
+  { value: 'standard', label: '标准输入' },
+  { value: 'gamepad', label: '手柄（待接入）', disabled: true },
+  { value: 'ghub', label: 'G HUB（待接入）', disabled: true },
+];
+
+export const COMBO_EMPTY_HINT = '拖入技能生成连招循环步骤条（当前可先点“+ 步骤”）';
+
+/** 连招循环摘要。 */
+export function comboSummary(
+  steps: Array<{ enabled?: boolean }>,
+  humanize: boolean,
+): string {
+  const enabled = steps.filter((step) => step.enabled !== false).length;
+  const rhythm = humanize ? '拟人节奏开' : '拟人节奏关';
+  return `${enabled}/${steps.length} 步启用 · ${rhythm}`;
+}
