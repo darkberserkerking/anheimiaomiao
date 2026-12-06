@@ -8,6 +8,7 @@ import {
   nextPosition,
   toWorkflowIR,
   uniqueNodeId,
+  layoutNodes,
 } from '../src/pages/workflowModel.ts';
 
 test('默认配置与未知类型', () => {
@@ -81,4 +82,31 @@ test('连线校验', () => {
   assert.equal(connectionError(edges, '', 'b'), '连线需要两个不同节点');
   assert.equal(connectionError(edges, 'a', 'b'), '该连线已存在');
   assert.equal(connectionError(edges, 'b', 'a'), null);
+});
+
+test('自动整理按 3 列网格排布', () => {
+  const nodes = [
+    { id: 'a', x: 0, y: 0 },
+    { id: 'b', x: 0, y: 0 },
+    { id: 'c', x: 0, y: 0 },
+    { id: 'd', x: 0, y: 0 },
+  ];
+  const arranged = layoutNodes(nodes);
+  assert.deepEqual(
+    arranged.map((node) => [node.x, node.y]),
+    [
+      [40, 40],
+      [260, 40],
+      [480, 40],
+      [40, 190],
+    ],
+  );
+  assert.equal(arranged[0].id, 'a');
+});
+
+test('自动整理不修改原数组', () => {
+  const nodes = [{ id: 'a', x: 9, y: 9 }];
+  const arranged = layoutNodes(nodes);
+  assert.notEqual(arranged, nodes);
+  assert.equal(nodes[0].x, 9);
 });

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-06T12:32:39Z",
+  "updatedAt": "2026-12-06T12:36:57Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "937e5beb026655a9ab4bc4cb9026a9df3ddc19ac2b0d78d9970b673a63b158c0",
-      "normalizedSha256": "e0a84c9850d8bda1eb4b5af8ca852651dbd6c7e8db0cfa9cfafc6b024c2cf2f1",
-      "size": 67701
+      "sha256": "8d6dc6bd4cf8945ff21bda7956a332cfe0d1a375adceb17c4024f471c63ef2b6",
+      "normalizedSha256": "a656bc476d47a76ae300fa4a075c943e4b062e1575b4f9d926c386d2c9eb888b",
+      "size": 68544
     },
     "Cargo.lock": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "5c245aa39d4c543faf0e59b61cacbaaa8a4e43b45b6cad68167947f0bede356a",
-      "normalizedSha256": "5c245aa39d4c543faf0e59b61cacbaaa8a4e43b45b6cad68167947f0bede356a",
-      "size": 104359
+      "sha256": "719ae149397ffa901463924dc00c3ea5ac93b78af3b20f95793b88c69ccd1403",
+      "normalizedSha256": "719ae149397ffa901463924dc00c3ea5ac93b78af3b20f95793b88c69ccd1403",
+      "size": 104336
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1547,9 +1547,9 @@
     },
     "docs/FEATURES.md": {
       "role": "index",
-      "sha256": "3b69731a6f7cb03664e6ad4030cdd96aab5b881087fc3d89e8e942a1a56f28b3",
-      "normalizedSha256": "3b69731a6f7cb03664e6ad4030cdd96aab5b881087fc3d89e8e942a1a56f28b3",
-      "size": 20193
+      "sha256": "5fa3730206a8e9cfc1e5756b25adaf16001f148e30e59e0e54c4df0eaaae2a46",
+      "normalizedSha256": "5fa3730206a8e9cfc1e5756b25adaf16001f148e30e59e0e54c4df0eaaae2a46",
+      "size": 20266
     },
     "docs/IMPLEMENTATION-MATRIX.md": {
       "role": "index",
@@ -1829,9 +1829,9 @@
     },
     "frontend/src/pages/WorkflowEditor.tsx": {
       "role": "index",
-      "sha256": "0b2cd69d383f0dd85838b53d4cef3753a5e53b1e8c92901a1c758e8f6b40f3e4",
-      "normalizedSha256": "0b2cd69d383f0dd85838b53d4cef3753a5e53b1e8c92901a1c758e8f6b40f3e4",
-      "size": 18879
+      "sha256": "bd5a997add38f201613ba6b5ac4df340689bf7fa7bb0b3b850ce72f72ac6ea9f",
+      "normalizedSha256": "bd5a997add38f201613ba6b5ac4df340689bf7fa7bb0b3b850ce72f72ac6ea9f",
+      "size": 22921
     },
     "frontend/src/pages/WorldMap.tsx": {
       "role": "index",
@@ -1901,9 +1901,9 @@
     },
     "frontend/src/pages/workflowModel.ts": {
       "role": "index",
-      "sha256": "a462c1bd9e530460d76a38e7b5f819195eaace2dc2b516dcebc11c49bbdcab32",
-      "normalizedSha256": "a462c1bd9e530460d76a38e7b5f819195eaace2dc2b516dcebc11c49bbdcab32",
-      "size": 4652
+      "sha256": "d5058e6416f13069e8ee76680e1f313d5ba8ad2329b01bb80d78ab6250b6b8d2",
+      "normalizedSha256": "d5058e6416f13069e8ee76680e1f313d5ba8ad2329b01bb80d78ab6250b6b8d2",
+      "size": 5088
     },
     "frontend/src/ui/Toast.tsx": {
       "role": "index",
@@ -3269,7 +3269,7 @@
     },
     "code:frontend/src/pages/WorkflowEditor.tsx": {
       "tag": "AU6T",
-      "fSha256": "6e43f1524a0963bc9050e3c279acc7e0a11082547fb0cf93517fe44738f8ee3e"
+      "fSha256": "d9a1cc8d60ce8a888da48a3cb0bb156db40b11e7490b2eebd103d9b58cd07b2e"
     },
     "code:frontend/src/pages/WorldMap.tsx": {
       "tag": "AU6T",
@@ -3317,7 +3317,7 @@
     },
     "code:frontend/src/pages/workflowModel.ts": {
       "tag": "AU5T",
-      "fSha256": "72284324c882e2b1f1ee9499e5f99227032a64b217c278c141d65526b60fea6c"
+      "fSha256": "96a69bf00e17c933197f6d7ba33ea21e79b52f7ea8ba8aa3c822d796df4475d3"
     },
     "code:frontend/src/ui/Toast.tsx": {
       "tag": "AU5S",

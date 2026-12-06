@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import DebugLogWindow from '../components/DebugLogWindow';
 import WorkflowCanvas, { type CanvasEdge } from '../components/WorkflowCanvas';
@@ -20,6 +20,7 @@ import {
   connectionError,
   defaultConfig,
   fromWorkflowIR,
+  layoutNodes,
   KIND_LABELS,
   KIND_OPTIONS,
   nextPosition,
@@ -47,6 +48,12 @@ export default function WorkflowEditor() {
   const [newKind, setNewKind] = useState('timer');
   const [connectFrom, setConnectFrom] = useState('');
   const [connectTo, setConnectTo] = useState('');
+  const [enabled, setEnabled] = useState(false);
+  const historyRef = useRef<Array<{ nodes: EditorNode[]; edges: CanvasEdge[] }>>([]);
+  const historyIndexRef = useRef(-1);
+  const restoringRef = useRef(false);
+  const [historyTick, setHistoryTick] = useState(0);
+  const importRef = useRef<HTMLInputElement | null>(null);
 
   const selected = useMemo(
     () => nodes.find((node) => node.id === selectedId) ?? null,
@@ -56,6 +63,49 @@ export default function WorkflowEditor() {
   const log = useCallback((line: string) => {
     setLogs((current) => [...current.slice(-199), line]);
   }, []);
+
+  useEffect(() => {
+    if (restoringRef.current) {
+      restoringRef.current = false;
+      return;
+    }
+    const stack = historyRef.current.slice(0, historyIndexRef.current + 1);
+    stack.push({ nodes, edges });
+    if (stack.length > 100) stack.shift();
+    historyRef.current = stack;
+    historyIndexRef.current = stack.length - 1;
+    setHistoryTick((value) => value + 1);
+  }, [nodes, edges]);
+
+  const canUndo = historyIndexRef.current > 0 && historyTick >= 0;
+  const canRedo = historyIndexRef.current >= 0 && historyIndexRef.current < historyRef.current.length - 1;
+
+  const undo = useCallback(() => {
+    if (historyIndexRef.current <= 0) return;
+    historyIndexRef.current -= 1;
+    const snapshot = historyRef.current[historyIndexRef.current];
+    restoringRef.current = true;
+    setNodes(snapshot.nodes);
+    setEdges(snapshot.edges);
+    setHistoryTick((value) => value + 1);
+    log('撤销');
+  }, [log]);
+
+  const redo = useCallback(() => {
+    if (historyIndexRef.current >= historyRef.current.length - 1) return;
+    historyIndexRef.current += 1;
+    const snapshot = historyRef.current[historyIndexRef.current];
+    restoringRef.current = true;
+    setNodes(snapshot.nodes);
+    setEdges(snapshot.edges);
+    setHistoryTick((value) => value + 1);
+    log('重做');
+  }, [log]);
+
+  const arrange = useCallback(() => {
+    setNodes((current) => layoutNodes(current));
+    log('已自动整理节点布局');
+  }, [log]);
 
   const refreshList = useCallback(async () => {
     try {
@@ -342,6 +392,51 @@ export default function WorkflowEditor() {
         <button type="button" className={BUTTON} onClick={newWorkflow}>
           新建
         </button>
+        <label className="flex items-center gap-1 text-xs text-slate-300">
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={(event) => setEnabled(event.target.checked)}
+          />
+          启用
+        </label>
+        <button type="button" className={BUTTON} onClick={undo} disabled={!canUndo}>
+          撤销
+        </button>
+        <button type="button" className={BUTTON} onClick={redo} disabled={!canRedo}>
+          重做
+        </button>
+        <button type="button" className={BUTTON} onClick={() => importRef.current?.click()}>
+          导入
+        </button>
+        <button type="button" className={BUTTON} onClick={arrange}>
+          整理
+        </button>
+        <input
+          ref={importRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            void file.text().then((text) => {
+              try {
+                const parsed = JSON.parse(text) as WorkflowIR;
+                if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.nodes)) {
+                  setError('导入失败：不是合法工作流 JSON');
+                  return;
+                }
+                applyWorkflow('', parsed);
+                setError('');
+                log(`已导入工作流草稿：${parsed.name ?? file.name}（记得保存）`);
+              } catch (caught) {
+                setError(`导入失败：${caught instanceof Error ? caught.message : String(caught)}`);
+              }
+            });
+            event.target.value = '';
+          }}
+        />
         <button type="button" className={BUTTON} onClick={() => void saveWorkflow()} disabled={busy}>
           保存
         </button>
@@ -520,6 +615,14 @@ export default function WorkflowEditor() {
           <DebugLogWindow lines={logs} onClear={() => setLogs([])} />
         </aside>
       </div>
+
+      <footer className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-400">
+        <span>状态：{statusLabel}</span>
+        <span>节点 {nodes.length} · 连线 {edges.length}</span>
+        <span>输入：标准输入</span>
+        <span>启用：{enabled ? '是（触发器联动待接入）' : '否'}</span>
+        <span className="ml-auto">快捷操作：空格+拖拽移动画布 · 中键拖拽 · 双击节点改名</span>
+      </footer>
     </main>
   );
 }

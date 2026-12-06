@@ -430,7 +430,7 @@ Paragon.tsx[AU5T]: F:自动巅峰盘页：盘面/规划/演练、校准识别与
 Settings.tsx[AU5T]: F:设置页：本地开关、全局热键面板与合规信息，无账号/会员/订阅/自动更新开关 | R:code:frontend/src/components/HotkeySettingsPanel.tsx | A:Settings | S:不得新增自动更新检查、埋点或账号相关开关；所有开关只影响本地行为
 ToolPages.tsx[AU7S]: F:轻量工具页集合：伤害对比、消息通知、截图录屏、巅峰盘 | R:code:frontend/src/pages/Home.tsx | A:DamageCompare,NotifyPanel,CapturePanel,ParagonPanel | S:四个组件共用同一文件，改动单个组件不要影响其它三个的导出名
 Toolbox.tsx[AU5T]: F:工具箱：三张主卡与六个更多工具入口 | R:code:frontend/src/pages/Home.tsx | A:Toolbox | S:卡片跳转 id 必须是 ViewId 的合法值
-WorkflowEditor.tsx[AU6T]: F:工作流页面：接桥的列表/加载/画布编辑/节点属性/连线/保存/校验/演练/运行/停止/状态轮询 | R:code:frontend/src/pages/workflowModel.ts,code:frontend/src/api/bridge.ts | A:WorkflowEditor | S:只调本地桥 127.0.0.1；运行需先保存；无云端/广场/会员入口；错误必须展示，不得静默成功
+WorkflowEditor.tsx[AU6T]: F:工作流页面：列表/加载/画布编辑/属性/连线/保存/校验/演练/运行/状态；工具栏（启用/撤销重做/导入/整理）与底部状态栏 | R:code:frontend/src/pages/workflowModel.ts,code:frontend/src/api/bridge.ts | A:WorkflowEditor | S:只调本地桥 127.0.0.1；运行需先保存；导入仅载入草稿需保存；无云端/广场/会员入口；错误必须展示
 WorldMap.tsx[AU6T]: F:地图/导航页：地图指引/箭头指引双页签、信标、地图/图层/路径/行走/定位/罗盘/狂潮 | R:code:frontend/src/pages/mapModel.ts,code:frontend/src/api/bridge.ts | A:WorldMap | S:双页签只切换视图，不停止运行中的指引；信标失败需明确报错；按住行走需标注待接入；无会员入口
 antiCensorModel.ts[AU5T]: F:反和谐页展示模型：计划状态/摘要与备份时间格式化 | R:code:frontend/src/pages/AntiCensor.tsx | A:planStatusLabel,summarizePlan,formatBackupTime | S:不可执行计划必须明显标注；警告拼入摘要；纯函数便于 node --test 单测
 compassModel.ts[AU5T]: F:自动罗盘展示模型：动作中文标签与状态摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:compassActionLabel,formatCompassStatus | S:未知动作回退原文；角度/距离取整展示；纯函数便于 node --test 单测
@@ -442,7 +442,7 @@ magicBoxModel.ts[AU5T]: F:魔盒展示模型：进度/功能徽标、常驻菜�
 mapModel.ts[AU5T]: F:地图页展示模型：POI 配色、坐标缩放、寻路/定位/导航摘要、信标颜色与摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:hexToRgba,beaconSummary,formatNavStatus | S:非法颜色回退金色；信标距离取整；纯函数便于 node --test 单测
 paragonModel.ts[AU5T]: F:巅峰盘展示模型：节点配色、规划摘要、执行状态摘要 | R:code:frontend/src/pages/Paragon.tsx | A:nodeColor,planSummary,formatParagonProgress | S:起始节点优先着色；纯函数便于 node --test 单测
 recorderModel.ts[AU5T]: F:录制面板展示模型：时长格式化、录制状态摘要、导出/忽略统计摘要 | R:code:frontend/src/components/RecorderPanel.tsx | A:formatDuration,recorderSummary,exportSummary | S:纯函数便于 node --test 单测；负数/NaN 时长按 0ms；摘要必须包含忽略统计
-workflowModel.ts[AU5T]: F:工作流编辑器模型：编辑态↔IR 序列化、默认配置、自动布局、节点 id 去重与连线校验 | R:code:frontend/src/pages/WorkflowEditor.tsx,code:frontend/src/components/WorkflowCanvas.tsx,code:frontend/src/api/bridge.ts | A:toWorkflowIR,fromWorkflowIR,defaultConfig,nextPosition,uniqueNodeId,connectionError | S:画布位置写入 config.ui，不污染节点字段；类型引用仅编译期；纯函数便于 node --test 单测
+workflowModel.ts[AU5T]: F:工作流编辑器模型：编辑态↔IR 序列化、默认配置、自动布局（layoutNodes）、节点 id 去重与连线校验 | R:code:frontend/src/pages/WorkflowEditor.tsx,code:frontend/src/components/WorkflowCanvas.tsx | A:layoutNodes,toWorkflowIR,fromWorkflowIR,connectionError | S:layoutNodes 不得修改原数组；3 列网格坐标固定；纯函数便于单测
 
 ===/<repository>/frontend/src/ui/===
 Toast.tsx[AU5S]: F:全局轻提示：成功/失败/信息三色，带进出场动画与自动消失 | R:code:frontend/src/ui/sound.ts | A:ToastProvider,useToast | S:最多同时显示 3 条、错误 4.2s 成功 2.6s；提示不得替代页内错误详情

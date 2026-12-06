@@ -139,3 +139,17 @@ export function fromWorkflowIR(workflow: WorkflowIR): {
   }));
   return { nodes, edges };
 }
+
+/** 自动整理：按顺序排成网格（3 列），返回新节点数组。 */
+export function layoutNodes<T extends { x: number; y: number }>(nodes: T[]): T[] {
+  const COLUMNS = 3;
+  const GAP_X = 220;
+  const GAP_Y = 150;
+  const ORIGIN_X = 40;
+  const ORIGIN_Y = 40;
+  return nodes.map((node, index) => ({
+    ...node,
+    x: ORIGIN_X + (index % COLUMNS) * GAP_X,
+    y: ORIGIN_Y + Math.floor(index / COLUMNS) * GAP_Y,
+  }));
+}
