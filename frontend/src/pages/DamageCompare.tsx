@@ -5,6 +5,7 @@ import {
   damageClear,
   damageCompare,
   damageHistory,
+  damageHudHide,
   damageParseTooltip,
   type DamageCatalogEntry,
   type DamageCompareResult,
@@ -128,6 +129,7 @@ export default function DamageCompare() {
   const [ocrText, setOcrText] = useState('');
   const [ocrBusy, setOcrBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [hudEnabled, setHudEnabled] = useState(true);
 
   const refreshHistory = useCallback(async () => {
     try {
@@ -171,6 +173,7 @@ export default function DamageCompare() {
         after: payloadAfter,
         label: `${label || '对比'} · ${slot}`,
         damageType,
+        hud: hudEnabled,
       });
       if (!value.ok) {
         setError(value.error ?? '对比失败');
@@ -183,7 +186,7 @@ export default function DamageCompare() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     }
-  }, [after, before, damageType, label, refreshHistory, slot, toInput]);
+  }, [after, before, damageType, hudEnabled, label, refreshHistory, slot, toInput]);
 
   const clearHistory = useCallback(async () => {
     try {
@@ -299,8 +302,27 @@ export default function DamageCompare() {
           onChange={(event) => setLabel(event.target.value)}
           placeholder="对比标签（装备名等）"
         />
+        <label className="flex items-center gap-1 text-sub">
+          <input
+            type="checkbox"
+            checked={hudEnabled}
+            onChange={(event) => setHudEnabled(event.target.checked)}
+          />
+          HUD 悬浮卡
+        </label>
         <button type="button" className={BUTTON} onClick={() => void runCompare()}>
           开始对比
+        </button>
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() => {
+            void damageHudHide()
+              .then(() => setNotice('已隐藏对比 HUD 卡'))
+              .catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
+          }}
+        >
+          隐藏 HUD
         </button>
       </div>
 

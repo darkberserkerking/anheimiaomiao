@@ -489,8 +489,23 @@ export function damageCompare(payload: {
   after: DamageAffixInput[];
   label?: string;
   damageType?: string;
+  hud?: boolean;
 }): Promise<DamageCompareResult> {
   return request('/api/damage/compare', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function damageHudHide(): Promise<{ ok: boolean; error?: string }> {
+  return request('/api/damage/hud/hide', { method: 'POST', body: '{}' });
+}
+
+export function damageHudStatus(): Promise<{
+  ok: boolean;
+  showing: boolean;
+  text: string;
+  detail: string;
+  error: string | null;
+}> {
+  return request('/api/damage/hud/status');
 }
 
 export function damageHistory(): Promise<{ ok: boolean; history: DamageHistoryEntry[] }> {

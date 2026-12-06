@@ -312,7 +312,19 @@
   - 底部新增状态栏：运行状态、节点/连线数、输入方式（标准输入）、启用状态与快捷操作提示；
   - `workflowModel` 新增 `layoutNodes` 纯函数（不修改原数组）。
 
+- **伤害对比 HUD 悬浮卡（UI-6）**：新增 `damage_hud.rs` 与
+  `/api/damage/hud/show|hide|status`：
+  - 对比完成后在游戏内 HUD 显示「伤害对比 · 结论 / 前后得分（+x%）/ 条件词条未计入」；
+  - `POST /api/damage/compare` 带 `hud:true` 时自动更新悬浮卡；覆盖层不可用时静默失败，不影响对比；
+  - 前端对比页新增「HUD 悬浮卡」开关与「隐藏 HUD」按钮。
+
 ### 验证
+
+**伤害对比 HUD**
+- 单测 3 个：升级卡文案、条件词条+负变化、小数分数显示。
+- 实机：`compare`（10%→12%，hud=true）→ `hud/status` `showing=true,
+  text=伤害对比 · 明显提升, detail=10 → 12（+20.0%）`；`hide` → ok。
+- 前端构建、模型单测 48 通过；全仓 `cargo test`/`clippy` 通过。
 
 **工作流工具栏**
 - 前端模型单测新增 2 个（3 列网格布局坐标、不修改原数组），合计 **48 通过**；

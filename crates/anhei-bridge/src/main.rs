@@ -10,6 +10,7 @@ mod background_input;
 mod capture_protection;
 mod clicker;
 mod damage_compare_api;
+mod damage_hud;
 mod anti_censor_api;
 mod auto_compass;
 mod compass_hud;
@@ -330,6 +331,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/magicbox/transmute/stop") => Response::json(200, &magic_box::stop_handler(request)),
         ("GET", "/api/magicbox/transmute/status") => Response::json(200, &magic_box::status_handler(request)),
         ("POST", "/api/damage/parse-tooltip") => Response::json(200, &tooltip_parse::parse_tooltip_handler(request)),
+        ("POST", "/api/damage/hud/show") => Response::json(200, &damage_hud::show_handler(request)),
+        ("POST", "/api/damage/hud/hide") => Response::json(200, &damage_hud::hide_handler(request)),
+        ("GET", "/api/damage/hud/status") => Response::json(200, &damage_hud::status()),
         ("POST", "/api/damage/compare") => Response::json(200, &damage_compare_api::compare_handler(request)),
         ("GET", "/api/damage/catalog") => Response::json(200, &damage_compare_api::catalog_handler(request)),
         ("GET", "/api/damage/history") => Response::json(200, &damage_compare_api::history_handler(request)),

@@ -337,6 +337,24 @@ pub fn compare_handler(request: &crate::Request) -> Value {
         .get("damageType")
         .and_then(|item| item.as_str())
         .unwrap_or("物理");
+    let hud_shown = value
+        .get("hud")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(false);
+    if hud_shown {
+        let ignored: Vec<String> = outcome
+            .ignored_conditional
+            .iter()
+            .filter_map(|item| item.get("name").and_then(|name| name.as_str()).map(str::to_owned))
+            .collect();
+        let _ = crate::damage_hud::show(
+            &outcome.verdict,
+            outcome.before_score,
+            outcome.after_score,
+            outcome.delta_percent,
+            &ignored,
+        );
+    }
     let entry = json!({
         "atMs": now_ms(),
         "label": label,

@@ -36,7 +36,8 @@ bmp.rs[ID7S]: F:BMP 解码：24/32 位、行对齐、自下而上行序转 RGBA 
 capture_protection.rs[KA6T]: F:覆盖层捕获保护状态机：期望值/已应用值，避免重复调用显示亲和性 API | R:code:crates/anhei-bridge/src/overlay_d3d.rs,code:crates/anhei-bridge/src/win.rs | A:CaptureProtection,plan,mark_applied,current | S:同值不重复调用系统 API；窗口重建后由绘制路径重新应用；状态机本身不触碰 Win32
 clicker.rs[KA6T]: F:鼠标连点器参数解析与触发门控：按钮/间隔/模式/前台/按住触发键 | R:code:crates/anhei-bridge/src/win.rs,code:crates/anhei-bridge/src/main.rs | A:ClickerConfig,ClickMode,should_fire | S:间隔夹到 1..60000ms；foregroundOnly 必须带 title；holdTrigger 必须带 triggerVk；纯逻辑不执行输入
 compass_hud.rs[KA6T]: F:自动罗盘 HUD 状态卡：运行/暂停文案、动作角度距离与显示/隐藏状态 | R:code:crates/anhei-bridge/src/auto_compass.rs,code:crates/anhei-bridge/src/overlay_d3d.rs | A:/api/compass/hud/status,render,hide,status | S:覆盖层不可用时不得影响罗盘主流程；状态卡只显示本地状态，不渲染游戏内敏感信息
-damage_compare_api.rs[KA6T]: F:装备伤害对比：本地词缀权重模型、条件词条单独参考、历史 50 条与目录查询 | R:code:crates/anhei-bridge/src/main.rs,code:data/offline/affixes.json | A:/api/damage/compare,/api/damage/catalog,/api/damage/history,affix_weight,compare | S:条件触发词条不计入总分只列参考；历史最多 50 条并原子写；只读本地离线词缀目录，不联网
+damage_compare_api.rs[KA6T]: F:装备伤害对比：本地权重模型、历史与 tooltip 解析入口（hud:true 自动更新悬浮卡） | R:code:crates/anhei-bridge/src/damage_hud.rs | A:/api/damage/compare,compare_handler | S:HUD 失败不得导致对比失败；条件词条只单列不臆测数值
+damage_hud.rs[KA6T]: F:伤害对比 HUD 悬浮卡：结论文案/前后得分/条件词条与显示隐藏状态 | R:code:crates/anhei-bridge/src/damage_compare_api.rs,code:crates/anhei-bridge/src/overlay_d3d.rs | A:/api/damage/hud/show,/api/damage/hud/hide,/api/damage/hud/status,format_card | S:覆盖层不可用时不得影响对比主流程；只显示本地计算结果，不渲染账号/会员信息
 drivers.rs[IR6M]: F:驱动文件探测：Interception/kmhid 是否安装（只读） | R:code:crates/anhei-bridge/src/input_driver.rs | A:status,driver_installed,probe | S:只读 System32\drivers 下的文件；不加载、不卸载驱动
 frame_dedupe.rs[KA6T]: F:HUD 帧去重：FNV-1a 像素签名，位置/尺寸/内容不变则跳过提交 | R:code:crates/anhei-bridge/src/overlay_d3d.rs | A:FrameStamp,hash_pixels,stamp,should_present | S:比较位置与尺寸与像素哈希；首帧必定呈现；隐藏后必须清空签名，否则同内容无法复显
 gpu_match.hlsl[KA7T]: F:ZNCC 计算着色器：每个线程算一个候选窗口，分数写入 RWStructuredBuffer | R:code:crates/anhei-bridge/src/gpu_match.rs | A:main(cs_5_0) | S:必须用经典 cbuffer 语法（fxc 不认 ConstantBuffer<T>）；文件不得带 UTF-8 BOM；region 必须不小于模板
@@ -55,7 +56,7 @@ json_path.rs[KA6T]: F:JSON 按路径取值：点/下标路径、缺失返回未�
 macro_plan.rs[KA7S]: F:宏计划解析与校验：点击/按键/等待/移动，含进度结构 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:parse,Plan,Step,Progress | S:steps 最多 200、repeat 1~100、坐标 0~16384、点击 1~200 且间隔 10~5000ms；纯函数可测，不触发真实输入
 macro_scheme.rs[KA6T]: F:宏方案桥接口：本地存储与按方案运行（Scheduler 时间线/定时/循环/兼容-极速/dryRun 演练） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/macro/scheme/list,/api/macro/scheme/save,/api/macro/scheme/run,/api/macro/scheme/status | S:只读写 data/macro 与 127.0.0.1；运行需方案启用与 confirm:true；dryRun 用 MockBackend 不注入真实输入；同一时间只允许一个方案运行
 magic_box.rs[KA6T]: F:魔盒助手：功能卡 + 自动嬗变状态机（演练槽位/真实视觉检测） | R:code:crates/anhei-bridge/src/slot_grid.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/magicbox/features,TransmuteSession,detect_backpack_occupancy | S:真实模式必须用视觉检测；演练用 simulateSlots；真实点击执行待接入；未接入功能标注 planned
-main.rs[IN8S]: F:本机回环 HTTP 桥：视觉/输入/工作流/宏/工具/地图/罗盘/狂潮/巅峰盘（校准/HUD）/反和谐 | R:code:crates/anhei-bridge/src/paragon_hud.rs,code:crates/anhei-bridge/src/paragon_vision.rs | A:/api/paragon/auto-calibrate,/api/paragon/hud/status,/api/paragon/* | S:HUD 让位只在本机；只绑 127.0.0.1
+main.rs[IN8S]: F:本机回环 HTTP 桥：视觉/输入/工作流/宏/工具/地图/罗盘/狂潮/巅峰盘/反和谐/伤害 HUD | R:code:crates/anhei-bridge/src/damage_hud.rs,code:crates/anhei-bridge/src/damage_compare_api.rs | A:/api/damage/hud/show,/api/damage/hud/hide,/api/damage/hud/status | S:只绑 127.0.0.1；HUD 只读本地结果
 map_localize.rs[KA6T]: F:导航人物定位（颜色标记+校准换算）与到站停止/卡住重规划会话 + nav-walk 接口 | R:code:crates/anhei-bridge/src/map_walk.rs,code:crates/anhei-bridge/src/map_nav_api.rs | A:/api/map/localize,/api/map/nav-walk,detect_marker,NavSession | S:默认演练；真实点击需 confirm:true；找不到标记时等待而不是误判到站；重规划有上限
 map_nav_api.rs[KA6T]: F:地图导航：离线区域/POI/地名/巡游路线读取、搜索、路线查询与本地 A* 网格寻路 | R:code:crates/anhei-bridge/src/main.rs,code:data/offline/poi-locations.json,code:data/offline/worm-routes.json | A:/api/map/data,/api/map/search,/api/map/route,/api/map/path,find_path | S:只读 data/offline；无路可走必须明确报错；障碍外扩净空；不联网、无会员限制
 map_walk.rs[KA6T]: F:地图点击行走：世界→屏幕映射、A* 路径步进、演练/真实 confirm 点击、状态与停止 | R:code:crates/anhei-bridge/src/map_nav_api.rs,code:crates/anhei-bridge/src/win.rs | A:/api/map/walk,/api/map/walk/stop,/api/map/walk/status,world_to_screen,WalkSession | S:默认演练；真实点击必须 confirm:true；无路可走明确报错；不联网
@@ -394,7 +395,7 @@ index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/bod
 main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
 
 ===/<repository>/frontend/src/api/===
-bridge.ts[IN7S]: F:前端桥接客户端：宏方案类型（含 rotationTimingMode）与执行/状态接口 | R:code:crates/anhei-bridge/src/macro_scheme.rs | A:MacroScheme,macroSchemeSave,macroSchemeRun | S:rotationTimingMode 必须原样保存/读取；只访问 127.0.0.1:17890
+bridge.ts[IN7S]: F:前端桥接客户端：伤害对比（含 hud 参数与 HUD 隐藏/状态）等 | R:code:crates/anhei-bridge/src/damage_hud.rs | A:damageCompare,damageHudHide,damageHudStatus | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误
 events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
 invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
 types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
@@ -420,7 +421,7 @@ zh-CN.json[AL5T]: F:中文界面文案 | R:- | A:- | S:key 结构必须与 en-US
 AIAssistant.tsx[AU5T]: F:AI 助手页：本地规则判定演示与 BYOK 模式提示，不发网络请求 | R:code:frontend/src/api/invoke.ts | A:AIAssistant | S:默认模式显示 local-rules；不得在页面内直接发起 fetch 或 WebSocket 调用
 AntiCensor.tsx[AU4T]: F:反和谐页：写入项检测、参数输入、计划预览/警告、应用（确认+备份）与备份回滚 | R:code:frontend/src/pages/antiCensorModel.ts,code:frontend/src/api/bridge.ts | A:AntiCensor | S:不得内置资源下载；应用前必须明确确认；启动参数占位符注明待确认；无会员/云端入口
 Clicker.tsx[AU5T]: F:鼠标连点器页：间隔/次数/按键配置与时刻预览 | R:code:crates/anhei-miaomiao-lib/src/application/clicker.rs | A:Clicker | S:前端校验阈值必须与后端一致（10ms / 100000）
-DamageCompare.tsx[AU5T]: F:伤害对比页：监听开关、计算过程、OCR 识别填充、基准与历史 | R:code:frontend/src/pages/damageModel.ts,code:frontend/src/api/bridge.ts | A:DamageCompare | S:监听开关注明自动触发待接入；计算过程与结论分离；条件词条单列
+DamageCompare.tsx[AU5T]: F:伤害对比页：监听开关、计算过程、HUD 悬浮卡开关/隐藏、OCR 识别填充、基准与历史 | R:code:frontend/src/pages/damageModel.ts,code:frontend/src/api/bridge.ts | A:DamageCompare | S:HUD 开关只影响对比请求 hud 字段；隐藏失败需展示错误；无会员入口
 Events.tsx[AU6S]: F:世界事件提醒页：本地时钟倒计时与进行中标记 | R:code:crates/anhei-miaomiao-lib/src/application/world_events_application.rs | A:Events | S:倒计时必须与后端 countdown 同算法；不得引入网络对时
 Home.tsx[AU5T]: F:功能中心入口墙：七个可用功能入口（被删交易入口不再出现） | R:code:frontend/src/components/Sidebar.tsx | A:Home | S:入口集合必须与后端已实现模块一致，不得为已删功能保留入口
 Loot.tsx[AU5T]: F:战利品筛选页：本地规则演示与装等过滤 | R:code:frontend/src/pages/Home.tsx | A:Loot | S:演示规则要与后端 loot_filter 默认规则同构，改规则需两端同步
