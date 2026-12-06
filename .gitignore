@@ -35,3 +35,9 @@ crates/anhei-bridge/mnn_shim/*.obj
 
 # 工作流调试日志（运行时生成）
 workflow-logs/
+
+# 运行时数据（热更/工作流/宏方案/录制等由本机生成，不入库）
+data/hotfix/
+data/workflows/
+data/macro/
+data/recordings/
