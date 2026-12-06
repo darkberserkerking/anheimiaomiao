@@ -440,3 +440,71 @@ export function recordSave(name: string): Promise<{ ok: boolean; path?: string; 
 export function recordClear(): Promise<{ ok: boolean; cleared?: boolean }> {
   return request('/api/record/clear', { method: 'POST', body: '{}' });
 }
+
+// ---------------------------------------------------------------------------
+// 装备伤害对比
+// ---------------------------------------------------------------------------
+
+export type DamageAffixInput = {
+  id?: string;
+  name?: string;
+  value: number;
+  unit?: string;
+  conditional?: boolean;
+};
+
+export type DamageCompareResult = {
+  ok: boolean;
+  beforeScore?: number;
+  afterScore?: number;
+  deltaPercent?: number;
+  verdict?: string;
+  notes?: string[];
+  ignoredConditional?: Array<{ name: string; value: number; reason?: string }>;
+  historyEntry?: DamageHistoryEntry;
+  error?: string;
+};
+
+export type DamageHistoryEntry = {
+  atMs: number;
+  label: string;
+  damageType: string;
+  beforeScore: number;
+  afterScore: number;
+  deltaPercent: number;
+  verdict: string;
+};
+
+export type DamageCatalogEntry = {
+  id: string;
+  name: string;
+  unit: string;
+  affixType: string;
+  confidence: string;
+};
+
+export function damageCompare(payload: {
+  before: DamageAffixInput[];
+  after: DamageAffixInput[];
+  label?: string;
+  damageType?: string;
+}): Promise<DamageCompareResult> {
+  return request('/api/damage/compare', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function damageHistory(): Promise<{ ok: boolean; history: DamageHistoryEntry[] }> {
+  return request('/api/damage/history');
+}
+
+export function damageClear(): Promise<{ ok: boolean; cleared?: boolean }> {
+  return request('/api/damage/clear', { method: 'POST', body: '{}' });
+}
+
+export function damageCatalog(query = ''): Promise<{
+  ok: boolean;
+  count: number;
+  affixes: DamageCatalogEntry[];
+  error?: string;
+}> {
+  return request(`/api/damage/catalog?query=${encodeURIComponent(query)}`);
+}

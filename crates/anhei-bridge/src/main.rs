@@ -9,6 +9,7 @@ mod beacon;
 mod background_input;
 mod capture_protection;
 mod clicker;
+mod damage_compare_api;
 mod bmp;
 mod json_path;
 mod move_path;
@@ -276,6 +277,10 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/hotkey/register") => Response::json(200, &hotkeys::register_handler(request)),
         ("POST", "/api/hotkey/unregister") => Response::json(200, &hotkeys::unregister_handler(request)),
         ("GET", "/api/hotkey/list") => Response::json(200, &hotkeys::list_handler(request)),
+        ("POST", "/api/damage/compare") => Response::json(200, &damage_compare_api::compare_handler(request)),
+        ("GET", "/api/damage/catalog") => Response::json(200, &damage_compare_api::catalog_handler(request)),
+        ("GET", "/api/damage/history") => Response::json(200, &damage_compare_api::history_handler(request)),
+        ("POST", "/api/damage/clear") => Response::json(200, &damage_compare_api::clear_handler(request)),
         ("POST", "/api/record/start") => Response::json(200, &recorder::start_handler(request)),
         ("POST", "/api/record/stop") => Response::json(200, &recorder::stop_handler(request)),
         ("GET", "/api/record/status") => Response::json(200, &recorder::status_handler(request)),
