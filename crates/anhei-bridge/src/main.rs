@@ -7,6 +7,7 @@
 
 mod beacon;
 mod background_input;
+mod capture_protection;
 mod bmp;
 mod json_path;
 mod move_path;
@@ -877,31 +878,47 @@ fn overlay_draw(request: &Request) -> Value {
         .get("fallbackToGdi")
         .and_then(|item| item.as_bool())
         .unwrap_or(true);
+    let hide_from_capture = value
+        .get("hideFromCapture")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(false);
 
     #[cfg(windows)]
     {
         match overlay_d3d::draw(x, y, width, height, &shapes) {
-            Ok(()) => json!({
-                "ok": true,
-                "backend": "d3d",
-                "width": width,
-                "height": height,
-                "shapes": shapes.len(),
-            }),
+            Ok(()) => {
+                let mut response = json!({
+                    "ok": true,
+                    "backend": "d3d",
+                    "width": width,
+                    "height": height,
+                    "shapes": shapes.len(),
+                });
+                match overlay_d3d::apply_capture_policy(hide_from_capture) {
+                    Ok(()) => response["captureProtected"] = json!(hide_from_capture),
+                    Err(error) => response["captureError"] = json!(error),
+                }
+                response
+            }
             Err(error) => {
                 if !fallback_to_gdi {
                     return json!({ "ok": false, "error": error });
                 }
                 let summary = format!("D3D 绘制不可用：{error}");
                 match overlay::show(&summary, x, y, width as i32, height.min(48) as i32, 220) {
-                    Ok(()) => json!({
-                        "ok": true,
-                        "backend": "gdi",
-                        "fallback": error,
-                        "width": width,
-                        "height": height,
-                        "shapes": shapes.len(),
-                    }),
+                    Ok(()) => {
+                        let capture = overlay::set_capture_excluded(hide_from_capture);
+                        json!({
+                            "ok": true,
+                            "backend": "gdi",
+                            "fallback": error,
+                            "width": width,
+                            "height": height,
+                            "shapes": shapes.len(),
+                            "captureProtected": capture.is_ok() && hide_from_capture,
+                            "captureError": capture.err(),
+                        })
+                    }
                     Err(gdi_error) => json!({ "ok": false, "error": format!("{error}；GDI 回退也失败：{gdi_error}") }),
                 }
             }
@@ -970,6 +987,10 @@ fn overlay_hud(request: &Request) -> Value {
         .get("fallbackToGdi")
         .and_then(|item| item.as_bool())
         .unwrap_or(true);
+    let hide_from_capture = value
+        .get("hideFromCapture")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(false);
 
     #[cfg(windows)]
     {
@@ -978,23 +999,39 @@ fn overlay_hud(request: &Request) -> Value {
             Err(error) => return json!({ "ok": false, "error": error }),
         };
         match overlay_d3d::draw_hud(&spec) {
-            Ok((x, y)) => json!({
-                "ok": true,
-                "backend": "d3d",
-                "hud": true,
-                "x": x,
-                "y": y,
-                "width": spec.width,
-                "height": spec.height,
-                "progress": spec.progress,
-            }),
+            Ok((x, y)) => {
+                let mut response = json!({
+                    "ok": true,
+                    "backend": "d3d",
+                    "hud": true,
+                    "x": x,
+                    "y": y,
+                    "width": spec.width,
+                    "height": spec.height,
+                    "progress": spec.progress,
+                });
+                match overlay_d3d::apply_capture_policy(hide_from_capture) {
+                    Ok(()) => response["captureProtected"] = json!(hide_from_capture),
+                    Err(error) => response["captureError"] = json!(error),
+                }
+                response
+            }
             Err(error) => {
                 if !fallback_to_gdi {
                     return json!({ "ok": false, "error": error });
                 }
                 let summary = format!("{}｜{}", spec.text, spec.detail);
                 match overlay::show(&summary, 24, 24, 520, 48, 220) {
-                    Ok(()) => json!({ "ok": true, "backend": "gdi", "fallback": error }),
+                    Ok(()) => {
+                        let capture = overlay::set_capture_excluded(hide_from_capture);
+                        json!({
+                            "ok": true,
+                            "backend": "gdi",
+                            "fallback": error,
+                            "captureProtected": capture.is_ok() && hide_from_capture,
+                            "captureError": capture.err(),
+                        })
+                    }
                     Err(gdi_error) => json!({ "ok": false, "error": format!("{error}；GDI 回退也失败：{gdi_error}") }),
                 }
             }

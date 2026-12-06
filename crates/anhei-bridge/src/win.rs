@@ -19,7 +19,8 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumWindows, FindWindowW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
     GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
-    IsWindowVisible, PostMessageW, SetCursorPos, SetForegroundWindow, SetWindowPos, ShowWindow,
+    IsWindowVisible, PostMessageW, SetCursorPos, SetForegroundWindow, SetWindowDisplayAffinity,
+    SetWindowPos, ShowWindow, WDA_EXCLUDEFROMCAPTURE, WDA_NONE,
     HWND_NOTOPMOST, HWND_TOPMOST, SM_CXSCREEN, SM_CYSCREEN,
     SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
     WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONDOWN, WM_RBUTTONUP,
@@ -509,6 +510,20 @@ fn send_unicode_unit(unit: u16, up: bool) -> Result<(), String> {
     let written = unsafe { SendInput(1, &input, std::mem::size_of::<INPUT>() as i32) };
     if written == 0 {
         return Err("SendInput（Unicode）被系统拒绝".to_owned());
+    }
+    Ok(())
+}
+
+/// 设置窗口捕获保护：`exclude=true` 时抓屏/录屏看不到该窗口（WDA_EXCLUDEFROMCAPTURE）。
+pub fn set_display_affinity(hwnd: isize, exclude: bool) -> Result<(), String> {
+    let hwnd = hwnd as HWND;
+    let affinity = if exclude { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
+    let ok = unsafe { SetWindowDisplayAffinity(hwnd, affinity) };
+    if ok == 0 {
+        return Err(format!(
+            "SetWindowDisplayAffinity 失败（Win32 错误 {}）",
+            unsafe { GetLastError() }
+        ));
     }
     Ok(())
 }

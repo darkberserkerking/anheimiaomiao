@@ -255,6 +255,14 @@ pub fn status() -> Value {
 }
 
 
+/// 设置覆盖层捕获保护（抓屏/录屏是否能看到覆盖层）。
+pub fn set_capture_excluded(exclude: bool) -> Result<(), String> {
+    ensure()?;
+    let guard = slot().lock().map_err(|_| "覆盖层状态锁不可用".to_owned())?;
+    let overlay = guard.as_ref().ok_or("覆盖层未初始化")?;
+    crate::win::set_display_affinity(overlay.hwnd, exclude)
+}
+
 /// 用预乘 BGRA 像素直接呈现覆盖层（供 D3D/D2D 绘制结果使用）。
 pub fn present_bgra(x: i32, y: i32, width: u32, height: u32, pixels: &[u8]) -> Result<(), String> {
     if pixels.len() != (width as usize) * (height as usize) * 4 {

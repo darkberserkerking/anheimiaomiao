@@ -57,6 +57,34 @@ struct Overlay {
 }
 
 static OVERLAY: OnceLock<Mutex<Option<Overlay>>> = OnceLock::new();
+static CAPTURE_PROTECTION: OnceLock<Mutex<crate::capture_protection::CaptureProtection>> =
+    OnceLock::new();
+
+fn capture_protection() -> &'static Mutex<crate::capture_protection::CaptureProtection> {
+    CAPTURE_PROTECTION.get_or_init(|| Mutex::new(crate::capture_protection::CaptureProtection::new()))
+}
+
+/// 应用捕获保护开关（相同值不重复调用系统 API）。
+pub fn apply_capture_policy(exclude: bool) -> Result<(), String> {
+    let mut guard = capture_protection()
+        .lock()
+        .map_err(|_| "捕获保护锁不可用".to_owned())?;
+    if let Some(apply) = guard.plan(exclude) {
+        crate::overlay::set_capture_excluded(apply)?;
+        guard.mark_applied(apply);
+    }
+    Ok(())
+}
+
+/// 覆盖层窗口可能因尺寸变化重建，重建后需要重新应用一次捕获保护。
+fn reapply_capture_policy() {
+    let Ok(guard) = capture_protection().lock() else {
+        return;
+    };
+    if let Some(current) = guard.current() {
+        let _ = crate::overlay::set_capture_excluded(current);
+    }
+}
 
 fn slot() -> &'static Mutex<Option<Overlay>> {
     OVERLAY.get_or_init(|| Mutex::new(None))
@@ -490,7 +518,9 @@ pub fn draw(x: i32, y: i32, width: u32, height: u32, shapes: &[Shape]) -> Result
             .map_err(|error| format!("结束绘制失败：{error}"))?;
     }
     let pixels = readback(overlay)?;
-    crate::overlay::present_bgra(x, y, width, height, &pixels)
+    crate::overlay::present_bgra(x, y, width, height, &pixels)?;
+    reapply_capture_policy();
+    Ok(())
 }
 
 /// 隐藏覆盖层。
@@ -709,6 +739,7 @@ pub fn draw_hud(spec: &HudSpec) -> Result<(i32, i32), String> {
         .unwrap_or_else(|| ((screen_width - spec.width as i32) / 2).max(0));
     let y = spec.y.unwrap_or(20);
     crate::overlay::present_bgra(x, y, spec.width, spec.height, &pixels)?;
+    reapply_capture_policy();
     Ok((x, y))
 }
 #[cfg(test)]

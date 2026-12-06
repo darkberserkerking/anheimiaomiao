@@ -90,7 +90,19 @@
   未最小化，条件不满足**明确拒绝且不回退前台**；键盘用扫描码 + 按下/抬起 lparam，
   鼠标用客户区坐标（左/右/中键）；真实输入必须 `confirm:true`。
 
+- **HUD 捕获保护开关（复刻原版 1.0.0）**：`/api/overlay/hud` 与 `/api/overlay/draw` 新增
+  `hideFromCapture`；开启后对覆盖层窗口调用 `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`，
+  抓屏/录屏看不到 HUD 但屏幕上仍可见；状态机避免重复调用，D3D 与 GDI 回退两条路径都支持，
+  响应返回 `captureProtected`（失败带 `captureError` 但不影响绘制）。
+
 ### 验证
+
+**HUD 捕获保护**
+- 单测：捕获保护状态机（首次需应用 / 同值跳过 / 变更重应用）。
+- 实机：同一 HUD 在 (400,300)，抓屏取色 `(410,310)`：
+  `hideFromCapture=false → rgb(61,65,71)`（HUD 背景可见）；
+  `hideFromCapture=true → rgb(255,255,255)`（HUD 被排除出抓屏）；
+  再关掉 → 恢复 `rgb(61,65,71)`，且响应 `captureProtected=true/false` 正确。
 
 **后台输入**
 - 单测：窗口状态（不存在/隐藏/最小化分别报明确错误）；key/click/move 解析与非法参数拒绝。
