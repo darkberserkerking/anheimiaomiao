@@ -12,6 +12,7 @@ mod clicker;
 mod bmp;
 mod json_path;
 mod move_path;
+mod recorder;
 mod red_button;
 mod text_input;
 mod workflow_api;
@@ -275,6 +276,12 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/hotkey/register") => Response::json(200, &hotkeys::register_handler(request)),
         ("POST", "/api/hotkey/unregister") => Response::json(200, &hotkeys::unregister_handler(request)),
         ("GET", "/api/hotkey/list") => Response::json(200, &hotkeys::list_handler(request)),
+        ("POST", "/api/record/start") => Response::json(200, &recorder::start_handler(request)),
+        ("POST", "/api/record/stop") => Response::json(200, &recorder::stop_handler(request)),
+        ("GET", "/api/record/status") => Response::json(200, &recorder::status_handler(request)),
+        ("POST", "/api/record/export") => Response::json(200, &recorder::export_handler(request)),
+        ("POST", "/api/record/save") => Response::json(200, &recorder::save_handler(request)),
+        ("POST", "/api/record/clear") => Response::json(200, &recorder::clear_handler(request)),
         _ => Response::json(404, &json!({ "ok": false, "error": "not found" })),
     }
 }
