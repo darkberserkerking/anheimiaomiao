@@ -649,3 +649,97 @@ export function compassStop(): Promise<{ ok: boolean; stopping: boolean }> {
 export function compassStatus(): Promise<CompassStatus> {
   return request<CompassStatus>('/api/compass/status');
 }
+
+// ---------------------------------------------------------------------------
+// 自动巅峰盘
+// ---------------------------------------------------------------------------
+
+export type ParagonNodeDef = {
+  id: string;
+  name: string;
+  depth: number;
+  cost: number;
+  kind: string;
+  x: number;
+  y: number;
+};
+
+export type ParagonBoardDef = {
+  id: string;
+  name: string;
+  nodes: ParagonNodeDef[];
+  connections: string[][];
+  screen: { x: number; y: number; scale: number };
+  note: string;
+};
+
+export type ParagonPlanStep = {
+  nodeId: string;
+  name: string;
+  depth: number;
+  cost: number;
+  x: number;
+  y: number;
+  mode: string;
+};
+
+export type ParagonPlan = {
+  steps: ParagonPlanStep[];
+  totalCost: number;
+  remainingBudget: number;
+  skipped: string[];
+  reason: string;
+};
+
+export type ParagonStatus = {
+  ok: boolean;
+  running: boolean;
+  dryRun: boolean;
+  boardId: string;
+  cursor: number;
+  total: number;
+  spent: number;
+  lastStep: string;
+  done: boolean;
+  error: string | null;
+};
+
+export function paragonBoards(): Promise<{ ok: boolean; boards: ParagonBoardDef[]; error?: string }> {
+  return request('/api/paragon/boards');
+}
+
+export function paragonPlan(payload: {
+  boardId: string;
+  spent?: number;
+  budget?: number;
+  clickMode?: string;
+}): Promise<{ ok: boolean; boardId?: string; plan?: ParagonPlan; error?: string }> {
+  return request('/api/paragon/plan', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function paragonRun(payload: {
+  boardId: string;
+  spent?: number;
+  budget?: number;
+  clickMode?: string;
+  dryRun?: boolean;
+  confirm?: boolean;
+}): Promise<{
+  ok: boolean;
+  running?: boolean;
+  dryRun?: boolean;
+  total?: number;
+  totalCost?: number;
+  remainingBudget?: number;
+  error?: string;
+}> {
+  return request('/api/paragon/run', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function paragonStop(): Promise<{ ok: boolean; stopping: boolean }> {
+  return request('/api/paragon/stop', { method: 'POST', body: '{}' });
+}
+
+export function paragonStatus(): Promise<ParagonStatus> {
+  return request<ParagonStatus>('/api/paragon/status');
+}

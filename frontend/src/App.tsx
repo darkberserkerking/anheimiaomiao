@@ -16,7 +16,8 @@ import MagicBox from './pages/MagicBox';
 import Settings from './pages/Settings';
 import Toolbox from './pages/Toolbox';
 import DamageCompare from './pages/DamageCompare';
-import { CapturePanel, NotifyPanel, ParagonPanel } from './pages/ToolPages';
+import Paragon from './pages/Paragon';
+import { CapturePanel, NotifyPanel } from './pages/ToolPages';
 import WorkflowEditor from './pages/WorkflowEditor';
 import WorldMap from './pages/WorldMap';
 import { ToastProvider, useToast } from './ui/Toast';
@@ -111,7 +112,7 @@ function Shell() {
       case 'magicbox':
         return <MagicBox />;
       case 'paragon':
-        return <ParagonPanel />;
+        return <Paragon />;
       case 'map':
         return <WorldMap />;
       case 'events':

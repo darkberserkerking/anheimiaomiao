@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-06T10:08:00Z",
+  "updatedAt": "2026-12-06T10:12:57Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "a01d03f64154c0a8bd443b29d4f49dab633433cc0d529643736dd7425a281493",
-      "normalizedSha256": "2868ba9e9b3f0f597d8476a378fe67d39ac7fc2161594ad89b9693840a285826",
-      "size": 51526
+      "sha256": "03ee8d66c41f2c161c0b78ce20b0583a4ca0f6170f1309dbdcb88ab75511708e",
+      "normalizedSha256": "4d17480d33e2e39722cf87865f8975a020e0d30a036df77496c99115ea0b75f5",
+      "size": 52930
     },
     "Cargo.lock": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "da1fedaf0330efeb08598af7de8646986774bbb2775e3f72d3678fc99dc6d2a6",
-      "normalizedSha256": "da1fedaf0330efeb08598af7de8646986774bbb2775e3f72d3678fc99dc6d2a6",
-      "size": 99226
+      "sha256": "90a6408eac196cdb01674dec473bcec82bd244b84f0167ebb7010e235a7442a5",
+      "normalizedSha256": "90a6408eac196cdb01674dec473bcec82bd244b84f0167ebb7010e235a7442a5",
+      "size": 100411
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -263,9 +263,9 @@
     },
     "crates/anhei-bridge/src/main.rs": {
       "role": "index",
-      "sha256": "4f5f58f0c8054faa350cd17ee0f0f45140616b2edf6a31d286d82ec34c58224d",
-      "normalizedSha256": "4f5f58f0c8054faa350cd17ee0f0f45140616b2edf6a31d286d82ec34c58224d",
-      "size": 120655
+      "sha256": "5e2c6d11ae521192fe88a977df2403ea584adfb8ea5f0cf5e756f1951cce6402",
+      "normalizedSha256": "5e2c6d11ae521192fe88a977df2403ea584adfb8ea5f0cf5e756f1951cce6402",
+      "size": 121171
     },
     "crates/anhei-bridge/src/map_nav_api.rs": {
       "role": "index",
@@ -320,6 +320,12 @@
       "sha256": "1fbf6c9a1dcb9aba4a5063fa7bf03ed53b6773aec653a813a807dd3b77379d1b",
       "normalizedSha256": "1fbf6c9a1dcb9aba4a5063fa7bf03ed53b6773aec653a813a807dd3b77379d1b",
       "size": 36675
+    },
+    "crates/anhei-bridge/src/paragon_api.rs": {
+      "role": "index",
+      "sha256": "8cfbfcbde50aa88f0656983239770dcc9a33e8f7a9227d98779bd73cfa868013",
+      "normalizedSha256": "8cfbfcbde50aa88f0656983239770dcc9a33e8f7a9227d98779bd73cfa868013",
+      "size": 17240
     },
     "crates/anhei-bridge/src/pixel_ops.rs": {
       "role": "index",
@@ -1425,6 +1431,12 @@
       "normalizedSha256": "54a21b2e54f2fc1e27790e68350c042e01178cf6ba07eedfba87775a6de5ba01",
       "size": 3848
     },
+    "data/offline/paragon-boards.json": {
+      "role": "index",
+      "sha256": "b3cab367d3dfa33149f81ed4ee029fa9d9c0dd13c6f94fd31a3eefd00f7759d9",
+      "normalizedSha256": "b3cab367d3dfa33149f81ed4ee029fa9d9c0dd13c6f94fd31a3eefd00f7759d9",
+      "size": 7250
+    },
     "data/offline/poi-locations.json": {
       "role": "index",
       "sha256": "78ace4eb6f83857225466c5cb1836b0ce730aa535bcd87248c7f1631109b73b4",
@@ -1481,9 +1493,9 @@
     },
     "docs/FEATURES.md": {
       "role": "index",
-      "sha256": "77840d76de4deb286bb8126f62682d6a1f584a10696885050e612aeb1c800a80",
-      "normalizedSha256": "77840d76de4deb286bb8126f62682d6a1f584a10696885050e612aeb1c800a80",
-      "size": 19449
+      "sha256": "4af8c76cde572167aabdab7a6137af8df7c1e5cade33a34e747ad2ae78a151dc",
+      "normalizedSha256": "4af8c76cde572167aabdab7a6137af8df7c1e5cade33a34e747ad2ae78a151dc",
+      "size": 19564
     },
     "docs/IMPLEMENTATION-MATRIX.md": {
       "role": "index",
@@ -1553,9 +1565,9 @@
     },
     "frontend/package.json": {
       "role": "index",
-      "sha256": "7f9885356a702dde1cfde6cd739441ab9b5c4de04dd272e2ec7890684372cc60",
-      "normalizedSha256": "7f9885356a702dde1cfde6cd739441ab9b5c4de04dd272e2ec7890684372cc60",
-      "size": 893
+      "sha256": "2815ddb8bf3ab171a4a2e354fb883fd76ac67789e0336733829c5d4227ff5d9d",
+      "normalizedSha256": "2815ddb8bf3ab171a4a2e354fb883fd76ac67789e0336733829c5d4227ff5d9d",
+      "size": 922
     },
     "frontend/postcss.config.js": {
       "role": "index",
@@ -1565,15 +1577,15 @@
     },
     "frontend/src/App.tsx": {
       "role": "index",
-      "sha256": "7a2fb7e7665156eb9105ecca535908b65a00affdb6f3eedcae6a8459a569c38b",
-      "normalizedSha256": "7a2fb7e7665156eb9105ecca535908b65a00affdb6f3eedcae6a8459a569c38b",
-      "size": 6041
+      "sha256": "82306a77556a9157b8b01751d2f78c0f8dfd6c00f408c30a140628fe1dd8f666",
+      "normalizedSha256": "82306a77556a9157b8b01751d2f78c0f8dfd6c00f408c30a140628fe1dd8f666",
+      "size": 6061
     },
     "frontend/src/api/bridge.ts": {
       "role": "index",
-      "sha256": "023cd948743cea4bc26c53bc61db6d8527fa12ebc89187205f4f7321a275d48f",
-      "normalizedSha256": "28fd96a860f5257359f3da8e12f268365f0f55d92c280864943efdfe708fb83c",
-      "size": 17907
+      "sha256": "3860fbe554dab18868188ac910a67a52873746abc94efafdca8b575aaecfed7d",
+      "normalizedSha256": "1f285970e3a702a5dab1e44c0b80954d816079ce893851fa7844d21f7b599b07",
+      "size": 20045
     },
     "frontend/src/api/events.ts": {
       "role": "index",
@@ -1737,6 +1749,12 @@
       "normalizedSha256": "6e74befb06eeb7e59e8cbac264126a362bc7eebaa8990cbbc2403146f3781599",
       "size": 9432
     },
+    "frontend/src/pages/Paragon.tsx": {
+      "role": "index",
+      "sha256": "13d69d4500490ed8d52e8ab4b682295f2af9c5bc70d941b94ffa0896b7e95bcb",
+      "normalizedSha256": "13d69d4500490ed8d52e8ab4b682295f2af9c5bc70d941b94ffa0896b7e95bcb",
+      "size": 10489
+    },
     "frontend/src/pages/Settings.tsx": {
       "role": "index",
       "sha256": "3651578651b54bee0aa34d381a8d008893eb5ff0debfcb200908ea70bec7a94a",
@@ -1796,6 +1814,12 @@
       "sha256": "bf9d72ffd5cd364dbaf9e66382c75e8f13b210d6a39160e77ef4e896b4f1c2a0",
       "normalizedSha256": "bf9d72ffd5cd364dbaf9e66382c75e8f13b210d6a39160e77ef4e896b4f1c2a0",
       "size": 1273
+    },
+    "frontend/src/pages/paragonModel.ts": {
+      "role": "index",
+      "sha256": "e99f867bfe28423856d47be940041d34319f4bb26bebaaba4bfa142d6d6890e9",
+      "normalizedSha256": "e99f867bfe28423856d47be940041d34319f4bb26bebaaba4bfa142d6d6890e9",
+      "size": 972
     },
     "frontend/src/pages/recorderModel.ts": {
       "role": "index",
@@ -2129,7 +2153,7 @@
     },
     "code:crates/anhei-bridge/src/main.rs": {
       "tag": "IN8S",
-      "fSha256": "97857c71555f424384bf4a2c376297db121a64012bc2dbdd5c97832b63493121"
+      "fSha256": "7ba113c8888588cfb51557fe7671c6fa6d0c5dd50053c53fcad929d3947e7ec5"
     },
     "code:crates/anhei-bridge/src/map_nav_api.rs": {
       "tag": "KA6T",
@@ -2166,6 +2190,10 @@
     "code:crates/anhei-bridge/src/overlay_d3d.rs": {
       "tag": "EU8L",
       "fSha256": "606d737ca31b2f9abe5fa7bd5c993d9217f98b67dedfc95a1574f2579f4d66c2"
+    },
+    "code:crates/anhei-bridge/src/paragon_api.rs": {
+      "tag": "KA6T",
+      "fSha256": "db4d41722e5e96a61e2fa6545081bc5b161e29cabc7c992703c4d47f05eee9ff"
     },
     "code:crates/anhei-bridge/src/pixel_ops.rs": {
       "tag": "KA7S",
@@ -2903,6 +2931,10 @@
       "tag": "FC5T",
       "fSha256": "24f2e0c00279e1f91ebf6c7eecbb99cd0f012d3cbd5d90015d1698627ba43f26"
     },
+    "code:data/offline/paragon-boards.json": {
+      "tag": "SG8S",
+      "fSha256": "5cef3aa16d5fa7294e49605e561602cf6dfac043a4921fff38d81035e6a8d904"
+    },
     "code:data/offline/poi-locations.json": {
       "tag": "FC5L",
       "fSha256": "cd3f749722ac851c1763114883c6f8b8e20df642fbce3233679111e7bdc4e222"
@@ -2989,7 +3021,7 @@
     },
     "code:frontend/package.json": {
       "tag": "FV6T",
-      "fSha256": "11c7ef02c99d18156748e219d01502bbcba9ecfd938b7dc681f618031fb014a4"
+      "fSha256": "faafaf1e3cd554746208c607d3f8c259df2b0d24f562ba158981a6f63e237b69"
     },
     "code:frontend/postcss.config.js": {
       "tag": "FV5T",
@@ -3001,7 +3033,7 @@
     },
     "code:frontend/src/api/bridge.ts": {
       "tag": "IN7S",
-      "fSha256": "f7c942742702fc3e8fa16994ac9697913b6a08074d6736445b70164e4b8b1f76"
+      "fSha256": "2e0c5d0d3e7e88c0a5b4fe152c2a955e05d24defd203709882d346c8de1885e0"
     },
     "code:frontend/src/api/events.ts": {
       "tag": "AM7T",
@@ -3111,6 +3143,10 @@
       "tag": "AU6T",
       "fSha256": "0827259e9710667a228d377c664a2fd7dc4dab50207940851c27ec4a37e23109"
     },
+    "code:frontend/src/pages/Paragon.tsx": {
+      "tag": "AU5T",
+      "fSha256": "558cc534488c9d0828e96f2fa01cc30f96d2a85cb59958039e901a4eddd6af41"
+    },
     "code:frontend/src/pages/Settings.tsx": {
       "tag": "AU5T",
       "fSha256": "534691a64df4c19b54a1b57a4103d413e014db0f668915dd2bc3b10969e4d33e"
@@ -3150,6 +3186,10 @@
     "code:frontend/src/pages/mapModel.ts": {
       "tag": "AU5T",
       "fSha256": "13a7f61baf9c853d8da357ae76a6b6138aacfdeaf87ccd61d107134e886c2acb"
+    },
+    "code:frontend/src/pages/paragonModel.ts": {
+      "tag": "AU5T",
+      "fSha256": "97f54f16f1332e527bd3eb12d61ff734cf3deba9d1a1913e2b95e977b30c7190"
     },
     "code:frontend/src/pages/recorderModel.ts": {
       "tag": "AU5T",

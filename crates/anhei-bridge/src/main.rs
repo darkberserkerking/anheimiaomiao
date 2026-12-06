@@ -42,6 +42,7 @@ mod http;
 mod macro_plan;
 mod match_template;
 mod ocr;
+mod paragon_api;
 #[cfg(windows)]
 mod mnn;
 #[cfg(windows)]
@@ -280,6 +281,11 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/hotkey/register") => Response::json(200, &hotkeys::register_handler(request)),
         ("POST", "/api/hotkey/unregister") => Response::json(200, &hotkeys::unregister_handler(request)),
         ("GET", "/api/hotkey/list") => Response::json(200, &hotkeys::list_handler(request)),
+        ("GET", "/api/paragon/boards") => Response::json(200, &paragon_api::boards_handler(request)),
+        ("POST", "/api/paragon/plan") => Response::json(200, &paragon_api::plan_handler(request)),
+        ("POST", "/api/paragon/run") => Response::json(200, &paragon_api::run_handler(request)),
+        ("POST", "/api/paragon/stop") => Response::json(200, &paragon_api::stop_handler(request)),
+        ("GET", "/api/paragon/status") => Response::json(200, &paragon_api::status_handler(request)),
         ("POST", "/api/compass/start") => Response::json(200, &auto_compass::start_handler(request)),
         ("POST", "/api/compass/stop") => Response::json(200, &auto_compass::stop_handler(request)),
         ("GET", "/api/compass/status") => Response::json(200, &auto_compass::status_handler(request)),

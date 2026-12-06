@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "game": "diablo4",
+  "boards": [
+    {
+      "id": "board.war",
+      "name": "战争使者",
+      "nodes": [
+        {
+          "id": "board.war.n0_0",
+          "name": "战争使者节点1-1",
+          "depth": 0,
+          "cost": 1,
+          "kind": "start",
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "board.war.n1_0",
+          "name": "战争使者节点2-1",
+          "depth": 1,
+          "cost": 1,
+          "kind": "normal",
+          "x": 130,
+          "y": 40
+        },
+        {
+          "id": "board.war.n2_0",
+          "name": "战争使者节点3-1",
+          "depth": 2,
+          "cost": 1,
+          "kind": "normal",
+          "x": 220,
+          "y": 40
+        },
+        {
+          "id": "board.war.n3_0",
+          "name": "战争使者节点4-1",
+          "depth": 3,
+          "cost": 2,
+          "kind": "glyph",
+          "x": 310,
+          "y": 40
+        },
+        {
+          "id": "board.war.n0_1",
+          "name": "战争使者节点1-2",
+          "depth": 1,
+          "cost": 1,
+          "kind": "normal",
+          "x": 40,
+          "y": 130
+        },
+        {
+          "id": "board.war.n1_1",
+          "name": "战争使者节点2-2",
+          "depth": 2,
+          "cost": 1,
+          "kind": "normal",
+          "x": 130,
+          "y": 130
+        },
+        {
+          "id": "board.war.n2_1",
+          "name": "战争使者节点3-2",
+          "depth": 3,
+          "cost": 2,
+          "kind": "glyph",
+          "x": 220,
+          "y": 130
+        },
+        {
+          "id": "board.war.n3_1",
+          "name": "战争使者节点4-2",
+          "depth": 4,
+          "cost": 2,
+          "kind": "normal",
+          "x": 310,
+          "y": 130
+        },
+        {
+          "id": "board.war.n0_2",
+          "name": "战争使者节点1-3",
+          "depth": 2,
+          "cost": 1,
+          "kind": "normal",
+          "x": 40,
+          "y": 220
+        },
+        {
+          "id": "board.war.n1_2",
+          "name": "战争使者节点2-3",
+          "depth": 3,
+          "cost": 2,
+          "kind": "glyph",
+          "x": 130,
+          "y": 220
+        },
+        {
+          "id": "board.war.n2_2",
+          "name": "战争使者节点3-3",
+          "depth": 4,
+          "cost": 2,
+          "kind": "normal",
+          "x": 220,
+          "y": 220
+        },
+        {
+          "id": "board.war.n3_2",
+          "name": "战争使者节点4-3",
+          "depth": 5,
+          "cost": 2,
+          "kind": "normal",
+          "x": 310,
+          "y": 220
+        }
+      ],
+      "connections": [
+        [
+          "board.war.n0_0",
+          "board.war.n1_0"
+        ],
+        [
+          "board.war.n0_0",
+          "board.war.n0_1"
+        ],
+        [
+          "board.war.n1_0",
+          "board.war.n2_0"
+        ],
+        [
+          "board.war.n1_0",
+          "board.war.n1_1"
+        ],
+        [
+          "board.war.n2_0",
+          "board.war.n3_0"
+        ],
+        [
+          "board.war.n2_0",
+          "board.war.n2_1"
+        ],
+        [
+          "board.war.n3_0",
+          "board.war.n3_1"
+        ],
+        [
+          "board.war.n0_1",
+          "board.war.n1_1"
+        ],
+        [
+          "board.war.n0_1",
+          "board.war.n0_2"
+        ],
+        [
+          "board.war.n1_1",
+          "board.war.n2_1"
+        ],
+        [
+          "board.war.n1_1",
+          "board.war.n1_2"
+        ],
+        [
+          "board.war.n2_1",
+          "board.war.n3_1"
+        ],
+        [
+          "board.war.n2_1",
+          "board.war.n2_2"
+        ],
+        [
+          "board.war.n3_1",
+          "board.war.n3_2"
+        ],
+        [
+          "board.war.n0_2",
+          "board.war.n1_2"
+        ],
+        [
+          "board.war.n1_2",
+          "board.war.n2_2"
+        ],
+        [
+          "board.war.n2_2",
+          "board.war.n3_2"
+        ]
+      ],
+      "screen": {
+        "x": 160,
+        "y": 120,
+        "scale": 1.0
+      },
+      "note": "原创示例盘面，仅用于本地规划/演练演示。"
+    },
+    {
+      "id": "board.blood",
+      "name": "血怒",
+      "nodes": [
+        {
+          "id": "board.blood.n0_0",
+          "name": "血怒节点1-1",
+          "depth": 0,
+          "cost": 1,
+          "kind": "start",
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "board.blood.n1_0",
+          "name": "血怒节点2-1",
+          "depth": 1,
+          "cost": 1,
+          "kind": "normal",
+          "x": 130,
+          "y": 40
+        },
+        {
+          "id": "board.blood.n2_0",
+          "name": "血怒节点3-1",
+          "depth": 2,
+          "cost": 1,
+          "kind": "normal",
+          "x": 220,
+          "y": 40
+        },
+        {
+          "id": "board.blood.n0_1",
+          "name": "血怒节点1-2",
+          "depth": 1,
+          "cost": 1,
+          "kind": "normal",
+          "x": 40,
+          "y": 130
+        },
+        {
+          "id": "board.blood.n1_1",
+          "name": "血怒节点2-2",
+          "depth": 2,
+          "cost": 1,
+          "kind": "normal",
+          "x": 130,
+          "y": 130
+        },
+        {
+          "id": "board.blood.n2_1",
+          "name": "血怒节点3-2",
+          "depth": 3,
+          "cost": 2,
+          "kind": "glyph",
+          "x": 220,
+          "y": 130
+        },
+        {
+          "id": "board.blood.n0_2",
+          "name": "血怒节点1-3",
+          "depth": 2,
+          "cost": 1,
+          "kind": "normal",
+          "x": 40,
+          "y": 220
+        },
+        {
+          "id": "board.blood.n1_2",
+          "name": "血怒节点2-3",
+          "depth": 3,
+          "cost": 2,
+          "kind": "glyph",
+          "x": 130,
+          "y": 220
+        },
+        {
+          "id": "board.blood.n2_2",
+          "name": "血怒节点3-3",
+          "depth": 4,
+          "cost": 2,
+          "kind": "normal",
+          "x": 220,
+          "y": 220
+        }
+      ],
+      "connections": [
+        [
+          "board.blood.n0_0",
+          "board.blood.n1_0"
+        ],
+        [
+          "board.blood.n0_0",
+          "board.blood.n0_1"
+        ],
+        [
+          "board.blood.n1_0",
+          "board.blood.n2_0"
+        ],
+        [
+          "board.blood.n1_0",
+          "board.blood.n1_1"
+        ],
+        [
+          "board.blood.n2_0",
+          "board.blood.n2_1"
+        ],
+        [
+          "board.blood.n0_1",
+          "board.blood.n1_1"
+        ],
+        [
+          "board.blood.n0_1",
+          "board.blood.n0_2"
+        ],
+        [
+          "board.blood.n1_1",
+          "board.blood.n2_1"
+        ],
+        [
+          "board.blood.n1_1",
+          "board.blood.n1_2"
+        ],
+        [
+          "board.blood.n2_1",
+          "board.blood.n2_2"
+        ],
+        [
+          "board.blood.n0_2",
+          "board.blood.n1_2"
+        ],
+        [
+          "board.blood.n1_2",
+          "board.blood.n2_2"
+        ]
+      ],
+      "screen": {
+        "x": 160,
+        "y": 120,
+        "scale": 1.0
+      },
+      "note": "原创示例盘面，仅用于本地规划/演练演示。"
+    }
+  ],
+  "source": "原创示例数据（非游戏实际盘面）"
+}
