@@ -17,6 +17,7 @@ mod json_path;
 mod move_path;
 mod recorder;
 mod red_button;
+mod slot_grid;
 mod text_input;
 mod workflow_api;
 mod wait_condition;
@@ -220,6 +221,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/vision/color") => Response::json(200, &vision_color(request)),
         ("POST", "/api/vision/colors") => Response::json(200, &vision_colors(request)),
         ("POST", "/api/vision/red-buttons") => Response::json(200, &vision_red_buttons(request)),
+        ("POST", "/api/vision/slots") => Response::json(200, &slot_grid::slots_handler(request)),
         ("POST", "/api/vision/centroid") => Response::json(200, &vision_centroid(request)),
         ("POST", "/api/vision/ocr") => Response::json(200, &vision_ocr(request)),
         ("POST", "/api/vision/ocr/warmup") => Response::json(200, &vision_ocr_warmup()),

@@ -245,6 +245,37 @@ fn progress_arc() -> &'static Arc<Mutex<MagicBoxProgress>> {
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
+fn detect_backpack_occupancy(
+    value: &Value,
+    max_slots: usize,
+    config: &TransmuteConfig,
+) -> Vec<bool> {
+    use anhei_miaomiao_vision::{Region, VisionBackend};
+    let region = value
+        .get("region")
+        .map(|item| Region {
+            x: item.get("x").and_then(|x| x.as_u64()).unwrap_or(0) as u32,
+            y: item.get("y").and_then(|y| y.as_u64()).unwrap_or(0) as u32,
+            width: item.get("width").and_then(|w| w.as_u64()).unwrap_or(0) as u32,
+            height: item.get("height").and_then(|h| h.as_u64()).unwrap_or(0) as u32,
+        })
+        .unwrap_or_else(|| {
+            let (width, height) = crate::win::screen_size();
+            Region {
+                x: 0,
+                y: 0,
+                width: width.max(1) as u32,
+                height: height.max(1) as u32,
+            }
+        });
+    let vision = crate::workflow_api::BridgeVision::new(crate::state::root_dir());
+    let grid = vision.read_slot_grid(max_slots, region, Duration::from_millis(300));
+    let mut occupied: Vec<bool> = grid.cells.iter().map(|cell| cell.is_some()).collect();
+    occupied.resize(max_slots, false);
+    let _ = config;
+    occupied
+}
+
 fn parse_simulated(value: &Value, max_slots: usize) -> Vec<bool> {
     let mut slots = vec![false; max_slots];
     if let Some(items) = value.get("simulateSlots").and_then(|item| item.as_array()) {
@@ -295,7 +326,12 @@ pub fn start_handler(request: &crate::Request) -> Value {
             return json!({ "ok": false, "error": "自动嬗变已在运行" });
         }
     }
-    let occupied = parse_simulated(&value, config.max_slots as usize);
+    let simulate_present = value.get("simulateSlots").is_some();
+    let occupied = if simulate_present || dry_run {
+        parse_simulated(&value, config.max_slots as usize)
+    } else {
+        detect_backpack_occupancy(&value, config.max_slots as usize, &config)
+    };
     let session = TransmuteSession::new(config, &occupied);
     let total = session.total();
     STOP.store(false, Ordering::SeqCst);

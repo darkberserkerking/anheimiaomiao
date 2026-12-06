@@ -333,11 +333,35 @@ impl VisionBackend for BridgeVision {
         }
     }
 
-    fn read_slot_grid(&self, slots: usize, _region: Region, _timeout: Duration) -> SlotGrid {
-        // 槽位网格识别尚未接入：返回空槽位，避免误判为有物品。
-        SlotGrid {
-            cells: vec![None; slots],
+    fn read_slot_grid(&self, slots: usize, region: Region, _timeout: Duration) -> SlotGrid {
+        let mut cells = vec![None; slots];
+        let Ok(frame) = self.capture() else {
+            return SlotGrid { cells };
+        };
+        let (rows, cols) = crate::slot_grid::infer_layout(
+            slots,
+            (region.x, region.y, region.width, region.height),
+        );
+        let config = crate::slot_grid::GridConfig {
+            rows,
+            cols,
+            ..Default::default()
+        };
+        let detected =
+            crate::slot_grid::detect_grid(&frame, (region.x, region.y, region.width, region.height), &config);
+        for (index, (rect, occupied)) in detected.into_iter().take(slots).enumerate() {
+            if occupied {
+                cells[index] = Some(Found {
+                    x: rect.x as f32 + rect.width as f32 / 2.0,
+                    y: rect.y as f32 + rect.height as f32 / 2.0,
+                    width: rect.width as f32,
+                    height: rect.height as f32,
+                    confidence: 1.0,
+                    text: String::new(),
+                });
+            }
         }
+        SlotGrid { cells }
     }
 
     fn region_centroid(&self, region: Region, _timeout: Duration) -> Option<Found> {
