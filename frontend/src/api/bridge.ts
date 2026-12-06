@@ -610,3 +610,42 @@ export function mapPath(payload: {
 }): Promise<{ ok: boolean; path?: MapPoint[]; points?: number; length?: number; error?: string }> {
   return request('/api/map/path', { method: 'POST', body: JSON.stringify(payload) });
 }
+
+// ---------------------------------------------------------------------------
+// 自动罗盘
+// ---------------------------------------------------------------------------
+
+export type CompassStatus = {
+  ok: boolean;
+  running: boolean;
+  dryRun: boolean;
+  frames: number;
+  found: boolean;
+  action: string;
+  angle: number;
+  distance: number;
+  actions: number;
+  arrived: boolean;
+  error: string | null;
+};
+
+export function compassStart(payload: {
+  color: string;
+  tolerance?: number;
+  stepPx?: number;
+  arrivalRadius?: number;
+  angleToleranceDeg?: number;
+  stuckFrames?: number;
+  moveKey?: string;
+  dryRun?: boolean;
+}): Promise<{ ok: boolean; running?: boolean; dryRun?: boolean; error?: string }> {
+  return request('/api/compass/start', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function compassStop(): Promise<{ ok: boolean; stopping: boolean }> {
+  return request('/api/compass/stop', { method: 'POST', body: '{}' });
+}
+
+export function compassStatus(): Promise<CompassStatus> {
+  return request<CompassStatus>('/api/compass/status');
+}

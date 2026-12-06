@@ -10,6 +10,7 @@ mod background_input;
 mod capture_protection;
 mod clicker;
 mod damage_compare_api;
+mod auto_compass;
 mod bmp;
 mod json_path;
 mod move_path;
@@ -279,6 +280,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/hotkey/register") => Response::json(200, &hotkeys::register_handler(request)),
         ("POST", "/api/hotkey/unregister") => Response::json(200, &hotkeys::unregister_handler(request)),
         ("GET", "/api/hotkey/list") => Response::json(200, &hotkeys::list_handler(request)),
+        ("POST", "/api/compass/start") => Response::json(200, &auto_compass::start_handler(request)),
+        ("POST", "/api/compass/stop") => Response::json(200, &auto_compass::stop_handler(request)),
+        ("GET", "/api/compass/status") => Response::json(200, &auto_compass::status_handler(request)),
         ("GET", "/api/map/data") => Response::json(200, &map_nav_api::data_handler(request)),
         ("GET", "/api/map/search") => Response::json(200, &map_nav_api::search_handler(request)),
         ("GET", "/api/map/route") => Response::json(200, &map_nav_api::route_handler(request)),

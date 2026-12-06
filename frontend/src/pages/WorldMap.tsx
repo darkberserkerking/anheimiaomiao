@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
+  compassStart,
+  compassStatus,
+  compassStop,
   mapData,
   mapPath,
   mapSearch,
+  type CompassStatus,
   type MapData,
   type MapPoint,
   type MapSearchResult,
 } from '../api/bridge';
+import { compassActionLabel, formatCompassStatus } from './compassModel';
 import { pathSummary, poiColor, scalePoint } from './mapModel';
 
 const BUTTON =
@@ -33,6 +38,12 @@ export default function WorldMap() {
   const [path, setPath] = useState<MapPoint[]>([]);
   const [pathInfo, setPathInfo] = useState('');
   const [error, setError] = useState('');
+  const [compassColor, setCompassColor] = useState('#FF3B30');
+  const [compassTolerance, setCompassTolerance] = useState(40);
+  const [compassStep, setCompassStep] = useState(80);
+  const [compassDryRun, setCompassDryRun] = useState(true);
+  const [compass, setCompass] = useState<CompassStatus | null>(null);
+  const [compassNotice, setCompassNotice] = useState('');
 
   useEffect(() => {
     void mapData()
@@ -41,6 +52,43 @@ export default function WorldMap() {
         setVisibleKinds(value.kinds ?? []);
       })
       .catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void compassStatus()
+        .then((value) => setCompass(value))
+        .catch(() => undefined);
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const startCompass = useCallback(async () => {
+    try {
+      const result = await compassStart({
+        color: compassColor,
+        tolerance: compassTolerance,
+        stepPx: compassStep,
+        dryRun: compassDryRun,
+      });
+      if (!result.ok) {
+        setError(result.error ?? '启动自动罗盘失败');
+        return;
+      }
+      setError('');
+      setCompassNotice(result.dryRun ? '自动罗盘已启动（演练，不注入真实移动）' : '自动罗盘已启动（真实移动）');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [compassColor, compassDryRun, compassStep, compassTolerance]);
+
+  const stopCompass = useCallback(async () => {
+    try {
+      await compassStop();
+      setCompassNotice('已请求停止自动罗盘');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
   }, []);
 
   const bounds = useMemo(() => data?.bounds ?? { width: 800, height: 600 }, [data?.bounds]);
@@ -283,6 +331,90 @@ export default function WorldMap() {
           </section>
         </aside>
       </div>
+
+      <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+        <header className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[13px] font-semibold text-ink">自动罗盘（箭头跟随）</h2>
+          <span
+            className={`rounded px-2 py-0.5 text-[11px] ${
+              compass?.running ? 'bg-[#e8f7ef] text-[#1f8a57]' : 'bg-[#eef1f6] text-sub'
+            }`}
+          >
+            {compass?.running ? '运行中' : compass?.arrived ? '已到达' : '待运行'}
+          </span>
+          <span className="text-[11.5px] text-sub">
+            箭头颜色需与游戏内罗盘指引一致；真实移动执行方式待实机确认，默认演练。
+          </span>
+        </header>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+          <label className="flex items-center gap-1 text-sub">
+            箭头颜色
+            <input
+              className="w-24 rounded border border-line bg-surface px-1.5 py-0.5 font-mono"
+              value={compassColor}
+              onChange={(event) => setCompassColor(event.target.value)}
+              disabled={compass?.running ?? false}
+            />
+          </label>
+          <label className="flex items-center gap-1 text-sub">
+            容差
+            <input
+              type="number"
+              min={0}
+              max={255}
+              className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+              value={compassTolerance}
+              onChange={(event) => setCompassTolerance(Number(event.target.value))}
+              disabled={compass?.running ?? false}
+            />
+          </label>
+          <label className="flex items-center gap-1 text-sub">
+            步长
+            <input
+              type="number"
+              min={4}
+              max={800}
+              className="w-20 rounded border border-line bg-surface px-1.5 py-0.5"
+              value={compassStep}
+              onChange={(event) => setCompassStep(Number(event.target.value))}
+              disabled={compass?.running ?? false}
+            />
+          </label>
+          <label className="flex items-center gap-1 text-sub">
+            <input
+              type="checkbox"
+              checked={compassDryRun}
+              onChange={(event) => setCompassDryRun(event.target.checked)}
+              disabled={compass?.running ?? false}
+            />
+            演练
+          </label>
+          <button type="button" className={BUTTON} onClick={() => void startCompass()} disabled={compass?.running ?? false}>
+            启动罗盘
+          </button>
+          <button type="button" className={BUTTON} onClick={() => void stopCompass()} disabled={!(compass?.running ?? false)}>
+            停止
+          </button>
+        </div>
+        <p className="mt-2 text-[11.5px] text-sub">
+          状态：
+          {compass
+            ? formatCompassStatus({
+                found: compass.found,
+                action: compass.action,
+                angle: compass.angle,
+                distance: compass.distance,
+                frames: compass.frames,
+              })
+            : '—'}
+          {compass?.error ? ` · 错误：${compass.error}` : ''}
+          {compass?.action ? ` · 动作：${compassActionLabel(compass.action)}` : ''}
+        </p>
+        <p className="mt-1 text-[11.5px] text-sub">
+          热键启停、切出暂停、地狱狂潮步骤托管（回中心/清塔/采集/供奉）与 HUD 步骤胶囊待后续接入。
+        </p>
+        {compassNotice ? <p className="mt-1 text-[11.5px] text-[#1f8a57]">{compassNotice}</p> : null}
+      </section>
 
       {error ? (
         <p className="rounded-lg border border-[#f3c9c9] bg-[#fdf1f1] p-2 text-[12px] text-[#c23b3b]">{error}</p>

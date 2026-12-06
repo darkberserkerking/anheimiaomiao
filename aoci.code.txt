@@ -28,6 +28,7 @@ shim.cpp[KA7S]: F:MNN C++ shim：createFromBuffer 加载模型、resize 输入�
 test.cpp[KA6T]: F:shim 的手工验证程序：加载模型并打印一次前向的输出形状 | R:code:crates/anhei-bridge/mnn_shim/shim.cpp | A:main | S:仅用于开发验证，不参与运行时；需要把 MNN.dll 与模型放在可访问路径
 
 ===/<repository>/crates/anhei-bridge/src/===
+auto_compass.rs[KA6T]: F:自动罗盘：箭头颜色质心识别 + 跟随状态机（搜索/前进/转向/到站/卡住脱困/演练） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:/api/compass/start,/api/compass/stop,/api/compass/status,detect_arrow,CompassController | S:默认 dryRun 演练；真实移动必须 confirm:true；颜色必须 #RRGGBB；不联网、无会员限制
 background_input.rs[KA6T]: F:后台输入参数解析与窗口状态校验（无效/隐藏/最小化明确拒绝） | R:code:crates/anhei-bridge/src/win.rs,code:crates/anhei-bridge/src/main.rs | A:BackgroundAction,parse_action,validate_window_state | S:条件不满足必须明确拒绝，不得回退前台；vk 1..254；鼠标坐标为客户区且 |坐标|≤32768；button 只允许 left/right/middle
 beacon.rs[EU8M]: F:信标：方向箭头 + 距离标签 + 收起阈值 + 多槽位状态，转成覆盖层图元渲染 | R:code:crates/anhei-bridge/src/overlay_d3d.rs,code:crates/anhei-bridge/src/main.rs | A:Beacon,parse,upsert,remove,build_shapes,render | S:角度归一化 0..360；距离≤hideWithin 隐藏；每行箭头 3 条线 + 标签；全收起时隐藏覆盖层；槽位按名字排序
 bmp.rs[ID7S]: F:BMP 解码：24/32 位、行对齐、自下而上行序转 RGBA | R:code:crates/anhei-bridge/src/match_template.rs | A:decode,DecodedBmp | S:只支持 BI_RGB 24/32 位；不完整、压缩或异常文件头必须返回错误，不得猜测像素
@@ -51,7 +52,7 @@ json_path.rs[KA6T]: F:JSON 按路径取值：点/下标路径、缺失返回未�
 macro_plan.rs[KA7S]: F:宏计划解析与校验：点击/按键/等待/移动，含进度结构 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:parse,Plan,Step,Progress | S:steps 最多 200、repeat 1~100、坐标 0~16384、点击 1~200 且间隔 10~5000ms；纯函数可测，不触发真实输入
 macro_scheme.rs[KA6T]: F:宏方案桥接口：本地存储与按方案运行（Scheduler 时间线/定时/循环/兼容-极速/dryRun 演练） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/macro/scheme/list,/api/macro/scheme/save,/api/macro/scheme/run,/api/macro/scheme/status | S:只读写 data/macro 与 127.0.0.1；运行需方案启用与 confirm:true；dryRun 用 MockBackend 不注入真实输入；同一时间只允许一个方案运行
 magic_box.rs[KA6T]: F:魔盒助手：内置功能卡清单 + 自动嬗变状态机（动画等待/重试上限/跳过占用识别/演练槽位） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:/api/magicbox/features,/api/magicbox/transmute/start,TransmuteSession,TransmuteConfig | S:未接入功能必须标注 planned 不得伪装可用；动画期不误判失败；停止后不得误报完成；只本地运行
-main.rs[IN8S]: F:本机回环 HTTP 桥：健康/截图/视觉/覆盖层/输入/窗口/热更/连点器/工作流/宏/热键/录制/伤害/魔盒/地图 | R:code:crates/anhei-bridge/src/map_nav_api.rs,code:crates/anhei-bridge/src/magic_box.rs | A:/api/map/*,/api/magicbox/*,/api/damage/* | S:地图只读本地离线数据；只绑 127.0.0.1
+main.rs[IN8S]: F:本机回环 HTTP 桥：健康/截图/视觉/覆盖层/输入/窗口/热更/连点器/工作流/宏/热键/录制/伤害/魔盒/地图/罗盘 | R:code:crates/anhei-bridge/src/auto_compass.rs,code:crates/anhei-bridge/src/map_nav_api.rs | A:/api/compass/*,/api/map/*,/api/magicbox/* | S:罗盘默认演练；真实输入需 confirm:true；只绑 127.0.0.1
 map_nav_api.rs[KA6T]: F:地图导航：离线区域/POI/地名/巡游路线读取、搜索、路线查询与本地 A* 网格寻路 | R:code:crates/anhei-bridge/src/main.rs,code:data/offline/poi-locations.json,code:data/offline/worm-routes.json | A:/api/map/data,/api/map/search,/api/map/route,/api/map/path,find_path | S:只读 data/offline；无路可走必须明确报错；障碍外扩净空；不联网、无会员限制
 match_template.rs[IA8S]: F:截图模板匹配：校验模板名/尺寸/计算量，跑单尺度或稠密尺度 ZNCC，返回命中/最高分/尺度 | R:code:crates/anhei-bridge/src/bmp.rs,code:crates/anhei-miaomiao-vision/src/template.rs | A:template_path,find,find_ex,FindOutcome | S:模板只允许 data/templates 下的 .bmp 纯文件名；多尺度时计算量按 5 倍计入上限；未命中返回 None 但给出 best_score；algorithm 区分 zncc/zncc-multiscale
 mnn.rs[IR7S]: F:动态加载 MNN shim 与 MNN.dll，提供模型加载与单次前向的 Rust 封装 | R:code:crates/anhei-bridge/src/ocr_mnn.rs,code:crates/anhei-bridge/mnn_shim/shim.cpp | A:MnnModel,model_dir,missing_files | S:必须预加载同目录 MNN.dll 再加载 shim；模型用内存加载（非 ASCII 路径下 MNN 文件接口会失败）；句柄由上层串行化
@@ -370,7 +371,7 @@ workflow.schema.json[FC6T]: F:工作流 IR JSON Schema：节点 kind 与边（�
 ===/<repository>/frontend/===
 index.html[EU6T]: F:Vite 前端 HTML 入口与挂载点 | R:code:frontend/src/main.tsx | A:#root | S:挂载点 id 必须是 root；脚本入口必须是 /src/main.tsx；标题保持「暗黑喵喵」
 package-lock.json[FV7L]: F:前端 npm 依赖树的版本与完整性锁定 | R:code:frontend/package.json | A:frontend/package-lock.json | S:必须与 package.json 同步提交；由 npm 生成，不手工改依赖版本
-package.json[FV6T]: F:前端依赖、脚本与构建命令（node --test 覆盖 workflow/hotkey/recorder/damage/magic-box/map 模型） | R:code:frontend/vite.config.ts,code:frontend/tsconfig.json | A:scripts.build,scripts.test:model | S:build 先 tsc --noEmit 再 vite build；test:model 显式列出测试文件（兼容 Node 24）
+package.json[FV6T]: F:前端依赖、脚本与构建命令（node --test 覆盖 workflow/hotkey/recorder/damage/magic-box/map/compass 模型） | R:code:frontend/vite.config.ts,code:frontend/tsconfig.json | A:scripts.build,scripts.test:model | S:build 先 tsc --noEmit 再 vite build；test:model 显式列出测试文件（兼容 Node 24）
 postcss.config.js[FV5T]: F:PostCSS 插件管道 | R:code:frontend/tailwind.config.ts | A:postcss.config.js | S:必须启用 tailwindcss 与 autoprefixer；移除任一插件会导致样式或前缀失效
 tailwind.config.ts[FV5T]: F:Tailwind 内容扫描范围与主题色 | R:code:frontend/postcss.config.js,code:frontend/index.html | A:content,theme.extend.colors | S:content 必须覆盖 index.html 与 src；accent #ffb347 是界面主色契约
 tsconfig.json[FC5T]: F:前端 TypeScript 严格编译配置 | R:code:frontend/package.json | A:tsconfig.json | S:strict 与 noEmit 必须保持开启；include 必须覆盖 src 与 vite.config.ts
@@ -382,7 +383,7 @@ index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/bod
 main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
 
 ===/<repository>/frontend/src/api/===
-bridge.ts[IN7S]: F:前端桥接客户端：健康/截图/宏/工作流/热键/录制/伤害/魔盒/地图 | R:code:crates/anhei-bridge/src/map_nav_api.rs | A:mapData,mapSearch,mapRoute,mapPath | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误
+bridge.ts[IN7S]: F:前端桥接客户端：健康/截图/宏/工作流/热键/录制/伤害/魔盒/地图/罗盘 | R:code:crates/anhei-bridge/src/auto_compass.rs | A:compassStart,compassStop,compassStatus | S:只访问 127.0.0.1:17890；真实罗盘模式需带 confirm；请求失败必须抛出可展示错误
 events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
 invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
 types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
@@ -418,7 +419,8 @@ Settings.tsx[AU5T]: F:设置页：本地开关、全局热键面板与合规信�
 ToolPages.tsx[AU7S]: F:轻量工具页集合：伤害对比、消息通知、截图录屏、巅峰盘 | R:code:frontend/src/pages/Home.tsx | A:DamageCompare,NotifyPanel,CapturePanel,ParagonPanel | S:四个组件共用同一文件，改动单个组件不要影响其它三个的导出名
 Toolbox.tsx[AU5T]: F:工具箱：三张主卡与六个更多工具入口 | R:code:frontend/src/pages/Home.tsx | A:Toolbox | S:卡片跳转 id 必须是 ViewId 的合法值
 WorkflowEditor.tsx[AU6T]: F:工作流页面：接桥的列表/加载/画布编辑/节点属性/连线/保存/校验/演练/运行/停止/状态轮询 | R:code:frontend/src/pages/workflowModel.ts,code:frontend/src/api/bridge.ts | A:WorkflowEditor | S:只调本地桥 127.0.0.1；运行需先保存；无云端/广场/会员入口；错误必须展示，不得静默成功
-WorldMap.tsx[AU6T]: F:地图导航页：SVG 离线地图、图层开关、搜索/目标选择、起点与 A* 路径预览 | R:code:frontend/src/pages/mapModel.ts,code:frontend/src/api/bridge.ts | A:WorldMap | S:人物定位/点击行走/大地图缩放明确标注待接入，不得伪装已实现；不加载远端资源；无会员入口
+WorldMap.tsx[AU6T]: F:地图/导航页：SVG 离线地图、图层、搜索、A* 路径预览与自动罗盘设置/状态 | R:code:frontend/src/pages/mapModel.ts,code:frontend/src/pages/compassModel.ts,code:frontend/src/api/bridge.ts | A:WorldMap | S:罗盘默认演练；人物定位/点击行走/热键/切出暂停/HUD 明确标注待接入；无会员入口
+compassModel.ts[AU5T]: F:自动罗盘展示模型：动作中文标签与状态摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:compassActionLabel,formatCompassStatus | S:未知动作回退原文；角度/距离取整展示；纯函数便于 node --test 单测
 damageModel.ts[AU5T]: F:伤害对比页展示模型：百分比格式化、结论色调、数值解析、词缀摘要 | R:code:frontend/src/pages/DamageCompare.tsx | A:formatDelta,verdictTone,parseAffixValue,affixSummary | S:负数按远离零方向四舍五入；非数字按 0；纯函数便于 node --test 单测
 hotkeyModel.ts[AU5T]: F:热键格式化模型：修饰键顺序、主键规范化、动作白名单标签 | R:code:frontend/src/components/HotkeySettingsPanel.tsx,code:frontend/src/api/bridge.ts | A:formatHotkey,normalizeMainKey,HOTKEY_ACTIONS,actionLabel | S:顺序固定 CTRL/ALT/SHIFT/WIN；仅修饰键/未知键返回 null；动作集合必须与桥端白名单一致
 magicBoxModel.ts[AU5T]: F:魔盒页展示模型：进度摘要、百分比夹取、功能状态标签 | R:code:frontend/src/pages/MagicBox.tsx | A:formatMagicProgress,progressPercent,featureBadge | S:百分比夹取到 0–100；ready 才显示“可用”，其余显示“待接入”；纯函数便于单测
