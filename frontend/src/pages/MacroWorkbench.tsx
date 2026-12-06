@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { macroRun, macroStatus, macroStop, type MacroProgress, type MacroStep } from '../api/bridge';
+import {
+  macroRun,
+  macroStatus,
+  macroStop,
+  type MacroProgress,
+  type MacroScheme,
+  type MacroStep,
+} from '../api/bridge';
 import MacroSchemePanel from '../components/MacroSchemePanel';
+import RecorderPanel from '../components/RecorderPanel';
 import { useToast } from '../ui/Toast';
 
 /**
@@ -24,6 +32,7 @@ const newRow = (type: Row['type']): Row => {
 };
 
 export default function MacroWorkbench() {
+  const [imported, setImported] = useState<{ scheme: MacroScheme; token: number } | null>(null);
   const [rows, setRows] = useState<Row[]>([
     { id: 'k1', type: 'key', key: 'Q', holdMs: 80 },
     { id: 'k2', type: 'key', key: 'W', holdMs: 120 },
@@ -159,8 +168,9 @@ export default function MacroWorkbench() {
         </div>
       </header>
 
-      <div className="mt-4">
-        <MacroSchemePanel />
+      <div className="mt-4 space-y-4">
+        <MacroSchemePanel incoming={imported} />
+        <RecorderPanel onScheme={(scheme) => setImported({ scheme, token: Date.now() })} />
       </div>
 
       <h2 className="mt-6 text-[15px] font-semibold text-ink">快速步骤（临时执行）</h2>

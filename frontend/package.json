@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test:model": "node --test tests/workflow-model.test.mjs tests/hotkey-model.test.mjs"
+    "test:model": "node --test tests/workflow-model.test.mjs tests/hotkey-model.test.mjs tests/recorder-model.test.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

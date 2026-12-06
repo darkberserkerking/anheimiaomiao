@@ -379,3 +379,64 @@ export function hotkeyRegister(hotkey: string, action: string): Promise<{ ok: bo
 export function hotkeyUnregister(id: number): Promise<{ ok: boolean; removed?: boolean; error?: string }> {
   return request('/api/hotkey/unregister', { method: 'POST', body: JSON.stringify({ id }) });
 }
+
+// ---------------------------------------------------------------------------
+// 键鼠录制
+// ---------------------------------------------------------------------------
+
+export type RecordedEvent = {
+  kind: string;
+  vk: number;
+  button: string;
+  data: number;
+  atMs: number;
+};
+
+export type RecordStatus = {
+  ok: boolean;
+  recording: boolean;
+  allowLeftMouse: boolean;
+  events: number;
+  durationMs: number;
+};
+
+export type RecordExport = {
+  ok: boolean;
+  name: string;
+  events: RecordedEvent[];
+  allowLeftMouse: boolean;
+  scheme: MacroScheme;
+  ignoredMouse: number;
+  ignoredKeys: number;
+  error?: string;
+};
+
+export function recordStart(allowLeftMouse: boolean): Promise<{ ok: boolean; recording?: boolean; error?: string }> {
+  return request('/api/record/start', {
+    method: 'POST',
+    body: JSON.stringify({ allowLeftMouse }),
+  });
+}
+
+export function recordStop(): Promise<{ ok: boolean; wasRecording?: boolean }> {
+  return request('/api/record/stop', { method: 'POST', body: '{}' });
+}
+
+export function recordStatus(): Promise<RecordStatus> {
+  return request<RecordStatus>('/api/record/status');
+}
+
+export function recordExport(name: string): Promise<RecordExport> {
+  return request<RecordExport>('/api/record/export', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function recordSave(name: string): Promise<{ ok: boolean; path?: string; events?: number; error?: string }> {
+  return request('/api/record/save', { method: 'POST', body: JSON.stringify({ name }) });
+}
+
+export function recordClear(): Promise<{ ok: boolean; cleared?: boolean }> {
+  return request('/api/record/clear', { method: 'POST', body: '{}' });
+}

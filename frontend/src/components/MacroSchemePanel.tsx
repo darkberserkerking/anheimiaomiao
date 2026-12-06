@@ -50,8 +50,12 @@ function newTimed(index: number): MacroTimedAction {
 const BUTTON =
   'rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-[#4a5262] disabled:opacity-40';
 
+interface MacroSchemePanelProps {
+  incoming?: { scheme: MacroScheme; token: number } | null;
+}
+
 /** 宏方案（时间线）：本地存储 + 按方案运行/停止/状态。 */
-export default function MacroSchemePanel() {
+export default function MacroSchemePanel({ incoming }: MacroSchemePanelProps) {
   const [summaries, setSummaries] = useState<MacroSchemeSummary[]>([]);
   const [currentName, setCurrentName] = useState('');
   const [scheme, setScheme] = useState<MacroScheme>(emptyScheme);
@@ -92,6 +96,19 @@ export default function MacroSchemePanel() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  const incomingToken = incoming?.token;
+  useEffect(() => {
+    if (!incoming) return;
+    const next = incoming.scheme;
+    setScheme({
+      ...next,
+      rotationSteps: next.rotationSteps ?? [],
+      timedActions: next.timedActions ?? [],
+    });
+    setAdvanced(JSON.stringify(next, null, 2));
+    setNotice('已从录制导入方案（未保存，记得点保存）');
+  }, [incoming, incomingToken]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
