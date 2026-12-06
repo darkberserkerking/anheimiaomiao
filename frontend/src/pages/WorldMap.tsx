@@ -8,6 +8,10 @@ import {
   helltideStatus,
   helltideStop,
   mapData,
+  mapLocalize,
+  mapNavWalk,
+  mapNavWalkStatus,
+  mapNavWalkStop,
   mapPath,
   mapSearch,
   mapWalk,
@@ -16,13 +20,15 @@ import {
   type CompassStatus,
   type HelltideStatus,
   type MapData,
+  type MapLocalizeResult,
+  type MapNavStatus,
   type MapPoint,
   type MapSearchResult,
   type MapWalkStatus,
 } from '../api/bridge';
 import { compassActionLabel, formatCompassStatus } from './compassModel';
 import { formatHelltideProgress, helltidePercent } from './helltideModel';
-import { pathSummary, poiColor, scalePoint } from './mapModel';
+import { formatLocalize, formatNavStatus, pathSummary, poiColor, scalePoint } from './mapModel';
 
 const BUTTON =
   'rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-[#4a5262] disabled:opacity-40';
@@ -64,6 +70,12 @@ export default function WorldMap() {
   const [hellOfferings, setHellOfferings] = useState(1);
   const [helltide, setHelltide] = useState<HelltideStatus | null>(null);
   const [hellNotice, setHellNotice] = useState('');
+  const [locColor, setLocColor] = useState('#FFD700');
+  const [locResult, setLocResult] = useState<MapLocalizeResult | null>(null);
+  const [navUseVision, setNavUseVision] = useState(true);
+  const [arrivalRadius, setArrivalRadius] = useState(40);
+  const [nav, setNav] = useState<MapNavStatus | null>(null);
+  const [navNotice, setNavNotice] = useState('');
 
   useEffect(() => {
     void mapData()
@@ -99,6 +111,70 @@ export default function WorldMap() {
         .catch(() => undefined);
     }, 900);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void mapNavWalkStatus()
+        .then((value) => setNav(value))
+        .catch(() => undefined);
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const locatePlayer = useCallback(async () => {
+    try {
+      const value = await mapLocalize({
+        markerColor: locColor,
+        tolerance: 40,
+        screen: walkScreen,
+      });
+      if (!value.ok) {
+        setError(value.error ?? '定位失败');
+        return;
+      }
+      setError('');
+      setLocResult(value);
+      setNavNotice(formatLocalize(value));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [locColor, walkScreen]);
+
+  const startNav = useCallback(async () => {
+    if (!target) {
+      setError('先搜索并选择一个带坐标的目标（POI）');
+      return;
+    }
+    try {
+      const value = await mapNavWalk({
+        from: start,
+        to: target,
+        screen: walkScreen,
+        arrivalRadius,
+        useVision: navUseVision,
+        markerColor: locColor,
+        dryRun: true,
+        intervalMs: 120,
+      });
+      if (!value.ok) {
+        setError(value.error ?? '启动导航失败');
+        return;
+      }
+      setError('');
+      setNavNotice(`导航演练已启动：${value.total ?? 0} 个路点${navUseVision ? '（视觉定位）' : ''}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [arrivalRadius, locColor, navUseVision, start, target, walkScreen]);
+
+  const stopNav = useCallback(async () => {
+    try {
+      await mapNavWalkStop();
+      setNavNotice('已请求停止导航');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
   }, []);
 
   const startHelltide = useCallback(async () => {
@@ -520,6 +596,79 @@ export default function WorldMap() {
             {hellNotice || '波次/步骤胶囊与热键启停复用罗盘与热键设置。'}
           </p>
         </div>
+      </section>
+
+      <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+        <header className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[13px] font-semibold text-ink">人物定位与导航（到站/重规划）</h2>
+          <span
+            className={`rounded px-2 py-0.5 text-[11px] ${
+              nav?.running ? 'bg-[#e8f7ef] text-[#1f8a57]' : 'bg-[#eef1f6] text-sub'
+            }`}
+          >
+            {nav?.running ? '导航中' : nav?.arrived ? '已到达' : nav?.done ? '已结束' : '待运行'}
+          </span>
+          <span className="text-[11.5px] text-sub">
+            颜色标记定位（需地图校准）+ 到站半径停止 + 卡住重规划；默认演练。
+          </span>
+        </header>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+          <label className="flex items-center gap-1 text-sub">
+            人物标记色
+            <input
+              className="w-24 rounded border border-line bg-surface px-1.5 py-0.5 font-mono"
+              value={locColor}
+              onChange={(event) => setLocColor(event.target.value)}
+            />
+          </label>
+          <button type="button" className={BUTTON} onClick={() => void locatePlayer()}>
+            定位人物
+          </button>
+          <label className="flex items-center gap-1 text-sub">
+            <input
+              type="checkbox"
+              checked={navUseVision}
+              onChange={(event) => setNavUseVision(event.target.checked)}
+            />
+            视觉定位
+          </label>
+          <label className="flex items-center gap-1 text-sub">
+            到站半径
+            <input
+              type="number"
+              min={4}
+              max={300}
+              className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+              value={arrivalRadius}
+              onChange={(event) => setArrivalRadius(Number(event.target.value) || 40)}
+            />
+          </label>
+          <button type="button" className={BUTTON} onClick={() => void startNav()} disabled={nav?.running ?? false}>
+            开始导航（演练）
+          </button>
+          <button type="button" className={BUTTON} onClick={() => void stopNav()} disabled={!(nav?.running ?? false)}>
+            停止
+          </button>
+        </div>
+        <p className="mt-2 text-[11.5px] text-sub">
+          定位结果：{locResult ? formatLocalize(locResult) : '—'}
+        </p>
+        <p className="mt-1 text-[11.5px] text-sub">
+          状态：
+          {nav
+            ? formatNavStatus({
+                distance: nav.distance,
+                replans: nav.replans,
+                markerFound: nav.markerFound,
+                lastAction: nav.lastAction,
+              })
+            : '—'}
+          {nav?.error ? ` · 错误：${nav.error}` : ''}
+          {navNotice ? ` · ${navNotice}` : ''}
+        </p>
+        <p className="mt-1 text-[11.5px] text-sub">
+          校准入参使用「点击行走」的屏幕映射；定位失败时请调整标记颜色/区域/映射。
+        </p>
       </section>
 
       <section className="rounded-xl border border-line bg-surface p-3 shadow-card">

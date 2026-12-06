@@ -47,3 +47,30 @@ export function pathSummary(result: {
   const length = Math.round((result.length ?? 0) * 10) / 10;
   return `${points} 个路点 · 约 ${length} 像素`;
 }
+
+/** 人物定位结果摘要。 */
+export function formatLocalize(result: {
+  found: boolean;
+  screen?: { x: number; y: number };
+  world?: { x: number; y: number };
+  pixels?: number;
+  reason?: string;
+}): string {
+  if (!result.found) return `未找到人物标记${result.reason ? `：${result.reason}` : ''}`;
+  const screen = result.screen ? `${Math.round(result.screen.x)},${Math.round(result.screen.y)}` : '—';
+  const world = result.world
+    ? `${Math.round(result.world.x)},${Math.round(result.world.y)}`
+    : '—';
+  return `屏幕(${screen}) → 世界(${world}) · ${result.pixels ?? 0} 像素`;
+}
+
+/** 导航状态摘要。 */
+export function formatNavStatus(status: {
+  distance: number;
+  replans: number;
+  markerFound: boolean;
+  lastAction: string;
+}): string {
+  const marker = status.markerFound ? '标记已识别' : '等待标记';
+  return `${marker} · 距离 ${Math.round(status.distance)}px · 重规划 ${status.replans} · ${status.lastAction || '—'}`;
+}

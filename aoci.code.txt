@@ -55,7 +55,8 @@ json_path.rs[KA6T]: F:JSON 按路径取值：点/下标路径、缺失返回未�
 macro_plan.rs[KA7S]: F:宏计划解析与校验：点击/按键/等待/移动，含进度结构 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:parse,Plan,Step,Progress | S:steps 最多 200、repeat 1~100、坐标 0~16384、点击 1~200 且间隔 10~5000ms；纯函数可测，不触发真实输入
 macro_scheme.rs[KA6T]: F:宏方案桥接口：本地存储与按方案运行（Scheduler 时间线/定时/循环/兼容-极速/dryRun 演练） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/macro/scheme/list,/api/macro/scheme/save,/api/macro/scheme/run,/api/macro/scheme/status | S:只读写 data/macro 与 127.0.0.1；运行需方案启用与 confirm:true；dryRun 用 MockBackend 不注入真实输入；同一时间只允许一个方案运行
 magic_box.rs[KA6T]: F:魔盒助手：功能卡 + 自动嬗变状态机（演练槽位/真实视觉检测） | R:code:crates/anhei-bridge/src/slot_grid.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/magicbox/features,TransmuteSession,detect_backpack_occupancy | S:真实模式必须用视觉检测；演练用 simulateSlots；真实点击执行待接入；未接入功能标注 planned
-main.rs[IN8S]: F:本机回环 HTTP 桥：视觉/输入/工作流/宏/工具/地图/罗盘/狂潮/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/helltide.rs,code:crates/anhei-bridge/src/auto_compass.rs | A:/api/helltide/*,/api/compass/*,/api/map/* | S:狂潮只演练；只绑 127.0.0.1
+main.rs[IN8S]: F:本机回环 HTTP 桥：视觉/输入/工作流/宏/工具/地图（定位/行走/导航）/罗盘/狂潮/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/map_localize.rs,code:crates/anhei-bridge/src/map_walk.rs | A:/api/map/localize,/api/map/nav-walk,/api/map/* | S:定位/导航只读本地截图与路径；真实行走需 confirm:true；只绑 127.0.0.1
+map_localize.rs[KA6T]: F:导航人物定位（颜色标记+校准换算）与到站停止/卡住重规划会话 + nav-walk 接口 | R:code:crates/anhei-bridge/src/map_walk.rs,code:crates/anhei-bridge/src/map_nav_api.rs | A:/api/map/localize,/api/map/nav-walk,detect_marker,NavSession | S:默认演练；真实点击需 confirm:true；找不到标记时等待而不是误判到站；重规划有上限
 map_nav_api.rs[KA6T]: F:地图导航：离线区域/POI/地名/巡游路线读取、搜索、路线查询与本地 A* 网格寻路 | R:code:crates/anhei-bridge/src/main.rs,code:data/offline/poi-locations.json,code:data/offline/worm-routes.json | A:/api/map/data,/api/map/search,/api/map/route,/api/map/path,find_path | S:只读 data/offline；无路可走必须明确报错；障碍外扩净空；不联网、无会员限制
 map_walk.rs[KA6T]: F:地图点击行走：世界→屏幕映射、A* 路径步进、演练/真实 confirm 点击、状态与停止 | R:code:crates/anhei-bridge/src/map_nav_api.rs,code:crates/anhei-bridge/src/win.rs | A:/api/map/walk,/api/map/walk/stop,/api/map/walk/status,world_to_screen,WalkSession | S:默认演练；真实点击必须 confirm:true；无路可走明确报错；不联网
 match_template.rs[IA8S]: F:截图模板匹配：校验模板名/尺寸/计算量，跑单尺度或稠密尺度 ZNCC，返回命中/最高分/尺度 | R:code:crates/anhei-bridge/src/bmp.rs,code:crates/anhei-miaomiao-vision/src/template.rs | A:template_path,find,find_ex,FindOutcome | S:模板只允许 data/templates 下的 .bmp 纯文件名；多尺度时计算量按 5 倍计入上限；未命中返回 None 但给出 best_score；algorithm 区分 zncc/zncc-multiscale
@@ -392,7 +393,7 @@ index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/bod
 main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
 
 ===/<repository>/frontend/src/api/===
-bridge.ts[IN7S]: F:前端桥接客户端：健康/视觉/宏/工作流/热键/录制/伤害/魔盒/地图/罗盘/狂潮/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/helltide.rs | A:helltideStart,helltideStop,helltideStatus | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误
+bridge.ts[IN7S]: F:前端桥接客户端：健康/视觉/宏/工作流/热键/录制/伤害/魔盒/地图（定位/行走/导航）/罗盘/狂潮/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/map_localize.rs | A:mapLocalize,mapNavWalk,mapNavWalkStatus | S:只访问 127.0.0.1:17890；真实行走需 confirm；请求失败必须抛出可展示错误
 events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
 invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
 types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
@@ -429,14 +430,14 @@ Settings.tsx[AU5T]: F:设置页：本地开关、全局热键面板与合规信�
 ToolPages.tsx[AU7S]: F:轻量工具页集合：伤害对比、消息通知、截图录屏、巅峰盘 | R:code:frontend/src/pages/Home.tsx | A:DamageCompare,NotifyPanel,CapturePanel,ParagonPanel | S:四个组件共用同一文件，改动单个组件不要影响其它三个的导出名
 Toolbox.tsx[AU5T]: F:工具箱：三张主卡与六个更多工具入口 | R:code:frontend/src/pages/Home.tsx | A:Toolbox | S:卡片跳转 id 必须是 ViewId 的合法值
 WorkflowEditor.tsx[AU6T]: F:工作流页面：接桥的列表/加载/画布编辑/节点属性/连线/保存/校验/演练/运行/停止/状态轮询 | R:code:frontend/src/pages/workflowModel.ts,code:frontend/src/api/bridge.ts | A:WorkflowEditor | S:只调本地桥 127.0.0.1；运行需先保存；无云端/广场/会员入口；错误必须展示，不得静默成功
-WorldMap.tsx[AU6T]: F:地图/导航页：SVG 地图/A*/点击行走 + 罗盘（暂停/HUD）+ 地狱狂潮托管演练 | R:code:frontend/src/pages/helltideModel.ts,code:frontend/src/pages/compassModel.ts,code:frontend/src/api/bridge.ts | A:WorldMap | S:狂潮只演练并明确标注真实托管待接入；无会员入口
+WorldMap.tsx[AU6T]: F:地图/导航页：地图/图层/路径/点击行走 + 人物定位与导航（到站/重规划）+ 罗盘/狂潮 | R:code:frontend/src/pages/mapModel.ts,code:frontend/src/api/bridge.ts | A:WorldMap | S:导航默认演练并明确标注；定位失败提示调整颜色/区域/映射；无会员入口
 antiCensorModel.ts[AU5T]: F:反和谐页展示模型：计划状态/摘要与备份时间格式化 | R:code:frontend/src/pages/AntiCensor.tsx | A:planStatusLabel,summarizePlan,formatBackupTime | S:不可执行计划必须明显标注；警告拼入摘要；纯函数便于 node --test 单测
 compassModel.ts[AU5T]: F:自动罗盘展示模型：动作中文标签与状态摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:compassActionLabel,formatCompassStatus | S:未知动作回退原文；角度/距离取整展示；纯函数便于 node --test 单测
 damageModel.ts[AU5T]: F:伤害对比页展示模型：百分比格式化、结论色调、数值解析、词缀摘要 | R:code:frontend/src/pages/DamageCompare.tsx | A:formatDelta,verdictTone,parseAffixValue,affixSummary | S:负数按远离零方向四舍五入；非数字按 0；纯函数便于 node --test 单测
 helltideModel.ts[AU5T]: F:地狱狂潮展示模型：进度摘要（波次/塔/以太/供奉）与百分比 | R:code:frontend/src/pages/WorldMap.tsx | A:formatHelltideProgress,helltidePercent | S:百分比夹取 0–100；纯函数便于 node --test 单测
 hotkeyModel.ts[AU5T]: F:热键页模型：动作白名单/标签、录键规范化与展示 | R:code:frontend/src/components/HotkeySettingsPanel.tsx | A:HOTKEY_ACTIONS,actionLabel,normalizeMainKey | S:前端动作白名单必须与桥端一致（含 compass-toggle）；不支持键回退不臆造
 magicBoxModel.ts[AU5T]: F:魔盒页展示模型：进度摘要、百分比夹取、功能状态标签 | R:code:frontend/src/pages/MagicBox.tsx | A:formatMagicProgress,progressPercent,featureBadge | S:百分比夹取到 0–100；ready 才显示“可用”，其余显示“待接入”；纯函数便于单测
-mapModel.ts[AU5T]: F:地图页展示模型：POI 配色、世界坐标缩放、寻路结果摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:poiColor,scalePoint,pathSummary | S:边界为 0 时缩放不能除零；颜色为原创配色；纯函数便于 node --test 单测
+mapModel.ts[AU5T]: F:地图页展示模型：POI 配色、坐标缩放、寻路摘要、定位结果与导航状态摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:formatLocalize,formatNavStatus,pathSummary | S:距离取整；未找到标记必须明确文案；纯函数便于单测
 paragonModel.ts[AU5T]: F:巅峰盘展示模型：节点配色、规划摘要、执行状态摘要 | R:code:frontend/src/pages/Paragon.tsx | A:nodeColor,planSummary,formatParagonProgress | S:起始节点优先着色；纯函数便于 node --test 单测
 recorderModel.ts[AU5T]: F:录制面板展示模型：时长格式化、录制状态摘要、导出/忽略统计摘要 | R:code:frontend/src/components/RecorderPanel.tsx | A:formatDuration,recorderSummary,exportSummary | S:纯函数便于 node --test 单测；负数/NaN 时长按 0ms；摘要必须包含忽略统计
 workflowModel.ts[AU5T]: F:工作流编辑器模型：编辑态↔IR 序列化、默认配置、自动布局、节点 id 去重与连线校验 | R:code:frontend/src/pages/WorkflowEditor.tsx,code:frontend/src/components/WorkflowCanvas.tsx,code:frontend/src/api/bridge.ts | A:toWorkflowIR,fromWorkflowIR,defaultConfig,nextPosition,uniqueNodeId,connectionError | S:画布位置写入 config.ui，不污染节点字段；类型引用仅编译期；纯函数便于 node --test 单测

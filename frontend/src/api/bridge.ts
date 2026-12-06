@@ -951,3 +951,69 @@ export function helltideStop(): Promise<{ ok: boolean; stopping: boolean }> {
 export function helltideStatus(): Promise<HelltideStatus> {
   return request<HelltideStatus>('/api/helltide/status');
 }
+
+
+// ---------------------------------------------------------------------------
+// 人物定位 / 导航（到站/重规划）
+// ---------------------------------------------------------------------------
+
+export type MapLocalizeResult = {
+  ok: boolean;
+  found: boolean;
+  screen?: { x: number; y: number };
+  world?: { x: number; y: number };
+  pixels?: number;
+  reason?: string;
+  error?: string;
+};
+
+export type MapNavStatus = {
+  ok: boolean;
+  running: boolean;
+  dryRun: boolean;
+  useVision: boolean;
+  total: number;
+  cursor: number;
+  replans: number;
+  distance: number;
+  markerFound: boolean;
+  arrived: boolean;
+  done: boolean;
+  lastAction: string;
+  error: string | null;
+};
+
+export function mapLocalize(payload: {
+  region?: { x: number; y: number; width: number; height: number };
+  markerColor?: string;
+  tolerance?: number;
+  screen?: { x: number; y: number; scale: number };
+}): Promise<MapLocalizeResult> {
+  return request('/api/map/localize', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function mapNavWalk(payload: {
+  from: MapPoint;
+  to: MapPoint;
+  screen?: { x: number; y: number; scale: number };
+  arrivalRadius?: number;
+  stuckTicks?: number;
+  maxReplans?: number;
+  useVision?: boolean;
+  markerColor?: string;
+  tolerance?: number;
+  region?: { x: number; y: number; width: number; height: number };
+  dryRun?: boolean;
+  intervalMs?: number;
+  confirm?: boolean;
+}): Promise<{ ok: boolean; running?: boolean; total?: number; useVision?: boolean; error?: string }> {
+  return request('/api/map/nav-walk', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function mapNavWalkStop(): Promise<{ ok: boolean; stopping: boolean }> {
+  return request('/api/map/nav-walk/stop', { method: 'POST', body: '{}' });
+}
+
+export function mapNavWalkStatus(): Promise<MapNavStatus> {
+  return request<MapNavStatus>('/api/map/nav-walk/status');
+}

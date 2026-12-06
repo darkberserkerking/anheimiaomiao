@@ -36,6 +36,7 @@ mod hotkeys;
 mod hud_status_card;
 mod macro_scheme;
 mod magic_box;
+mod map_localize;
 mod map_nav_api;
 mod map_walk;
 #[cfg(windows)]
@@ -309,6 +310,10 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/compass/start") => Response::json(200, &auto_compass::start_handler(request)),
         ("POST", "/api/compass/stop") => Response::json(200, &auto_compass::stop_handler(request)),
         ("GET", "/api/compass/status") => Response::json(200, &auto_compass::status_handler(request)),
+        ("POST", "/api/map/localize") => Response::json(200, &map_localize::localize_handler(request)),
+        ("POST", "/api/map/nav-walk") => Response::json(200, &map_localize::nav_walk_handler(request)),
+        ("POST", "/api/map/nav-walk/stop") => Response::json(200, &map_localize::nav_stop_handler(request)),
+        ("GET", "/api/map/nav-walk/status") => Response::json(200, &map_localize::nav_status_handler(request)),
         ("POST", "/api/map/walk") => Response::json(200, &map_walk::walk_handler(request)),
         ("POST", "/api/map/walk/stop") => Response::json(200, &map_walk::stop_handler(request)),
         ("GET", "/api/map/walk/status") => Response::json(200, &map_walk::status_handler(request)),
