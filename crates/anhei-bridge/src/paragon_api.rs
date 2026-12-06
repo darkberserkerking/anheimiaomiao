@@ -290,11 +290,17 @@ pub fn plan_handler(request: &crate::Request) -> Value {
         Ok(boards) => boards,
         Err(error) => return json!({ "ok": false, "error": error }),
     };
-    let Some(board) = boards.iter().find(|board| board.id == board_id) else {
+    let Some(found) = boards.iter().find(|board| board.id == board_id) else {
         return json!({ "ok": false, "error": format!("未找到盘面：{board_id}") });
     };
-    let plan = plan_board(board, spent, budget, click_mode);
-    json!({ "ok": true, "boardId": board.id, "plan": plan })
+    let mut board = found.clone();
+    let calibration = crate::paragon_vision::get_calibration(&crate::state::root_dir(), board_id);
+    let calibrated = calibration.is_some();
+    if let Some(calibration) = calibration {
+        board.screen = calibration.screen;
+    }
+    let plan = plan_board(&board, spent, budget, click_mode);
+    json!({ "ok": true, "boardId": board.id, "plan": plan, "calibrated": calibrated })
 }
 
 /// `POST /api/paragon/run` `{boardId, spent?, budget?, clickMode?, dryRun?, confirm?}`
@@ -336,10 +342,16 @@ pub fn run_handler(request: &crate::Request) -> Value {
         Ok(boards) => boards,
         Err(error) => return json!({ "ok": false, "error": error }),
     };
-    let Some(board) = boards.iter().find(|board| board.id == board_id) else {
+    let Some(found) = boards.iter().find(|board| board.id == board_id) else {
         return json!({ "ok": false, "error": format!("未找到盘面：{board_id}") });
     };
-    let plan = plan_board(board, spent, budget, click_mode);
+    let mut board = found.clone();
+    let calibration = crate::paragon_vision::get_calibration(&crate::state::root_dir(), board_id);
+    let calibrated = calibration.is_some();
+    if let Some(calibration) = calibration {
+        board.screen = calibration.screen;
+    }
+    let plan = plan_board(&board, spent, budget, click_mode);
     if plan.steps.is_empty() {
         return json!({ "ok": false, "error": plan.reason });
     }
@@ -406,6 +418,7 @@ pub fn run_handler(request: &crate::Request) -> Value {
         "total": total,
         "totalCost": total_cost,
         "remainingBudget": plan.remaining_budget,
+        "calibrated": calibrated,
     })
 }
 

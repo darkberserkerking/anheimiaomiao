@@ -867,3 +867,47 @@ export function mapWalkStop(): Promise<{ ok: boolean; stopping: boolean }> {
 export function mapWalkStatus(): Promise<MapWalkStatus> {
   return request<MapWalkStatus>('/api/map/walk/status');
 }
+
+
+// ---------------------------------------------------------------------------
+// 巅峰盘校准与点亮识别
+// ---------------------------------------------------------------------------
+
+export type ParagonCalibration = {
+  boardId: string;
+  screen: { x: number; y: number; scale: number };
+  atMs: number;
+  note: string;
+};
+
+export type ParagonDetectNode = { nodeId: string; lit: boolean; brightness: number };
+
+export function paragonCalibrationGet(): Promise<{
+  ok: boolean;
+  calibrations: ParagonCalibration[];
+}> {
+  return request('/api/paragon/calibration');
+}
+
+export function paragonCalibrationSave(payload: {
+  boardId: string;
+  screen: { x: number; y: number; scale: number };
+  note?: string;
+}): Promise<{ ok: boolean; calibration?: ParagonCalibration; error?: string }> {
+  return request('/api/paragon/calibration', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function paragonDetect(payload: {
+  boardId: string;
+  brightnessThreshold?: number;
+  minSaturation?: number;
+  halfWindow?: number;
+}): Promise<{
+  ok: boolean;
+  nodes?: ParagonDetectNode[];
+  litCount?: number;
+  screen?: { x: number; y: number; scale: number };
+  error?: string;
+}> {
+  return request('/api/paragon/detect', { method: 'POST', body: JSON.stringify(payload) });
+}

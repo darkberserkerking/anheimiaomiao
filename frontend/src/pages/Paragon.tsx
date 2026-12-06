@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   paragonBoards,
+  paragonCalibrationGet,
+  paragonCalibrationSave,
+  paragonDetect,
   paragonPlan,
   paragonRun,
   paragonStatus,
@@ -26,6 +29,12 @@ export default function Paragon() {
   const [status, setStatus] = useState<ParagonStatus | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [calX, setCalX] = useState(200);
+  const [calY, setCalY] = useState(150);
+  const [calScale, setCalScale] = useState(1);
+  const [brightness, setBrightness] = useState(130);
+  const [litNodes, setLitNodes] = useState<Set<string>>(new Set());
+  const [detectNotice, setDetectNotice] = useState('');
 
   const board = useMemo(() => boards.find((item) => item.id === boardId) ?? null, [boardId, boards]);
 
@@ -37,6 +46,23 @@ export default function Paragon() {
       })
       .catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
   }, []);
+
+  useEffect(() => {
+    if (!boardId) return;
+    void paragonCalibrationGet()
+      .then((value) => {
+        const entry = (value.calibrations ?? []).find((item) => item.boardId === boardId);
+        if (entry) {
+          setCalX(entry.screen.x);
+          setCalY(entry.screen.y);
+          setCalScale(entry.screen.scale);
+          setDetectNotice(`已有校准：屏幕锚点 ${entry.screen.x},${entry.screen.y} · 缩放 ${entry.screen.scale}`);
+        } else {
+          setDetectNotice('该盘面尚未校准（识别/真实点盘前请先保存屏幕锚点）');
+        }
+      })
+      .catch(() => undefined);
+  }, [boardId]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -90,6 +116,41 @@ export default function Paragon() {
       setError(caught instanceof Error ? caught.message : String(caught));
     }
   }, []);
+
+  const saveCalibration = useCallback(async () => {
+    if (!boardId) return;
+    try {
+      const value = await paragonCalibrationSave({
+        boardId,
+        screen: { x: calX, y: calY, scale: calScale },
+      });
+      if (!value.ok) {
+        setError(value.error ?? '保存校准失败');
+        return;
+      }
+      setError('');
+      setDetectNotice(`已保存校准：${calX},${calY} · 缩放 ${calScale}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [boardId, calScale, calX, calY]);
+
+  const detectBoard = useCallback(async () => {
+    if (!boardId) return;
+    try {
+      const value = await paragonDetect({ boardId, brightnessThreshold: brightness });
+      if (!value.ok) {
+        setError(value.error ?? '识别失败');
+        return;
+      }
+      setError('');
+      const lit = new Set((value.nodes ?? []).filter((node) => node.lit).map((node) => node.nodeId));
+      setLitNodes(lit);
+      setDetectNotice(`识别到 ${value.litCount ?? 0} 个已点亮节点（阈值 ${brightness}）`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [boardId, brightness]);
 
   const planned = useMemo(
     () => new Map((plan?.steps ?? []).map((step, index) => [step.nodeId, index + 1])),
@@ -211,7 +272,7 @@ export default function Paragon() {
                     cx={node.x + 14}
                     cy={node.y + 14}
                     r={11}
-                    fill={nodeColor(node.kind, order !== undefined)}
+                    fill={litNodes.has(node.id) ? '#1F8A57' : nodeColor(node.kind, order !== undefined)}
                     stroke={order !== undefined ? '#1F2329' : '#c9d2e3'}
                   />
                   {order !== undefined ? (
@@ -248,6 +309,56 @@ export default function Paragon() {
             <p className="mt-2 text-[11.5px] text-sub">
               执行：{status ? formatParagonProgress(status) : '—'}
               {status?.error ? ` · 错误：${status.error}` : ''}
+            </p>
+          </section>
+
+          <section className="rounded-xl border border-line bg-surface p-3">
+            <h2 className="text-[13px] font-semibold text-ink">校准与点亮识别</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+              <span className="text-sub">屏幕 x/y/缩放</span>
+              <input
+                type="number"
+                className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+                value={calX}
+                onChange={(event) => setCalX(Number(event.target.value) || 0)}
+                disabled={running}
+              />
+              <input
+                type="number"
+                className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+                value={calY}
+                onChange={(event) => setCalY(Number(event.target.value) || 0)}
+                disabled={running}
+              />
+              <input
+                type="number"
+                step="0.1"
+                className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+                value={calScale}
+                onChange={(event) => setCalScale(Number(event.target.value) || 1)}
+                disabled={running}
+              />
+              <button type="button" className={BUTTON} onClick={() => void saveCalibration()}>
+                保存校准
+              </button>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+              <span className="text-sub">亮度阈值</span>
+              <input
+                type="number"
+                min={0}
+                max={255}
+                className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+                value={brightness}
+                onChange={(event) => setBrightness(Number(event.target.value) || 0)}
+              />
+              <button type="button" className={BUTTON} onClick={() => void detectBoard()}>
+                识别点亮节点
+              </button>
+            </div>
+            <p className="mt-2 text-[11.5px] text-sub">{detectNotice || '—'}</p>
+            <p className="mt-1 text-[11.5px] text-sub">
+              识别按节点期望位置取窗口亮度/饱和度；真实点盘会优先使用已保存校准。
             </p>
           </section>
 

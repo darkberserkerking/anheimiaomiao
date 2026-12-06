@@ -47,6 +47,7 @@ mod macro_plan;
 mod match_template;
 mod ocr;
 mod paragon_api;
+mod paragon_vision;
 #[cfg(windows)]
 mod mnn;
 #[cfg(windows)]
@@ -290,6 +291,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/anticensor/plan") => Response::json(200, &anti_censor_api::plan_handler(request)),
         ("POST", "/api/anticensor/apply") => Response::json(200, &anti_censor_api::apply_handler(request)),
         ("POST", "/api/anticensor/rollback") => Response::json(200, &anti_censor_api::rollback_handler(request)),
+        ("GET", "/api/paragon/calibration") => Response::json(200, &paragon_vision::calibration_get_handler(request)),
+        ("POST", "/api/paragon/calibration") => Response::json(200, &paragon_vision::calibration_save_handler(request)),
+        ("POST", "/api/paragon/detect") => Response::json(200, &paragon_vision::detect_handler(request)),
         ("GET", "/api/paragon/boards") => Response::json(200, &paragon_api::boards_handler(request)),
         ("POST", "/api/paragon/plan") => Response::json(200, &paragon_api::plan_handler(request)),
         ("POST", "/api/paragon/run") => Response::json(200, &paragon_api::run_handler(request)),
