@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-06T08:44:41Z",
+  "updatedAt": "2026-12-06T08:49:29Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "cd38a5a68e62d72be419fe87c1d668e3d2497e35255843db2d02a192c87a73c9",
-      "normalizedSha256": "971fad0a97ef7f6c51379e8caa97cdae2d5c0d6580fe5acd0cb155731accc5ff",
-      "size": 39920
+      "sha256": "df20a58a8df5414ce9ce0ff15b938e19092ec527b22a644473c9eb8e4d0d6365",
+      "normalizedSha256": "cba71381be368f4c2fd484d3d7ab1b0350558ea83755c6c2dd98aecfcd1f6557",
+      "size": 40944
     },
     "Cargo.lock": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "e3da0bb69495dec84655fd02f67ab1672bd2a5475cc0eb090464b6732faca010",
-      "normalizedSha256": "e3da0bb69495dec84655fd02f67ab1672bd2a5475cc0eb090464b6732faca010",
-      "size": 91463
+      "sha256": "1e2aa1dfb3cbee0f551b43d91c99ce594696c96166c6bda467484e6a241c25ab",
+      "normalizedSha256": "1e2aa1dfb3cbee0f551b43d91c99ce594696c96166c6bda467484e6a241c25ab",
+      "size": 92243
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1511,9 +1511,9 @@
     },
     "frontend/package.json": {
       "role": "index",
-      "sha256": "0da67516c11780833c6813255b95a1b8c0c40af9462e5afdb4a027feb0235cf6",
-      "normalizedSha256": "0da67516c11780833c6813255b95a1b8c0c40af9462e5afdb4a027feb0235cf6",
-      "size": 660
+      "sha256": "3cd08e6a07760c05eaeb65549f20b4cfd73794c9e832ba165402c4874b929c2a",
+      "normalizedSha256": "3cd08e6a07760c05eaeb65549f20b4cfd73794c9e832ba165402c4874b929c2a",
+      "size": 722
     },
     "frontend/postcss.config.js": {
       "role": "index",
@@ -1529,9 +1529,9 @@
     },
     "frontend/src/api/bridge.ts": {
       "role": "index",
-      "sha256": "a737001a0c8aaccd11ccbd88318eb31a039c51d1d3fe9d3723f5d42b63147f1d",
-      "normalizedSha256": "a737001a0c8aaccd11ccbd88318eb31a039c51d1d3fe9d3723f5d42b63147f1d",
-      "size": 3933
+      "sha256": "4a04e27926530b43cf6a05ea4822011c5dd69cfe8762fd1cbbe1e688152c8f57",
+      "normalizedSha256": "4a04e27926530b43cf6a05ea4822011c5dd69cfe8762fd1cbbe1e688152c8f57",
+      "size": 6986
     },
     "frontend/src/api/events.ts": {
       "role": "index",
@@ -1595,9 +1595,9 @@
     },
     "frontend/src/components/WorkflowCanvas.tsx": {
       "role": "index",
-      "sha256": "7229cdbcb23f08a9585dbb7c7820857f86bab3a7f0b280b7ce02110a22653d71",
-      "normalizedSha256": "7229cdbcb23f08a9585dbb7c7820857f86bab3a7f0b280b7ce02110a22653d71",
-      "size": 2191
+      "sha256": "3aa4578149197d5bd03376cbfe889edbbfd95cf6ac4f463fe699d47a42a3413a",
+      "normalizedSha256": "3aa4578149197d5bd03376cbfe889edbbfd95cf6ac4f463fe699d47a42a3413a",
+      "size": 4328
     },
     "frontend/src/i18n/en-US.json": {
       "role": "index",
@@ -1691,15 +1691,21 @@
     },
     "frontend/src/pages/WorkflowEditor.tsx": {
       "role": "index",
-      "sha256": "67e1f140ad7cb1179aba132394c16722ac569ca62f313f0f922f216ad93f9e67",
-      "normalizedSha256": "67e1f140ad7cb1179aba132394c16722ac569ca62f313f0f922f216ad93f9e67",
-      "size": 2966
+      "sha256": "0b2cd69d383f0dd85838b53d4cef3753a5e53b1e8c92901a1c758e8f6b40f3e4",
+      "normalizedSha256": "0b2cd69d383f0dd85838b53d4cef3753a5e53b1e8c92901a1c758e8f6b40f3e4",
+      "size": 18879
     },
     "frontend/src/pages/WorldMap.tsx": {
       "role": "index",
       "sha256": "f72e0b557dcae611cbf8f7a339b4109cdbfa19df80ab1db916cb60e8c743c021",
       "normalizedSha256": "f72e0b557dcae611cbf8f7a339b4109cdbfa19df80ab1db916cb60e8c743c021",
       "size": 2903
+    },
+    "frontend/src/pages/workflowModel.ts": {
+      "role": "index",
+      "sha256": "a462c1bd9e530460d76a38e7b5f819195eaace2dc2b516dcebc11c49bbdcab32",
+      "normalizedSha256": "a462c1bd9e530460d76a38e7b5f819195eaace2dc2b516dcebc11c49bbdcab32",
+      "size": 4652
     },
     "frontend/src/ui/Toast.tsx": {
       "role": "index",
@@ -2865,7 +2871,7 @@
     },
     "code:frontend/src/api/bridge.ts": {
       "tag": "IN7S",
-      "fSha256": "c9d1a868920ee187369b5605a9fbf2b73f22772103e6961cdfe2516291f6625b"
+      "fSha256": "0080629f0d4b0ed8eae5961444592ea263d7876f70b126d2d8b3202bb357bbae"
     },
     "code:frontend/src/api/events.ts": {
       "tag": "AM7T",
@@ -2909,7 +2915,7 @@
     },
     "code:frontend/src/components/WorkflowCanvas.tsx": {
       "tag": "AU5T",
-      "fSha256": "dea5da8dd4b1e16aa841d05e08d79ddf41408f4672783befe89d875038e52dba"
+      "fSha256": "015877aed27ff08e68c16f983ce9f0379f75cf52aa61cfa386f71fcdce0a2281"
     },
     "code:frontend/src/i18n/en-US.json": {
       "tag": "AL5T",
@@ -2973,11 +2979,15 @@
     },
     "code:frontend/src/pages/WorkflowEditor.tsx": {
       "tag": "AU6T",
-      "fSha256": "dc66ce3c84029deb22f4f6f17e2c8f2e28a765d59b9326df669b4ea4a6a6d89d"
+      "fSha256": "6e43f1524a0963bc9050e3c279acc7e0a11082547fb0cf93517fe44738f8ee3e"
     },
     "code:frontend/src/pages/WorldMap.tsx": {
       "tag": "AU6T",
       "fSha256": "fd2404c4c70e5523273797fbdb9c976e1e04a432764c7958be7e636fc5042f8c"
+    },
+    "code:frontend/src/pages/workflowModel.ts": {
+      "tag": "AU5T",
+      "fSha256": "72284324c882e2b1f1ee9499e5f99227032a64b217c278c141d65526b60fea6c"
     },
     "code:frontend/src/ui/Toast.tsx": {
       "tag": "AU5S",

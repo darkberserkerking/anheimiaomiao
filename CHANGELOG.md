@@ -136,7 +136,19 @@
   `/api/workflow/status` 查看 entered/通知/错误，`/api/workflow/stop` 协作式中断；支持 `startNode`、
   `mode:normal|dry`，真实输入仍需 `confirm:true`。
 
+- **工作流编辑器接桥（P1：前端可用）**：`WorkflowEditor` 从桥加载/保存本地工作流
+  （`/api/workflow/list|get|save|delete`），画布支持节点拖拽与选中，面板可增删节点、配置连线、
+  编辑节点 JSON 与名称/类型；工具栏提供 校验/演练/运行一次/停止，右侧轮询展示运行状态
+  （entered/lastDelta/通知/错误）与本地调试日志；不含云端同步/工作流广场/会员入口。
+  画布模型抽到 `workflowModel.ts`（编辑态↔IR、默认配置、自动布局、id 去重、连线校验）。
+
 ### 验证
+
+**工作流编辑器**
+- 前端模型单测 6 个（`npm run test:model`，Node 内建 test）：默认配置、自动布局、编辑态↔IR 往返
+  保留画布位置、缺位置自动布局、节点 id 去重、连线校验。
+- `npm run build`（`tsc --noEmit` + vite）通过；CI 增加前端模型测试步骤。
+- 桥侧接口已在本轮之前实机验证（保存/列表/读取/演练/运行/状态/删除）。
 
 **工作流桥接口**
 - 单测：名称白名单（拒绝 `../evil`、`a/b`、空、超长）、保存/读取/删除往返、未知节点在保存时被拒绝（3 个）。

@@ -157,3 +157,107 @@ export function macroStop(): Promise<{ ok: boolean; stopped: boolean }> {
 export function macroStatus(): Promise<MacroProgress> {
   return request<MacroProgress>('/api/macro/status');
 }
+
+// ---------------------------------------------------------------------------
+// 工作流（本地存储 + 运行）
+// ---------------------------------------------------------------------------
+
+export type WorkflowNode = {
+  id: string;
+  kind: string;
+  name?: string;
+  config?: Record<string, unknown>;
+  timeoutMs?: number;
+};
+
+export type WorkflowEdge = {
+  from: string;
+  to: string;
+  fromPort?: string;
+  toPort?: string;
+  backEdge?: boolean;
+  maxRetries?: number;
+};
+
+export type WorkflowIR = {
+  schemaVersion: number;
+  id: string;
+  name: string;
+  dryRunDefault?: boolean;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+};
+
+export type WorkflowSummary = {
+  name: string;
+  workflowName: string;
+  path: string;
+  bytes: number;
+  modifiedMs: number;
+  nodes: number;
+  edges: number;
+};
+
+export type WorkflowRunStatus = {
+  ok: boolean;
+  running: boolean;
+  mode: string;
+  status: string;
+  entered: string[];
+  lastDelta: string | null;
+  notifications: string[];
+  errors: string[];
+  pausedAt: string | null;
+};
+
+export type WorkflowReport = {
+  status: string;
+  entered: string[];
+  errors: string[];
+  dryRun: { planned: string[]; unreachable: string[] } | null;
+};
+
+export function workflowList(): Promise<{ ok: boolean; dir: string; workflows: WorkflowSummary[] }> {
+  return request('/api/workflow/list');
+}
+
+export function workflowGet(name: string): Promise<{ ok: boolean; name: string; workflow: WorkflowIR; error?: string }> {
+  return request(`/api/workflow/get?name=${encodeURIComponent(name)}`);
+}
+
+export function workflowSave(name: string, workflow: WorkflowIR): Promise<{ ok: boolean; name: string; path?: string; error?: string }> {
+  return request('/api/workflow/save', {
+    method: 'POST',
+    body: JSON.stringify({ name, workflow }),
+  });
+}
+
+export function workflowDelete(name: string): Promise<{ ok: boolean; deleted: boolean; error?: string }> {
+  return request('/api/workflow/delete', { method: 'POST', body: JSON.stringify({ name }) });
+}
+
+export function workflowValidate(workflow: WorkflowIR): Promise<{ ok: boolean; valid?: boolean; nodes?: number; edges?: number; error?: string }> {
+  return request('/api/workflow/validate', { method: 'POST', body: JSON.stringify({ workflow }) });
+}
+
+export function workflowDryRun(payload: {
+  name?: string;
+  workflow?: WorkflowIR;
+}): Promise<{ ok: boolean; report?: WorkflowReport; error?: string }> {
+  return request('/api/workflow/dry-run', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function workflowRun(payload: { name?: string; workflow?: WorkflowIR; startNode?: string }): Promise<{ ok: boolean; running?: boolean; error?: string }> {
+  return request('/api/workflow/run', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, confirm: true }),
+  });
+}
+
+export function workflowStop(): Promise<{ ok: boolean; stopping: boolean }> {
+  return request('/api/workflow/stop', { method: 'POST', body: '{}' });
+}
+
+export function workflowStatus(): Promise<WorkflowRunStatus> {
+  return request('/api/workflow/status');
+}
