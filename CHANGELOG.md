@@ -341,7 +341,15 @@
     （取回方式待实机确认）；状态新增 `clicks` 点击次数；
   - 前端真实模式启动前二次确认，进度显示点击次数。
 
+- **收尾验收（2026-12-06）**：八项主功能全部「可运行」并接入本机桥/UI；基线写入
+  `README.md` 与 `docs/FEATURES.md`（cargo 测试 776 通过 / 39 个测试目标、clippy 通过、
+  前端模型单测 56 通过、桥 131 条路由、未发版/未打新 tag）；剩余实机适配与待确认项见 FEATURES §0.2。
+
 ### 验证
+
+- `cargo test --workspace`：39 个测试目标全部 ok，合计 **776 passed**；`clippy -D warnings` 通过；
+- `npm run build` 通过；`npm run test:model` **56 passed**；AOCI `verify` 0 errors；
+- CI 最新 run 绿；`main` 干净、未新增 tag/Release。
 
 **魔盒真实点击**
 - 桥单测新增 `positions_from_grid`（保留 Found 中心、空格为 None），魔盒共 7 个测试通过。
