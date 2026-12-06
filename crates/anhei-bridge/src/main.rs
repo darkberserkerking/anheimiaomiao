@@ -20,6 +20,7 @@ mod gpu_match;
 mod healthbar;
 mod hud_follow;
 mod hud_stack;
+mod hotfix;
 mod hud_status_card;
 #[cfg(windows)]
 mod input_driver;
@@ -230,6 +231,8 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/overlay/workflow-card") => Response::json(200, &overlay_workflow_card(request)),
         ("GET", "/api/overlay/workflow-card/status") => Response::json(200, &overlay_workflow_card_status()),
         ("POST", "/api/overlay/hud/yield") => Response::json(200, &overlay_hud_yield(request)),
+        ("POST", "/api/hotfix/resolve") => Response::json(200, &hotfix_resolve(request)),
+        ("GET", "/api/hotfix/cache") => Response::json(200, &hotfix_cache(request)),
         ("POST", "/api/overlay/d3d/hide") => Response::json(200, &overlay_d3d_hide()),
         ("GET", "/api/overlay/d3d/status") => Response::json(200, &overlay_d3d_status()),
         ("GET", "/api/input/backends") => Response::json(200, &drivers::status()),
@@ -1503,6 +1506,118 @@ fn overlay_hud_yield(request: &Request) -> Value {
             }
         }
         json!({ "ok": true, "yielded": false, "owner": owner, "restored": restored })
+    }
+}
+
+fn hotfix_dir(value: &Value) -> std::path::PathBuf {
+    match value.get("cacheDir").and_then(|item| item.as_str()) {
+        Some(dir) if !dir.trim().is_empty() && dir.len() <= 256 => std::path::PathBuf::from(dir),
+        _ => std::path::PathBuf::from("data").join("hotfix"),
+    }
+}
+
+fn hotfix_doc(value: Option<&Value>) -> Result<Option<hotfix::HotfixDoc>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(raw) => serde_json::from_value(raw.clone())
+            .map(Some)
+            .map_err(|error| format!("热更文档格式错误：{error}")),
+    }
+}
+
+/// 热更数据解析：`{name, remote?, builtin?, persist?, cacheDir?}`。
+/// 来源优先级：服务端 > 上次缓存 > 内置默认。
+fn hotfix_resolve(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let name = match value.get("name").and_then(|item| item.as_str()) {
+        Some(name) => match hotfix::validate_name(name) {
+            Ok(name) => name.to_owned(),
+            Err(error) => return json!({ "ok": false, "error": error }),
+        },
+        None => return json!({ "ok": false, "error": "name 必填" }),
+    };
+    let remote = match hotfix_doc(value.get("remote")) {
+        Ok(doc) => doc,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let builtin = match hotfix_doc(value.get("builtin")) {
+        Ok(doc) => doc,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let persist = value
+        .get("persist")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(true);
+    let dir = hotfix_dir(&value);
+    match hotfix::resolve(&dir, &name, remote, builtin, false) {
+        Some((doc, source, _)) => {
+            let mut written = None;
+            let mut cache_error = None;
+            if persist && source == hotfix::HotfixSource::Server {
+                match hotfix::save_cache(&dir, &name, &doc) {
+                    Ok(path) => written = Some(path),
+                    Err(error) => cache_error = Some(error),
+                }
+            }
+            let cache_path = written
+                .or_else(|| hotfix::cache_path(&dir, &name).ok())
+                .map(|path| path.to_string_lossy().to_string());
+            json!({
+                "ok": true,
+                "name": name,
+                "source": source.id(),
+                "version": doc.version,
+                "updatedAt": doc.updated_at,
+                "data": doc.data,
+                "cachePath": cache_path,
+                "cacheError": cache_error,
+            })
+        }
+        None => json!({ "ok": false, "error": "没有服务端/缓存/内置数据可用" }),
+    }
+}
+
+/// 查询本地缓存：`GET /api/hotfix/cache?name=...`（也接受 POST JSON）。
+fn hotfix_cache(request: &Request) -> Value {
+    let value = payload(request).unwrap_or(Value::Null);
+    let query_name = request
+        .query
+        .iter()
+        .find(|(key, _)| key == "name")
+        .map(|(_, value)| value.as_str());
+    let name = query_name
+        .or_else(|| value.get("name").and_then(|item| item.as_str()))
+        .unwrap_or("");
+    let name = match hotfix::validate_name(name) {
+        Ok(name) => name.to_owned(),
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let dir = match request
+        .query
+        .iter()
+        .find(|(key, _)| key == "cacheDir")
+        .map(|(_, value)| value.clone())
+    {
+        Some(dir) if !dir.trim().is_empty() && dir.len() <= 256 => std::path::PathBuf::from(dir),
+        _ => hotfix_dir(&value),
+    };
+    let cached = hotfix::load_cache(&dir, &name);
+    let cache_path = hotfix::cache_path(&dir, &name)
+        .map(|path| path.to_string_lossy().to_string())
+        .unwrap_or_default();
+    match cached {
+        Some(doc) => json!({
+            "ok": true,
+            "cached": true,
+            "name": name,
+            "version": doc.version,
+            "updatedAt": doc.updated_at,
+            "cachePath": cache_path,
+        }),
+        None => json!({ "ok": true, "cached": false, "name": name, "cachePath": cache_path }),
     }
 }
 

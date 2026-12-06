@@ -113,7 +113,19 @@
   `{active, owner?}` 实现「被更高优先级 HUD（原版为巅峰盘）占用时让位，释放后恢复」，
   `GET /api/overlay/workflow-card/status` 可查询显示/让位状态。
 
+- **热更数据 + 本地缓存回退（复刻原版 1.7/1.9 日程与节点热更）**：新增 `hotfix.rs` 与
+  `POST /api/hotfix/resolve` `{name, remote?, builtin?, persist?, cacheDir?}`：来源优先级
+  服务端 > 上次缓存 > 内置默认；缓存写入用「临时文件 + 原子替换」，损坏缓存按不存在处理；
+  `GET /api/hotfix/cache?name=...` 查询缓存（版本/时间/路径）。名字白名单防路径穿越。
+
 ### 验证
+
+**热更数据缓存**
+- 单测：来源优先级、名字白名单（拒绝 `../evil`、`a/b`、超长）、缓存往返与损坏忽略、
+  服务端结果落盘后断网回退到缓存、只有内置时的回退（5 个）。
+- 实机：内置 → `source=builtin`；服务端 v2 → `source=server` 且写入 `schedule.json`；
+  再以无 remote 调用 → `source=cache, version=2`；缓存查询 `cached=true`，文件存在（57 字节）。
+  （用户 Temp 目录在本机沙箱下拒绝写入，实测改用工作目录内路径。）
 
 **工作流状态卡**
 - 单测：解析状态别名、拒绝空名称/非法状态、终态隐藏、让位不显示且释放可恢复、
