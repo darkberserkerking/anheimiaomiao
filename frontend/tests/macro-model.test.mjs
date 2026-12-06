@@ -9,6 +9,7 @@ import {
   TRIGGER_MODES,
   abilityBadge,
   comboSummary,
+  schemeExportFileName,
   slotLabel,
 } from '../src/pages/macroModel.ts';
 
@@ -38,4 +39,9 @@ test('触发/输出方式选项（手柄/G HUB 禁用）', () => {
   assert.equal(TRIGGER_MODES.length, 2);
   assert.equal(OUTPUT_MODES[0].label, '标准输入');
   assert.equal(OUTPUT_MODES.filter((item) => item.disabled).length, 2);
+});
+
+test('宏方案导出文件名', () => {
+  assert.equal(schemeExportFileName('旋风 斩'), '旋风-斩.json');
+  assert.equal(schemeExportFileName(''), 'macro-scheme.json');
 });

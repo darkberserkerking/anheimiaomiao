@@ -153,3 +153,18 @@ export function layoutNodes<T extends { x: number; y: number }>(nodes: T[]): T[]
     y: ORIGIN_Y + Math.floor(index / COLUMNS) * GAP_Y,
   }));
 }
+
+/** 导出文件名：名称转安全字符 + .json。 */
+export function exportFileName(name: string, fallback = 'workflow'): string {
+  const safe = name
+    .trim()
+    .replace(/[\\/:*?"<>|\s]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `${safe || fallback}.json`;
+}
+
+/** 导出 JSON 文本（2 空格缩进、末尾换行）。 */
+export function exportJson(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}

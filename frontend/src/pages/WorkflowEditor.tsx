@@ -19,6 +19,8 @@ import {
 import {
   connectionError,
   defaultConfig,
+  exportFileName,
+  exportJson,
   fromWorkflowIR,
   layoutNodes,
   KIND_LABELS,
@@ -139,6 +141,22 @@ export default function WorkflowEditor() {
     (name: string): WorkflowIR => toWorkflowIR(nodes, edges, name),
     [edges, nodes],
   );
+
+  const exportWorkflow = useCallback(() => {
+    try {
+      const ir = toWorkflowIR(nodes, edges, title || currentName || 'workflow');
+      const blob = new Blob([exportJson(ir)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = exportFileName(title || currentName || 'workflow');
+      link.click();
+      URL.revokeObjectURL(url);
+      log(`已导出工作流 JSON：${ir.name}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [currentName, edges, log, nodes, title]);
 
   const applyWorkflow = useCallback((name: string, workflow: WorkflowIR) => {
     setCurrentName(name);
@@ -408,6 +426,9 @@ export default function WorkflowEditor() {
         </button>
         <button type="button" className={BUTTON} onClick={() => importRef.current?.click()}>
           导入
+        </button>
+        <button type="button" className={BUTTON} onClick={exportWorkflow}>
+          导出
         </button>
         <button type="button" className={BUTTON} onClick={arrange}>
           整理

@@ -48,3 +48,13 @@ export function comboSummary(
   const rhythm = humanize ? '拟人节奏开' : '拟人节奏关';
   return `${enabled}/${steps.length} 步启用 · ${rhythm}`;
 }
+
+/** 宏方案导出文件名。 */
+export function schemeExportFileName(name: string): string {
+  const safe = name
+    .trim()
+    .replace(/[\\/:*?"<>|\s]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `${safe || 'macro-scheme'}.json`;
+}

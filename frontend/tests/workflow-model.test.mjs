@@ -9,6 +9,8 @@ import {
   toWorkflowIR,
   uniqueNodeId,
   layoutNodes,
+  exportFileName,
+  exportJson,
 } from '../src/pages/workflowModel.ts';
 
 test('默认配置与未知类型', () => {
@@ -109,4 +111,14 @@ test('自动整理不修改原数组', () => {
   const arranged = layoutNodes(nodes);
   assert.notEqual(arranged, nodes);
   assert.equal(nodes[0].x, 9);
+});
+
+test('导出文件名规范化', () => {
+  assert.equal(exportFileName('我的 工作流/测试'), '我的-工作流-测试.json');
+  assert.equal(exportFileName('  '), 'workflow.json');
+  assert.equal(exportFileName('a:b*c?'), 'a-b-c.json');
+});
+
+test('导出 JSON 带缩进与换行', () => {
+  assert.equal(exportJson({ a: 1 }), '{\n  "a": 1\n}\n');
 });

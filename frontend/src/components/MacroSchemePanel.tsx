@@ -47,6 +47,7 @@ function newTimed(index: number): MacroTimedAction {
   };
 }
 
+import { schemeExportFileName } from '../pages/macroModel';
 const BUTTON =
   'rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-[#4a5262] disabled:opacity-40';
 
@@ -223,6 +224,21 @@ export default function MacroSchemePanel({ incoming, onRequestRecord }: MacroSch
 
   const running = status?.running ?? false;
 
+  const exportScheme = () => {
+    try {
+      const blob = new Blob([`${JSON.stringify(scheme, null, 2)}\n`], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = schemeExportFileName(currentName || scheme.name || 'macro-scheme');
+      link.click();
+      URL.revokeObjectURL(url);
+      setNotice('已导出方案 JSON');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  };
+
   return (
     <section className="rounded-xl border border-line bg-surface p-4 shadow-card">
       <header className="flex flex-wrap items-center gap-2">
@@ -249,6 +265,9 @@ export default function MacroSchemePanel({ incoming, onRequestRecord }: MacroSch
           </select>
           <button type="button" className={BUTTON} onClick={() => void save()}>
             保存
+          </button>
+          <button type="button" className={BUTTON} onClick={exportScheme}>
+            导出
           </button>
           <button type="button" className={BUTTON} onClick={() => void remove()}>
             删除
