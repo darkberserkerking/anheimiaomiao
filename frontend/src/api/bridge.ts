@@ -914,3 +914,40 @@ export function paragonDetect(payload: {
 }> {
   return request('/api/paragon/detect', { method: 'POST', body: JSON.stringify(payload) });
 }
+
+
+// ---------------------------------------------------------------------------
+// 地狱狂潮托管
+// ---------------------------------------------------------------------------
+
+export type HelltideStatus = {
+  ok: boolean;
+  running: boolean;
+  dryRun: boolean;
+  total: number;
+  cursor: number;
+  wave: number;
+  towers: number;
+  aether: number;
+  offerings: number;
+  lastAction: string;
+  done: boolean;
+  error: string | null;
+};
+
+export function helltideStart(payload: {
+  towers?: number;
+  aether?: number;
+  offerings?: number;
+  dryRun?: boolean;
+}): Promise<{ ok: boolean; running?: boolean; total?: number; error?: string }> {
+  return request('/api/helltide/start', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function helltideStop(): Promise<{ ok: boolean; stopping: boolean }> {
+  return request('/api/helltide/stop', { method: 'POST', body: '{}' });
+}
+
+export function helltideStatus(): Promise<HelltideStatus> {
+  return request<HelltideStatus>('/api/helltide/status');
+}

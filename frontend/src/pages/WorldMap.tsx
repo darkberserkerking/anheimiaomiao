@@ -4,6 +4,9 @@ import {
   compassStart,
   compassStatus,
   compassStop,
+  helltideStart,
+  helltideStatus,
+  helltideStop,
   mapData,
   mapPath,
   mapSearch,
@@ -11,12 +14,14 @@ import {
   mapWalkStatus,
   mapWalkStop,
   type CompassStatus,
+  type HelltideStatus,
   type MapData,
   type MapPoint,
   type MapSearchResult,
   type MapWalkStatus,
 } from '../api/bridge';
 import { compassActionLabel, formatCompassStatus } from './compassModel';
+import { formatHelltideProgress, helltidePercent } from './helltideModel';
 import { pathSummary, poiColor, scalePoint } from './mapModel';
 
 const BUTTON =
@@ -54,6 +59,11 @@ export default function WorldMap() {
   const [walkDryRun, setWalkDryRun] = useState(true);
   const [walk, setWalk] = useState<MapWalkStatus | null>(null);
   const [walkNotice, setWalkNotice] = useState('');
+  const [hellTowers, setHellTowers] = useState(2);
+  const [hellAether, setHellAether] = useState(1);
+  const [hellOfferings, setHellOfferings] = useState(1);
+  const [helltide, setHelltide] = useState<HelltideStatus | null>(null);
+  const [hellNotice, setHellNotice] = useState('');
 
   useEffect(() => {
     void mapData()
@@ -80,6 +90,43 @@ export default function WorldMap() {
         .catch(() => undefined);
     }, 900);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void helltideStatus()
+        .then((value) => setHelltide(value))
+        .catch(() => undefined);
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const startHelltide = useCallback(async () => {
+    try {
+      const value = await helltideStart({
+        towers: hellTowers,
+        aether: hellAether,
+        offerings: hellOfferings,
+        dryRun: true,
+      });
+      if (!value.ok) {
+        setError(value.error ?? '启动地狱狂潮托管失败');
+        return;
+      }
+      setError('');
+      setHellNotice(`地狱狂潮演练开始：${value.total ?? 0} 个步骤`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [hellAether, hellOfferings, hellTowers]);
+
+  const stopHelltide = useCallback(async () => {
+    try {
+      await helltideStop();
+      setHellNotice('已请求停止地狱狂潮托管');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
   }, []);
 
   const startWalk = useCallback(async () => {
@@ -387,6 +434,93 @@ export default function WorldMap() {
           </section>
         </aside>
       </div>
+
+      <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+        <header className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[13px] font-semibold text-ink">地狱狂潮托管（演练）</h2>
+          <span
+            className={`rounded px-2 py-0.5 text-[11px] ${
+              helltide?.running ? 'bg-[#e8f7ef] text-[#1f8a57]' : 'bg-[#eef1f6] text-sub'
+            }`}
+          >
+            {helltide?.running ? '托管中' : helltide?.done ? '已完成' : '待运行'}
+          </span>
+          <span className="text-[11.5px] text-sub">
+            回活动中心 → 清魂塔 → 采集以太 → 选择供奉；真实托管需活动识别/宏方案绑定，暂只演练。
+          </span>
+        </header>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+          <label className="flex items-center gap-1 text-sub">
+            魂塔
+            <input
+              type="number"
+              min={1}
+              max={8}
+              className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+              value={hellTowers}
+              onChange={(event) => setHellTowers(Number(event.target.value) || 1)}
+              disabled={helltide?.running ?? false}
+            />
+          </label>
+          <label className="flex items-center gap-1 text-sub">
+            以太
+            <input
+              type="number"
+              min={0}
+              max={8}
+              className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+              value={hellAether}
+              onChange={(event) => setHellAether(Number(event.target.value) || 0)}
+              disabled={helltide?.running ?? false}
+            />
+          </label>
+          <label className="flex items-center gap-1 text-sub">
+            供奉
+            <input
+              type="number"
+              min={0}
+              max={4}
+              className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+              value={hellOfferings}
+              onChange={(event) => setHellOfferings(Number(event.target.value) || 0)}
+              disabled={helltide?.running ?? false}
+            />
+          </label>
+          <button type="button" className={BUTTON} onClick={() => void startHelltide()} disabled={helltide?.running ?? false}>
+            开始演练
+          </button>
+          <button type="button" className={BUTTON} onClick={() => void stopHelltide()} disabled={!(helltide?.running ?? false)}>
+            停止
+          </button>
+        </div>
+        <div className="mt-2">
+          <div className="flex items-center justify-between text-[12px] text-sub">
+            <span>
+              {helltide
+                ? formatHelltideProgress({
+                    cursor: helltide.cursor,
+                    total: helltide.total,
+                    wave: helltide.wave,
+                    towers: helltide.towers,
+                    aether: helltide.aether,
+                    offerings: helltide.offerings,
+                    lastAction: helltide.lastAction,
+                  })
+                : '—'}
+            </span>
+            <span>{helltide ? helltidePercent(helltide) : 0}%</span>
+          </div>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#eef1f6]">
+            <div
+              className="h-full rounded-full bg-accent transition-all"
+              style={{ width: `${helltide ? helltidePercent(helltide) : 0}%` }}
+            />
+          </div>
+          <p className="mt-1 text-[11.5px] text-sub">
+            {hellNotice || '波次/步骤胶囊与热键启停复用罗盘与热键设置。'}
+          </p>
+        </div>
+      </section>
 
       <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
         <header className="flex flex-wrap items-center gap-2">

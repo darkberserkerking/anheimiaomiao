@@ -27,6 +27,7 @@ mod drivers;
 #[cfg(windows)]
 mod gpu_match;
 mod healthbar;
+mod helltide;
 mod hud_follow;
 mod hud_stack;
 mod frame_dedupe;
@@ -295,6 +296,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/paragon/calibration") => Response::json(200, &paragon_vision::calibration_get_handler(request)),
         ("POST", "/api/paragon/calibration") => Response::json(200, &paragon_vision::calibration_save_handler(request)),
         ("POST", "/api/paragon/detect") => Response::json(200, &paragon_vision::detect_handler(request)),
+        ("POST", "/api/helltide/start") => Response::json(200, &helltide::start_handler(request)),
+        ("POST", "/api/helltide/stop") => Response::json(200, &helltide::stop_handler(request)),
+        ("GET", "/api/helltide/status") => Response::json(200, &helltide::status_handler(request)),
         ("GET", "/api/paragon/boards") => Response::json(200, &paragon_api::boards_handler(request)),
         ("POST", "/api/paragon/plan") => Response::json(200, &paragon_api::plan_handler(request)),
         ("POST", "/api/paragon/run") => Response::json(200, &paragon_api::run_handler(request)),
