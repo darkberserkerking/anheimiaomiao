@@ -95,7 +95,21 @@
   抓屏/录屏看不到 HUD 但屏幕上仍可见；状态机避免重复调用，D3D 与 GDI 回退两条路径都支持，
   响应返回 `captureProtected`（失败带 `captureError` 但不影响绘制）。
 
+- **HUD 跟随窗口 / 前后台隐藏（复刻原版 0.9.7 / 1.1.0）**：新增
+  `POST /api/overlay/follow`、`/api/overlay/follow/stop`、`GET /api/overlay/follow/status`；
+  D3D 覆盖层缓存最近一帧并用 `reposition` 平移（不重绘）；跟随线程每 250ms 根据目标窗口矩形
+  与前台标题决策 Move/Show/Hide，`hideWhenUnfocused`（默认 true）在目标失焦或消失时隐藏 HUD，
+  回到前台/窗口恢复后重新显示。
+
 ### 验证
+
+**HUD 跟随**
+- 单测：首次 Show、同位置 Noop、窗口移动 Move、失焦 Hide/回前台 Show、目标消失 Hide、
+  `mark_visible` 后首拍即可隐藏/不重复 Show（8 个）。
+- 实机：HUD 画在 (400,300)，跟随 `Program Manager`（rect 0,0）偏移 (120,90) →
+  `framePosition=(120,90)`、`lastAction="move:120,90"`，该位置抓屏像素为 HUD 背景；
+  目标改为非前台的「设置」且 `hideWhenUnfocused=true` → `lastAction="hide"`，原 HUD 位置
+  抓屏变回桌面背景；stop 后 `active=false`。
 
 **HUD 捕获保护**
 - 单测：捕获保护状态机（首次需应用 / 同值跳过 / 变更重应用）。

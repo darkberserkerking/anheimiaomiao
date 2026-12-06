@@ -60,6 +60,59 @@ static OVERLAY: OnceLock<Mutex<Option<Overlay>>> = OnceLock::new();
 static CAPTURE_PROTECTION: OnceLock<Mutex<crate::capture_protection::CaptureProtection>> =
     OnceLock::new();
 
+/// 最近一次绘制结果，供「HUD 跟随窗口」在不重绘的情况下平移呈现。
+#[derive(Clone)]
+struct CachedFrame {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    pixels: Vec<u8>,
+}
+
+static LAST_FRAME: OnceLock<Mutex<Option<CachedFrame>>> = OnceLock::new();
+
+fn last_frame() -> &'static Mutex<Option<CachedFrame>> {
+    LAST_FRAME.get_or_init(|| Mutex::new(None))
+}
+
+fn remember_frame(x: i32, y: i32, width: u32, height: u32, pixels: &[u8]) {
+    if let Ok(mut guard) = last_frame().lock() {
+        *guard = Some(CachedFrame {
+            x,
+            y,
+            width,
+            height,
+            pixels: pixels.to_vec(),
+        });
+    }
+}
+
+/// 把最近一次绘制结果平移到新位置（不重绘）；没有缓存时返回错误。
+pub fn reposition(x: i32, y: i32) -> Result<(), String> {
+    let frame = {
+        let guard = last_frame().lock().map_err(|_| "覆盖层缓存锁不可用".to_owned())?;
+        guard.clone().ok_or_else(|| "覆盖层还没有绘制内容，先画一次再跟随".to_owned())?
+    };
+    crate::overlay::present_bgra(x, y, frame.width, frame.height, &frame.pixels)?;
+    reapply_capture_policy();
+    if let Ok(mut guard) = last_frame().lock() {
+        if let Some(cached) = guard.as_mut() {
+            cached.x = x;
+            cached.y = y;
+        }
+    }
+    Ok(())
+}
+
+/// 最近一次绘制的屏幕位置（没有绘制为 None）。
+pub fn frame_position() -> Option<(i32, i32)> {
+    last_frame()
+        .lock()
+        .ok()
+        .and_then(|guard| guard.as_ref().map(|frame| (frame.x, frame.y)))
+}
+
 fn capture_protection() -> &'static Mutex<crate::capture_protection::CaptureProtection> {
     CAPTURE_PROTECTION.get_or_init(|| Mutex::new(crate::capture_protection::CaptureProtection::new()))
 }
@@ -520,6 +573,7 @@ pub fn draw(x: i32, y: i32, width: u32, height: u32, shapes: &[Shape]) -> Result
     let pixels = readback(overlay)?;
     crate::overlay::present_bgra(x, y, width, height, &pixels)?;
     reapply_capture_policy();
+    remember_frame(x, y, width, height, &pixels);
     Ok(())
 }
 
@@ -740,6 +794,7 @@ pub fn draw_hud(spec: &HudSpec) -> Result<(i32, i32), String> {
     let y = spec.y.unwrap_or(20);
     crate::overlay::present_bgra(x, y, spec.width, spec.height, &pixels)?;
     reapply_capture_policy();
+    remember_frame(x, y, spec.width, spec.height, &pixels);
     Ok((x, y))
 }
 #[cfg(test)]

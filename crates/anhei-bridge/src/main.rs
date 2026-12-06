@@ -18,6 +18,7 @@ mod drivers;
 #[cfg(windows)]
 mod gpu_match;
 mod healthbar;
+mod hud_follow;
 #[cfg(windows)]
 mod input_driver;
 #[cfg(windows)]
@@ -218,6 +219,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/overlay/hud") => Response::json(200, &overlay_hud(request)),
         ("POST", "/api/overlay/beacon") => Response::json(200, &overlay_beacon(request)),
         ("POST", "/api/overlay/beacon/hide") => Response::json(200, &overlay_beacon_hide()),
+        ("POST", "/api/overlay/follow") => Response::json(200, &overlay_follow(request)),
+        ("POST", "/api/overlay/follow/stop") => Response::json(200, &overlay_follow_stop()),
+        ("GET", "/api/overlay/follow/status") => Response::json(200, &overlay_follow_status()),
         ("GET", "/api/overlay/beacon/status") => Response::json(200, &overlay_beacon_status()),
         ("POST", "/api/overlay/hud/hide") => Response::json(200, &overlay_hud_hide()),
         ("POST", "/api/overlay/d3d/hide") => Response::json(200, &overlay_d3d_hide()),
@@ -928,6 +932,174 @@ fn overlay_draw(request: &Request) -> Value {
     {
         let _ = (x, y, width, height, fallback_to_gdi);
         json!({ "ok": false, "error": "overlay draw only supports Windows" })
+    }
+}
+
+#[cfg(windows)]
+struct FollowRuntime {
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    last_action: std::sync::Arc<std::sync::Mutex<String>>,
+    title: String,
+}
+
+#[cfg(windows)]
+fn follow_slot() -> &'static std::sync::Mutex<Option<FollowRuntime>> {
+    static SLOT: std::sync::OnceLock<std::sync::Mutex<Option<FollowRuntime>>> =
+        std::sync::OnceLock::new();
+    SLOT.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// 开始 HUD 跟随窗口：`{title, dx?, dy?, hideWhenUnfocused?}`。
+fn overlay_follow(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let title = value
+        .get("title")
+        .and_then(|item| item.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_owned();
+    if title.is_empty() || title.len() > 256 {
+        return json!({ "ok": false, "error": "title 必填且不超过 256 字符" });
+    }
+    let number = |key: &str| {
+        value
+            .get(key)
+            .and_then(|item| item.as_i64())
+            .unwrap_or(0)
+            .clamp(-8192, 8192) as i32
+    };
+    let dx = number("dx");
+    let dy = number("dy");
+    let hide_when_unfocused = value
+        .get("hideWhenUnfocused")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(true);
+
+    #[cfg(windows)]
+    {
+        if let Ok(mut guard) = follow_slot().lock() {
+            if let Some(previous) = guard.take() {
+                previous.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let last_action = std::sync::Arc::new(std::sync::Mutex::new("starting".to_owned()));
+        let mut tracker = hud_follow::FollowTracker::new(hud_follow::FollowTarget {
+            title: title.clone(),
+            dx,
+            dy,
+            hide_when_unfocused,
+        });
+        // 覆盖层已有绘制内容时，跟随首拍不应再走一次 Show。
+        if let Some(position) = overlay_d3d::frame_position() {
+            tracker.mark_visible(Some(position));
+        }
+        let stop_thread = std::sync::Arc::clone(&stop);
+        let last_thread = std::sync::Arc::clone(&last_action);
+        let target_title = title.clone();
+        std::thread::spawn(move || {
+            let mut tracker = tracker;
+            loop {
+                if stop_thread.load(std::sync::atomic::Ordering::SeqCst) {
+                    break;
+                }
+                let rect = win::window_rect(&target_title).ok();
+                let foreground = win::foreground_window().map(|window| window.title);
+                let action = tracker.update(rect, foreground.as_deref());
+                let label = match action {
+                    hud_follow::FollowAction::None => None,
+                    hud_follow::FollowAction::Hide => {
+                        let _ = overlay::hide();
+                        Some("hide".to_owned())
+                    }
+                    hud_follow::FollowAction::Move(x, y) | hud_follow::FollowAction::Show(x, y) => {
+                        let _ = overlay_d3d::reposition(x, y);
+                        Some(format!("move:{x},{y}"))
+                    }
+                };
+                if let Some(label) = label {
+                    if let Ok(mut current) = last_thread.lock() {
+                        *current = label;
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
+        });
+        if let Ok(mut guard) = follow_slot().lock() {
+            *guard = Some(FollowRuntime {
+                stop,
+                last_action,
+                title: title.clone(),
+            });
+        }
+        json!({
+            "ok": true,
+            "active": true,
+            "title": title,
+            "dx": dx,
+            "dy": dy,
+            "hideWhenUnfocused": hide_when_unfocused,
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (title, dx, dy, hide_when_unfocused);
+        json!({ "ok": false, "error": "overlay follow only supports Windows" })
+    }
+}
+
+fn overlay_follow_stop() -> Value {
+    #[cfg(windows)]
+    {
+        if let Ok(mut guard) = follow_slot().lock() {
+            if let Some(previous) = guard.take() {
+                previous.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+        json!({ "ok": true, "active": false })
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay follow only supports Windows" })
+    }
+}
+
+fn overlay_follow_status() -> Value {
+    #[cfg(windows)]
+    {
+        let (active, title, last_action) = match follow_slot().lock() {
+            Ok(guard) => match guard.as_ref() {
+                Some(runtime) => (
+                    true,
+                    json!(runtime.title),
+                    json!(runtime
+                        .last_action
+                        .lock()
+                        .map(|value| value.clone())
+                        .unwrap_or_default()),
+                ),
+                None => (false, Value::Null, Value::Null),
+            },
+            Err(_) => (false, Value::Null, Value::Null),
+        };
+        let frame = match overlay_d3d::frame_position() {
+            Some((x, y)) => json!({ "x": x, "y": y }),
+            None => Value::Null,
+        };
+        json!({
+            "ok": true,
+            "active": active,
+            "title": title,
+            "lastAction": last_action,
+            "framePosition": frame,
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        json!({ "ok": false, "error": "overlay follow only supports Windows" })
     }
 }
 
