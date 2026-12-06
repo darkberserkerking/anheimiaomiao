@@ -74,3 +74,27 @@ export function formatNavStatus(status: {
   const marker = status.markerFound ? '标记已识别' : '等待标记';
   return `${marker} · 距离 ${Math.round(status.distance)}px · 重规划 ${status.replans} · ${status.lastAction || '—'}`;
 }
+
+/** #RRGGBB → RGBA 数组（信标颜色）。非法输入回退金色。 */
+export function hexToRgba(hex: string): [number, number, number, number] {
+  const text = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(text)) return [1, 0.84, 0, 1];
+  return [
+    parseInt(text.slice(0, 2), 16) / 255,
+    parseInt(text.slice(2, 4), 16) / 255,
+    parseInt(text.slice(4, 6), 16) / 255,
+    1,
+  ];
+}
+
+/** 信标状态摘要。 */
+export function beaconSummary(beacons: Array<{ slot: string; distance?: number | null }>): string {
+  if (beacons.length === 0) return '无信标';
+  return beacons
+    .map((beacon) =>
+      beacon.distance === null || beacon.distance === undefined
+        ? beacon.slot
+        : `${beacon.slot} ${Math.round(beacon.distance)}码`,
+    )
+    .join(' · ');
+}

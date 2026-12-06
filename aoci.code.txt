@@ -394,7 +394,7 @@ index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/bod
 main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
 
 ===/<repository>/frontend/src/api/===
-bridge.ts[IN7S]: F:前端桥接客户端：健康/视觉/宏/工作流/热键/录制/伤害/魔盒/地图/罗盘/狂潮/巅峰盘（校准/HUD）/反和谐 | R:code:crates/anhei-bridge/src/paragon_vision.rs | A:paragonAutoCalibrate,paragonCalibrationSave,paragonDetect | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误
+bridge.ts[IN7S]: F:前端桥接客户端：健康/视觉/宏/工作流/热键/录制/伤害/魔盒/地图/信标/罗盘/狂潮/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/beacon.rs | A:overlayBeacon,overlayBeaconHide,overlayBeaconStatus | S:只访问 127.0.0.1:17890；信标颜色用 RGBA 数组；请求失败必须抛出可展示错误
 events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
 invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
 types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
@@ -431,7 +431,7 @@ Settings.tsx[AU5T]: F:设置页：本地开关、全局热键面板与合规信�
 ToolPages.tsx[AU7S]: F:轻量工具页集合：伤害对比、消息通知、截图录屏、巅峰盘 | R:code:frontend/src/pages/Home.tsx | A:DamageCompare,NotifyPanel,CapturePanel,ParagonPanel | S:四个组件共用同一文件，改动单个组件不要影响其它三个的导出名
 Toolbox.tsx[AU5T]: F:工具箱：三张主卡与六个更多工具入口 | R:code:frontend/src/pages/Home.tsx | A:Toolbox | S:卡片跳转 id 必须是 ViewId 的合法值
 WorkflowEditor.tsx[AU6T]: F:工作流页面：接桥的列表/加载/画布编辑/节点属性/连线/保存/校验/演练/运行/停止/状态轮询 | R:code:frontend/src/pages/workflowModel.ts,code:frontend/src/api/bridge.ts | A:WorkflowEditor | S:只调本地桥 127.0.0.1；运行需先保存；无云端/广场/会员入口；错误必须展示，不得静默成功
-WorldMap.tsx[AU6T]: F:地图/导航页：地图/图层/路径/点击行走 + 人物定位与导航（到站/重规划）+ 罗盘/狂潮 | R:code:frontend/src/pages/mapModel.ts,code:frontend/src/api/bridge.ts | A:WorldMap | S:导航默认演练并明确标注；定位失败提示调整颜色/区域/映射；无会员入口
+WorldMap.tsx[AU6T]: F:地图/导航页：地图指引/箭头指引双页签、信标、地图/图层/路径/行走/定位/罗盘/狂潮 | R:code:frontend/src/pages/mapModel.ts,code:frontend/src/api/bridge.ts | A:WorldMap | S:双页签只切换视图，不停止运行中的指引；信标失败需明确报错；按住行走需标注待接入；无会员入口
 antiCensorModel.ts[AU5T]: F:反和谐页展示模型：计划状态/摘要与备份时间格式化 | R:code:frontend/src/pages/AntiCensor.tsx | A:planStatusLabel,summarizePlan,formatBackupTime | S:不可执行计划必须明显标注；警告拼入摘要；纯函数便于 node --test 单测
 compassModel.ts[AU5T]: F:自动罗盘展示模型：动作中文标签与状态摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:compassActionLabel,formatCompassStatus | S:未知动作回退原文；角度/距离取整展示；纯函数便于 node --test 单测
 damageModel.ts[AU5T]: F:伤害对比展示模型：百分比格式、结论色调、数值解析、词缀摘要、计算过程摘要 | R:code:frontend/src/pages/DamageCompare.tsx | A:describeResult,formatDelta,affixSummary | S:计算过程必须包含得分与条件词条说明；纯函数便于单测
@@ -439,7 +439,7 @@ helltideModel.ts[AU5T]: F:地狱狂潮展示模型：进度摘要（波次/塔/�
 hotkeyModel.ts[AU5T]: F:热键页模型：动作白名单/标签、录键规范化与展示 | R:code:frontend/src/components/HotkeySettingsPanel.tsx | A:HOTKEY_ACTIONS,actionLabel,normalizeMainKey | S:前端动作白名单必须与桥端一致（含 compass-toggle）；不支持键回退不臆造
 macroModel.ts[AU5T]: F:按键宏页模型：自动能力清单、技能槽数量与标签、能力状态徽标 | R:code:frontend/src/pages/MacroWorkbench.tsx | A:AUTO_ABILITIES,SKILL_SLOT_COUNT,abilityBadge,slotLabel | S:参数面板/拖拽未接入时必须标注待接入，不得伪装有后端行为
 magicBoxModel.ts[AU5T]: F:魔盒展示模型：进度摘要/百分比、功能徽标、常驻菜单与功能库摘要 | R:code:frontend/src/pages/MagicBox.tsx | A:MENU_TOGGLES,featureSummary,featureBadge | S:预留位数量不得为负；纯函数便于 node --test 单测
-mapModel.ts[AU5T]: F:地图页展示模型：POI 配色、坐标缩放、寻路摘要、定位结果与导航状态摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:formatLocalize,formatNavStatus,pathSummary | S:距离取整；未找到标记必须明确文案；纯函数便于单测
+mapModel.ts[AU5T]: F:地图页展示模型：POI 配色、坐标缩放、寻路/定位/导航摘要、信标颜色与摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:hexToRgba,beaconSummary,formatNavStatus | S:非法颜色回退金色；信标距离取整；纯函数便于 node --test 单测
 paragonModel.ts[AU5T]: F:巅峰盘展示模型：节点配色、规划摘要、执行状态摘要 | R:code:frontend/src/pages/Paragon.tsx | A:nodeColor,planSummary,formatParagonProgress | S:起始节点优先着色；纯函数便于 node --test 单测
 recorderModel.ts[AU5T]: F:录制面板展示模型：时长格式化、录制状态摘要、导出/忽略统计摘要 | R:code:frontend/src/components/RecorderPanel.tsx | A:formatDuration,recorderSummary,exportSummary | S:纯函数便于 node --test 单测；负数/NaN 时长按 0ms；摘要必须包含忽略统计
 workflowModel.ts[AU5T]: F:工作流编辑器模型：编辑态↔IR 序列化、默认配置、自动布局、节点 id 去重与连线校验 | R:code:frontend/src/pages/WorkflowEditor.tsx,code:frontend/src/components/WorkflowCanvas.tsx,code:frontend/src/api/bridge.ts | A:toWorkflowIR,fromWorkflowIR,defaultConfig,nextPosition,uniqueNodeId,connectionError | S:画布位置写入 config.ui，不污染节点字段；类型引用仅编译期；纯函数便于 node --test 单测

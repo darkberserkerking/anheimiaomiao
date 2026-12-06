@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { formatLocalize, formatNavStatus, pathSummary, poiColor, scalePoint } from '../src/pages/mapModel.ts';
+import {
+  beaconSummary,
+  formatLocalize,
+  formatNavStatus,
+  hexToRgba,
+  pathSummary,
+  poiColor,
+  scalePoint,
+} from '../src/pages/mapModel.ts';
 
 test('兴趣点颜色按类型区分', () => {
   assert.equal(poiColor('altar'), '#5E6AD2');
@@ -37,5 +45,18 @@ test('导航状态摘要', () => {
   assert.equal(
     formatNavStatus({ distance: 28.28, replans: 1, markerFound: true, lastAction: '前进' }),
     '标记已识别 · 距离 28px · 重规划 1 · 前进',
+  );
+});
+
+test('信标颜色转换与回退', () => {
+  assert.deepEqual(hexToRgba('#FF0000'), [1, 0, 0, 1]);
+  assert.deepEqual(hexToRgba('bad-color'), [1, 0.84, 0, 1]);
+});
+
+test('信标摘要', () => {
+  assert.equal(beaconSummary([]), '无信标');
+  assert.equal(
+    beaconSummary([{ slot: 'worm', distance: 42.4 }, { slot: 'helltide', distance: null }]),
+    'worm 42码 · helltide',
   );
 });

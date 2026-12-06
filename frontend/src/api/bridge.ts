@@ -1031,3 +1031,40 @@ export function paragonAutoCalibrate(payload: {
 }> {
   return request('/api/paragon/auto-calibrate', { method: 'POST', body: JSON.stringify(payload) });
 }
+
+
+// ---------------------------------------------------------------------------
+// 信标（overlay beacon）
+// ---------------------------------------------------------------------------
+
+export type BeaconInput = {
+  slot: string;
+  angleDeg: number;
+  distance?: number;
+  unit?: string;
+  color?: [number, number, number, number];
+  hideWithin?: number;
+  enabled?: boolean;
+};
+
+export type BeaconStatus = {
+  slot: string;
+  angleDeg?: number;
+  distance?: number | null;
+  unit?: string;
+  enabled?: boolean;
+};
+
+export function overlayBeacon(
+  payload: BeaconInput,
+): Promise<{ ok: boolean; beacons?: BeaconStatus[]; error?: string }> {
+  return request('/api/overlay/beacon', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function overlayBeaconHide(): Promise<{ ok: boolean; hidden?: boolean; beacons?: BeaconStatus[]; error?: string }> {
+  return request('/api/overlay/beacon/hide', { method: 'POST', body: '{}' });
+}
+
+export function overlayBeaconStatus(): Promise<{ ok: boolean; beacons?: BeaconStatus[]; error?: string }> {
+  return request('/api/overlay/beacon/status');
+}

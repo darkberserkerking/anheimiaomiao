@@ -17,18 +17,21 @@ import {
   mapWalk,
   mapWalkStatus,
   mapWalkStop,
+  overlayBeacon,
+  overlayBeaconHide,
   type CompassStatus,
   type HelltideStatus,
   type MapData,
   type MapLocalizeResult,
   type MapNavStatus,
+  type BeaconStatus,
   type MapPoint,
   type MapSearchResult,
   type MapWalkStatus,
 } from '../api/bridge';
 import { compassActionLabel, formatCompassStatus } from './compassModel';
 import { formatHelltideProgress, helltidePercent } from './helltideModel';
-import { formatLocalize, formatNavStatus, pathSummary, poiColor, scalePoint } from './mapModel';
+import { beaconSummary, formatLocalize, formatNavStatus, hexToRgba, pathSummary, poiColor, scalePoint } from './mapModel';
 
 const BUTTON =
   'rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-[#4a5262] disabled:opacity-40';
@@ -76,6 +79,16 @@ export default function WorldMap() {
   const [arrivalRadius, setArrivalRadius] = useState(40);
   const [nav, setNav] = useState<MapNavStatus | null>(null);
   const [navNotice, setNavNotice] = useState('');
+  const [guideTab, setGuideTab] = useState<'map' | 'arrow'>('map');
+  const [walkMode, setWalkMode] = useState<'click' | 'hold'>('click');
+  const [beaconColorWorm, setBeaconColorWorm] = useState('#FFD700');
+  const [beaconColorHell, setBeaconColorHell] = useState('#FF3B30');
+  const [beaconAngleWorm, setBeaconAngleWorm] = useState(45);
+  const [beaconAngleHell, setBeaconAngleHell] = useState(135);
+  const [beaconDistanceWorm, setBeaconDistanceWorm] = useState(60);
+  const [beaconDistanceHell, setBeaconDistanceHell] = useState(80);
+  const [beaconStatus, setBeaconStatus] = useState<BeaconStatus[]>([]);
+  const [beaconNotice, setBeaconNotice] = useState('');
 
   useEffect(() => {
     void mapData()
@@ -172,6 +185,53 @@ export default function WorldMap() {
     try {
       await mapNavWalkStop();
       setNavNotice('已请求停止导航');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, []);
+
+  const showBeacons = useCallback(async () => {
+    try {
+      const worm = await overlayBeacon({
+        slot: 'worm',
+        angleDeg: beaconAngleWorm,
+        distance: beaconDistanceWorm,
+        color: hexToRgba(beaconColorWorm),
+        hideWithin: 5,
+      });
+      if (!worm.ok) {
+        setError(worm.error ?? '蠕虫信标显示失败');
+        return;
+      }
+      const hell = await overlayBeacon({
+        slot: 'helltide',
+        angleDeg: beaconAngleHell,
+        distance: beaconDistanceHell,
+        color: hexToRgba(beaconColorHell),
+        hideWithin: 5,
+      });
+      if (!hell.ok) {
+        setError(hell.error ?? '狂潮宝箱信标显示失败');
+        return;
+      }
+      setError('');
+      setBeaconStatus(hell.beacons ?? []);
+      setBeaconNotice(`信标已更新：${beaconSummary(hell.beacons ?? [])}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [beaconAngleHell, beaconAngleWorm, beaconColorHell, beaconColorWorm, beaconDistanceHell, beaconDistanceWorm]);
+
+  const hideBeacons = useCallback(async () => {
+    try {
+      const value = await overlayBeaconHide();
+      if (!value.ok) {
+        setError(value.error ?? '隐藏信标失败');
+        return;
+      }
+      setError('');
+      setBeaconStatus(value.beacons ?? []);
+      setBeaconNotice('信标已隐藏');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     }
@@ -345,7 +405,25 @@ export default function WorldMap() {
         </span>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-[12px]">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-1 text-[12.5px]">
+        <button
+          type="button"
+          className={`rounded px-3 py-1 ${guideTab === 'map' ? 'bg-accent text-white' : 'text-sub'}`}
+          onClick={() => setGuideTab('map')}
+        >
+          地图指引
+        </button>
+        <button
+          type="button"
+          className={`rounded px-3 py-1 ${guideTab === 'arrow' ? 'bg-accent text-white' : 'text-sub'}`}
+          onClick={() => setGuideTab('arrow')}
+        >
+          箭头指引
+        </button>
+        <span className="text-[11.5px] text-sub">两者可独立运行/同时开启；这里只切换视图。</span>
+      </div>
+
+      <div className={`flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-[12px] ${guideTab === 'map' ? '' : 'hidden'}`}>
         <input
           className="w-56 rounded border border-line bg-surface px-2 py-1"
           value={query}
@@ -385,7 +463,7 @@ export default function WorldMap() {
         <span className="text-sub">{pathInfo || '—'}</span>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
+      <div className={`grid gap-4 lg:grid-cols-[1fr_280px] ${guideTab === 'map' ? '' : 'hidden'}`}>
         <div className="rounded-xl border border-line bg-surface p-3">
           <svg
             className="w-full rounded-lg border border-line bg-[#f7f8fa]"
@@ -511,7 +589,7 @@ export default function WorldMap() {
         </aside>
       </div>
 
-      <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+      <section className={`rounded-xl border border-line bg-surface p-3 shadow-card ${guideTab === 'arrow' ? '' : 'hidden'}`}>
         <header className="flex flex-wrap items-center gap-2">
           <h2 className="text-[13px] font-semibold text-ink">地狱狂潮托管（演练）</h2>
           <span
@@ -598,7 +676,63 @@ export default function WorldMap() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+      <section className={`rounded-xl border border-line bg-surface p-3 shadow-card ${guideTab === 'map' ? '' : 'hidden'}`}>
+        <header className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[13px] font-semibold text-ink">信标</h2>
+          <span className="text-[11.5px] text-sub">
+            蠕虫 / 地狱狂潮宝箱方向箭头（叠加层显示，需覆盖层可用）；距离≤5 码自动收起。
+          </span>
+        </header>
+        <div className="mt-2 grid gap-2 text-[12px] sm:grid-cols-2">
+          <div className="rounded-lg border border-line px-2 py-1.5">
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked
+                readOnly
+                aria-label="蠕虫信标"
+              />
+              <span className="text-ink">蠕虫</span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sub">
+              <span>颜色</span>
+              <input className="w-20 rounded border border-line bg-surface px-1 py-0.5 font-mono" value={beaconColorWorm} onChange={(event) => setBeaconColorWorm(event.target.value)} />
+              <span>角度</span>
+              <input type="number" className="w-16 rounded border border-line bg-surface px-1 py-0.5" value={beaconAngleWorm} onChange={(event) => setBeaconAngleWorm(Number(event.target.value) || 0)} />
+              <span>距离</span>
+              <input type="number" className="w-16 rounded border border-line bg-surface px-1 py-0.5" value={beaconDistanceWorm} onChange={(event) => setBeaconDistanceWorm(Number(event.target.value) || 0)} />
+            </div>
+          </div>
+          <div className="rounded-lg border border-line px-2 py-1.5">
+            <div className="flex items-center gap-2">
+              <input type="checkbox" checked readOnly aria-label="地狱狂潮宝箱信标" />
+              <span className="text-ink">地狱狂潮宝箱</span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sub">
+              <span>颜色</span>
+              <input className="w-20 rounded border border-line bg-surface px-1 py-0.5 font-mono" value={beaconColorHell} onChange={(event) => setBeaconColorHell(event.target.value)} />
+              <span>角度</span>
+              <input type="number" className="w-16 rounded border border-line bg-surface px-1 py-0.5" value={beaconAngleHell} onChange={(event) => setBeaconAngleHell(Number(event.target.value) || 0)} />
+              <span>距离</span>
+              <input type="number" className="w-16 rounded border border-line bg-surface px-1 py-0.5" value={beaconDistanceHell} onChange={(event) => setBeaconDistanceHell(Number(event.target.value) || 0)} />
+            </div>
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button type="button" className={BUTTON} onClick={() => void showBeacons()}>
+            显示/更新信标
+          </button>
+          <button type="button" className={BUTTON} onClick={() => void hideBeacons()}>
+            隐藏信标
+          </button>
+          <span className="text-[11.5px] text-sub">
+            当前：{beaconSummary(beaconStatus)}
+            {beaconNotice ? ` · ${beaconNotice}` : ''}
+          </span>
+        </div>
+      </section>
+
+      <section className={`rounded-xl border border-line bg-surface p-3 shadow-card ${guideTab === 'map' ? '' : 'hidden'}`}>
         <header className="flex flex-wrap items-center gap-2">
           <h2 className="text-[13px] font-semibold text-ink">人物定位与导航（到站/重规划）</h2>
           <span
@@ -671,7 +805,7 @@ export default function WorldMap() {
         </p>
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+      <section className={`rounded-xl border border-line bg-surface p-3 shadow-card ${guideTab === 'map' ? '' : 'hidden'}`}>
         <header className="flex flex-wrap items-center gap-2">
           <h2 className="text-[13px] font-semibold text-ink">点击行走</h2>
           <span
@@ -718,6 +852,18 @@ export default function WorldMap() {
             />
             演练
           </label>
+          <label className="flex items-center gap-1 text-sub">
+            行走方式
+            <select
+              className="rounded border border-line bg-surface px-1.5 py-0.5"
+              value={walkMode}
+              onChange={(event) => setWalkMode(event.target.value as 'click' | 'hold')}
+              disabled={walk?.running ?? false}
+            >
+              <option value="click">连点</option>
+              <option value="hold">按住（待接入）</option>
+            </select>
+          </label>
           <button type="button" className={BUTTON} onClick={() => void startWalk()} disabled={walk?.running ?? false}>
             开始点击行走
           </button>
@@ -732,7 +878,7 @@ export default function WorldMap() {
         </p>
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+      <section className={`rounded-xl border border-line bg-surface p-3 shadow-card ${guideTab === 'arrow' ? '' : 'hidden'}`}>
         <header className="flex flex-wrap items-center gap-2">
           <h2 className="text-[13px] font-semibold text-ink">自动罗盘（箭头跟随）</h2>
           <span
