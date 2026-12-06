@@ -234,6 +234,7 @@ struct MagicBoxProgress {
     failed: u32,
     skipped: u32,
     last_step: String,
+    clicks: u32,
     done: bool,
     error: Option<String>,
 }
@@ -245,11 +246,30 @@ fn progress_arc() -> &'static Arc<Mutex<MagicBoxProgress>> {
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
-fn detect_backpack_occupancy(
+fn dry_run_flag(value: &Value) -> bool {
+    value
+        .get("dryRun")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(true)
+}
+
+fn positions_from_grid(
+    grid: &anhei_miaomiao_vision::SlotGrid,
+    max_slots: usize,
+) -> Vec<Option<(i32, i32)>> {
+    let mut positions = vec![None; max_slots];
+    for (index, cell) in grid.cells.iter().take(max_slots).enumerate() {
+        if let Some(found) = cell {
+            positions[index] = Some((found.x.round() as i32, found.y.round() as i32));
+        }
+    }
+    positions
+}
+
+fn detect_backpack_positions(
     value: &Value,
     max_slots: usize,
-    config: &TransmuteConfig,
-) -> Vec<bool> {
+) -> (Vec<bool>, Vec<Option<(i32, i32)>>) {
     use anhei_miaomiao_vision::{Region, VisionBackend};
     let region = value
         .get("region")
@@ -270,10 +290,9 @@ fn detect_backpack_occupancy(
         });
     let vision = crate::workflow_api::BridgeVision::new(crate::state::root_dir());
     let grid = vision.read_slot_grid(max_slots, region, Duration::from_millis(300));
-    let mut occupied: Vec<bool> = grid.cells.iter().map(|cell| cell.is_some()).collect();
-    occupied.resize(max_slots, false);
-    let _ = config;
-    occupied
+    let positions = positions_from_grid(&grid, max_slots);
+    let occupied = positions.iter().map(|position| position.is_some()).collect();
+    (occupied, positions)
 }
 
 fn parse_simulated(value: &Value, max_slots: usize) -> Vec<bool> {
@@ -313,10 +332,16 @@ pub fn start_handler(request: &crate::Request) -> Value {
         Ok(config) => config,
         Err(error) => return json!({ "ok": false, "error": error }),
     };
-    let dry_run = value
-        .get("dryRun")
-        .and_then(|item| item.as_bool())
-        .unwrap_or(true);
+    if !dry_run_flag(&value) {
+        let confirmed = value
+            .get("confirm")
+            .and_then(|item| item.as_bool())
+            .unwrap_or(false);
+        if !confirmed {
+            return json!({ "ok": false, "error": "真实自动嬗变会点击背包槽位，需要 confirm:true（默认请用演练）" });
+        }
+    }
+    let dry_run = dry_run_flag(&value);
     {
         let progress = match progress_arc().lock() {
             Ok(progress) => progress,
@@ -327,10 +352,13 @@ pub fn start_handler(request: &crate::Request) -> Value {
         }
     }
     let simulate_present = value.get("simulateSlots").is_some();
-    let occupied = if simulate_present || dry_run {
-        parse_simulated(&value, config.max_slots as usize)
+    let (occupied, positions) = if simulate_present || dry_run {
+        (
+            parse_simulated(&value, config.max_slots as usize),
+            vec![None; config.max_slots as usize],
+        )
     } else {
-        detect_backpack_occupancy(&value, config.max_slots as usize, &config)
+        detect_backpack_positions(&value, config.max_slots as usize)
     };
     let session = TransmuteSession::new(config, &occupied);
     let total = session.total();
@@ -357,12 +385,30 @@ pub fn start_handler(request: &crate::Request) -> Value {
             }
             let step = session.advance(false);
             let done = matches!(step, TransmuteStep::Done);
+            let mut clicks = 0u32;
+            if !dry_run && !done {
+                let slot = match &step {
+                    TransmuteStep::Click { slot } | TransmuteStep::Retrieve { slot } => Some(*slot),
+                    _ => None,
+                };
+                if let Some(slot) = slot {
+                    if let Some((x, y)) = positions
+                        .get(slot as usize)
+                        .and_then(|position| *position)
+                    {
+                        let _ = crate::win::click_at(x, y, "left", 1, 0, &|| false);
+                        clicks = 1;
+                        std::thread::sleep(Duration::from_millis(60));
+                    }
+                }
+            }
             if let Ok(mut progress) = progress_arc().lock() {
                 progress.cursor = session.cursor();
                 progress.processed = session.processed();
                 progress.failed = session.failed();
                 progress.skipped = session.skipped();
                 progress.last_step = step_label(&step);
+                progress.clicks = progress.clicks.saturating_add(clicks);
                 progress.done = done;
                 progress.running = !done;
             }
@@ -407,6 +453,7 @@ pub fn status_handler(_request: &crate::Request) -> Value {
             "failed": progress.failed,
             "skipped": progress.skipped,
             "lastStep": progress.last_step,
+            "clicks": progress.clicks,
             "done": progress.done,
             "error": progress.error,
         }),
@@ -525,6 +572,22 @@ mod tests {
         assert_eq!(parsed.max_slots, 12);
         assert_eq!(parsed.retry_limit, 5);
         assert_eq!(parsed.animation_grace_ticks, 10);
+    }
+
+    #[test]
+    fn positions_from_grid_keeps_found_centers() {
+        let grid = anhei_miaomiao_vision::SlotGrid {
+            cells: vec![
+                Some(anhei_miaomiao_vision::Found::at(120.4, 80.6, 0.9)),
+                None,
+                Some(anhei_miaomiao_vision::Found::at(40.0, 50.0, 1.0)),
+            ],
+        };
+        let positions = super::positions_from_grid(&grid, 4);
+        assert_eq!(positions[0], Some((120, 81)));
+        assert_eq!(positions[1], None);
+        assert_eq!(positions[2], Some((40, 50)));
+        assert_eq!(positions[3], None);
     }
 
     #[test]

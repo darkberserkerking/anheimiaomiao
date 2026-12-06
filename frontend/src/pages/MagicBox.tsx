@@ -108,6 +108,7 @@ export default function MagicBox() {
   const running = status?.running ?? false;
 
   const start = useCallback(async () => {
+    if (!dryRun && !window.confirm('真实自动嬗变会按识别到的槽位坐标点击背包，确认继续？')) return;
     try {
       const result = await magicBoxStart({
         dryRun,
@@ -115,6 +116,7 @@ export default function MagicBox() {
         maxSlots,
         retryLimit,
         simulateSlots: dryRun ? slots.slice(0, maxSlots) : undefined,
+        confirm: dryRun ? undefined : true,
       });
       if (!result.ok) {
         setError(result.error ?? '启动失败');
@@ -422,6 +424,7 @@ export default function MagicBox() {
           </div>
           <p className="mt-1 text-[11.5px] text-sub">
             最近动作：{status?.lastStep || '—'}
+            {status ? ` · 点击 ${status.clicks ?? 0} 次` : ''}
             {status?.error ? ` · 错误：${status.error}` : ''}
           </p>
         </div>

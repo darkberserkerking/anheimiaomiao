@@ -546,6 +546,7 @@ export type MagicBoxTransmuteStatus = {
   failed: number;
   skipped: number;
   lastStep: string;
+  clicks: number;
   done: boolean;
   error: string | null;
 };
@@ -561,6 +562,7 @@ export function magicBoxStart(payload: {
   retryLimit?: number;
   animationGraceTicks?: number;
   simulateSlots?: boolean[];
+  confirm?: boolean;
 }): Promise<{ ok: boolean; running?: boolean; dryRun?: boolean; total?: number; error?: string }> {
   return request('/api/magicbox/transmute/start', {
     method: 'POST',
@@ -719,6 +721,7 @@ export type ParagonStatus = {
   total: number;
   spent: number;
   lastStep: string;
+  clicks: number;
   done: boolean;
   error: string | null;
 };
