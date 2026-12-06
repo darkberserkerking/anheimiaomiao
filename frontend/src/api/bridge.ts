@@ -783,8 +783,9 @@ export type AntiCensorPlan = {
 
 export type AntiCensorDetect = {
   ok: boolean;
-  battleNetConfig: { path: string; exists: boolean } | null;
-  gameConfig: { path: string; exists: boolean } | null;
+  battleNetConfig: { path: string; exists: boolean; launchArguments?: string | null } | null;
+  gameConfig: { path: string; exists: boolean; overrideArchive?: string | null } | null;
+  enabled?: boolean;
   backups: Array<{ id: string; atMs: number; files: number }>;
 };
 

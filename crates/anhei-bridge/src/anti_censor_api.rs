@@ -138,6 +138,58 @@ pub fn append_launch_argument(content: &str, argument: &str) -> (String, bool) {
     (joined, true)
 }
 
+/// 读取配置文件中的 `AdditionalLaunchArguments` 当前值（错误/找不到返回 None）。
+pub fn read_launch_arguments(content: &str) -> Option<String> {
+    for line in content.lines() {
+        if !line.contains("AdditionalLaunchArguments") {
+            continue;
+        }
+        // 兼容 JSON 风格 `"Key": "value"` 与 `Key = value` 两种格式。
+        let after = line
+            .split_once(':')
+            .map(|(_, value)| value)
+            .or_else(|| line.split_once('=').map(|(_, value)| value))
+            .unwrap_or("")
+            .trim();
+        if after.is_empty() {
+            return Some(String::new());
+        }
+        if let Some(start) = after.find('"') {
+            if let Some(end) = after[start + 1..].find('"') {
+                return Some(after[start + 1..start + 1 + end].to_owned());
+            }
+        }
+        return Some(
+            after
+                .trim_matches(',')
+                .trim_matches('"')
+                .trim()
+                .to_owned(),
+        );
+    }
+    None
+}
+
+/// 读取 `set key "value"` 的当前值。
+pub fn read_cvar(content: &str, key: &str) -> Option<String> {
+    let key = key.to_ascii_lowercase();
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if !trimmed.to_ascii_lowercase().starts_with("set ") {
+            continue;
+        }
+        let rest = trimmed[4..].trim_start();
+        let name = rest.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+        if name != key {
+            continue;
+        }
+        let after = rest[name.len()..].trim();
+        let value = after.trim_matches('"').trim();
+        return Some(value.to_owned());
+    }
+    None
+}
+
 /// 构建计划（只读文件、不写入）。
 pub fn build_plan(targets: &Targets, options: &Options) -> Plan {
     let mut items = Vec::new();
@@ -399,16 +451,30 @@ pub fn detect_handler(request: &crate::Request) -> Value {
     let battle = default_battle_net_config();
     let game_dir = request.param("gameDir").unwrap_or("");
     let game = game_config_path(game_dir);
+    let battle_launch = battle.as_ref().and_then(|path| {
+        std::fs::read_to_string(path)
+            .ok()
+            .and_then(|content| read_launch_arguments(&content))
+    });
+    let game_override = game.as_ref().and_then(|path| {
+        std::fs::read_to_string(path)
+            .ok()
+            .and_then(|content| read_cvar(&content, "OverrideArchive"))
+    });
+    let enabled = game_override.as_deref() == Some("0");
     json!({
         "ok": true,
         "battleNetConfig": battle.as_ref().map(|path| json!({
             "path": path.to_string_lossy(),
             "exists": path.is_file(),
+            "launchArguments": battle_launch,
         })),
         "gameConfig": game.as_ref().map(|path| json!({
             "path": path.to_string_lossy(),
             "exists": path.is_file(),
+            "overrideArchive": game_override,
         })),
+        "enabled": enabled,
         "backups": list_backups(&root),
     })
 }
@@ -496,6 +562,24 @@ mod tests {
         let (missing, changed) = append_launch_argument("no key here\n", "-launch");
         assert!(!changed);
         assert_eq!(missing, "no key here\n");
+    }
+
+    #[test]
+    fn reads_current_config_values() {
+        assert_eq!(
+            super::read_launch_arguments("AdditionalLaunchArguments = \"-abc -launch\"\n"),
+            Some("-abc -launch".to_owned())
+        );
+        assert_eq!(
+            super::read_launch_arguments("\"AdditionalLaunchArguments\": \"-enableagentmanager\"\n"),
+            Some("-enableagentmanager".to_owned())
+        );
+        assert_eq!(super::read_launch_arguments("no key\n"), None);
+        assert_eq!(
+            super::read_cvar("set Old \"1\"\nset OverrideArchive \"0\"\n", "OverrideArchive"),
+            Some("0".to_owned())
+        );
+        assert_eq!(super::read_cvar("set Other \"1\"\n", "OverrideArchive"), None);
     }
 
     #[test]

@@ -329,7 +329,19 @@
   - 纯函数：`exportFileName`（非法字符转 `-`、空名回退）、`exportJson`（2 空格缩进+换行）、
     `schemeExportFileName`。
 
+- **反和谐页状态/风险确认（UI-9）**：
+  - `/api/anticensor/detect` 增加**当前值读取**：战网 `AdditionalLaunchArguments`（兼容
+    `"Key": "value"` 与 `Key = value`）与游戏 `OverrideArchive`，并返回 `enabled`；
+  - 页面顶栏显示**已开启/已关闭**状态标签，写入项显示当前值（启动参数/OverrideArchive）；
+  - 「应用」改为**风险确认弹窗**（会先备份、可回滚、不内置资源），确认后写入并自动重新检测刷新状态。
+
 ### 验证
+
+**反和谐状态**
+- 桥单测：`read_launch_arguments`（引号/JSON 风格/缺失）、`read_cvar`（存在/缺失），反和谐共 6 个测试通过。
+- 实机：真实 `Battle.net.config` → `launchArguments=-enableagentmanager`；临时 `Config.wtf`
+  `OverrideArchive "0"` → `overrideArchive=0, enabled=true`；前端构建、模型单测 **56 通过**；
+  全仓 `cargo test`/`clippy` 通过。
 
 **导入/导出**
 - 前端模型单测新增 3 个（文件名规范化、JSON 缩进/换行、宏方案文件名），合计 **54 通过**；

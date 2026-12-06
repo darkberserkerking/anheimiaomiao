@@ -8,7 +8,7 @@ import {
   type AntiCensorDetect,
   type AntiCensorPlan,
 } from '../api/bridge';
-import { formatBackupTime, summarizePlan } from './antiCensorModel';
+import { currentValueText, detectStatusLabel, formatBackupTime, summarizePlan } from './antiCensorModel';
 
 const BUTTON =
   'rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-[#4a5262] disabled:opacity-40';
@@ -23,6 +23,7 @@ export default function AntiCensor() {
   const [plan, setPlan] = useState<AntiCensorPlan | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const refreshDetect = useCallback(async () => {
     try {
@@ -62,12 +63,12 @@ export default function AntiCensor() {
     }
   }, [payload]);
 
-  const apply = useCallback(async () => {
+  const doApply = useCallback(async () => {
     if (!plan?.ready) {
       setError('计划不可执行：请先检测目标文件/填写参数');
       return;
     }
-    if (!window.confirm(`确认写入？会先备份并返回备份 id，可回滚。\n${summarizePlan(plan)}`)) return;
+    setConfirmOpen(false);
     try {
       const value = await anticensorApply(payload());
       if (!value.ok) {
@@ -85,6 +86,14 @@ export default function AntiCensor() {
       setError(caught instanceof Error ? caught.message : String(caught));
     }
   }, [payload, plan, refreshDetect]);
+
+  const requestApply = useCallback(() => {
+    if (!plan?.ready) {
+      setError('计划不可执行：请先检测目标文件/填写参数');
+      return;
+    }
+    setConfirmOpen(true);
+  }, [plan]);
 
   const rollback = useCallback(
     async (backupId: string) => {
@@ -115,11 +124,19 @@ export default function AntiCensor() {
             OverrideArchive 仅改本地配置。
           </p>
         </div>
-        <span className="ml-auto rounded bg-[#eef1f6] px-2 py-0.5 text-[11px] text-sub">保守模式</span>
+        <span
+          className={`ml-auto rounded px-2 py-0.5 text-[11px] ${
+            detectStatusLabel(detect).enabled ? 'bg-[#e8f7ef] text-[#1f8a57]' : 'bg-[#eef1f6] text-sub'
+          }`}
+        >
+          {detectStatusLabel(detect).label}
+        </span>
+        <span className="rounded bg-[#eef1f6] px-2 py-0.5 text-[11px] text-sub">保守模式</span>
       </header>
 
       <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
         <h2 className="text-[13px] font-semibold text-ink">写入项</h2>
+        <p className="mt-1 text-[11.5px] text-sub">当前状态：{currentValueText(detect)}</p>
         <div className="mt-2 space-y-1.5 text-[12px]">
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-2 py-1.5">
             <span className="text-sub">战网启动参数</span>
@@ -128,6 +145,7 @@ export default function AntiCensor() {
               {detect?.battleNetConfig
                 ? `${detect.battleNetConfig.path}${detect.battleNetConfig.exists ? '（存在）' : '（不存在）'}`
                 : '未检测到默认路径'}
+              <span className="ml-2 text-ink">当前：{detect?.battleNetConfig?.launchArguments ?? '未设置'}</span>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-2 py-1.5">
@@ -137,6 +155,7 @@ export default function AntiCensor() {
               {detect?.gameConfig
                 ? `${detect.gameConfig.path}${detect.gameConfig.exists ? '（存在）' : '（不存在）'}`
                 : '填写游戏目录后检测'}
+              <span className="ml-2 text-ink">当前：{detect?.gameConfig?.overrideArchive ?? '未设置'}</span>
             </span>
           </div>
         </div>
@@ -188,7 +207,7 @@ export default function AntiCensor() {
             <button type="button" className={BUTTON} onClick={() => void makePlan()}>
               生成计划
             </button>
-            <button type="button" className={BUTTON} onClick={() => void apply()} disabled={!plan?.ready}>
+            <button type="button" className={BUTTON} onClick={requestApply} disabled={!plan?.ready}>
               应用（先备份）
             </button>
             <button type="button" className={BUTTON} onClick={() => void refreshDetect()}>
@@ -235,6 +254,28 @@ export default function AntiCensor() {
         · 不复制/分发任何第三方资源；应用前必须确认，且会先备份并可回滚。
         · 反和谐的完整替换规则（资源文件清单/参数值）未在日志给出，属待确认项。
       </p>
+
+      {confirmOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+          <div className="w-full max-w-md rounded-xl border border-line bg-surface p-4 shadow-card">
+            <h2 className="text-[15px] font-semibold text-ink">确认写入反和谐配置？</h2>
+            <ul className="mt-2 space-y-1.5 text-[12px] text-sub">
+              <li>· 将修改战网启动参数与/或游戏 WTF\Config.wtf 的 OverrideArchive。</li>
+              <li>· 写入前会先备份到 data/anticensor/backups，可在本页回滚。</li>
+              <li>· 不内置任何第三方资源；参数值/资源规则仍需你自行确认。</li>
+              <li>· 计划：{plan ? summarizePlan(plan) : '—'}</li>
+            </ul>
+            <div className="mt-3 flex justify-end gap-2">
+              <button type="button" className={BUTTON} onClick={() => setConfirmOpen(false)}>
+                取消
+              </button>
+              <button type="button" className={BUTTON} onClick={() => void doApply()}>
+                确认写入
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <p className="rounded-lg border border-[#f3c9c9] bg-[#fdf1f1] p-2 text-[12px] text-[#c23b3b]">{error}</p>

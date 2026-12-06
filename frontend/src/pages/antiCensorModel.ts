@@ -22,3 +22,24 @@ export function formatBackupTime(atMs: number): string {
   if (!Number.isFinite(atMs) || atMs <= 0) return '—';
   return new Date(atMs).toLocaleString('zh-CN');
 }
+
+/** 当前状态标签（已开启 = OverrideArchive 为 0）。 */
+export function detectStatusLabel(detect: {
+  enabled?: boolean;
+  gameConfig?: { overrideArchive?: string | null } | null;
+} | null): { label: string; enabled: boolean } {
+  const enabled = detect?.enabled === true;
+  return { label: enabled ? '已开启' : '已关闭', enabled };
+}
+
+/** 当前配置值展示。 */
+export function currentValueText(detect: {
+  battleNetConfig?: { launchArguments?: string | null } | null;
+  gameConfig?: { overrideArchive?: string | null } | null;
+} | null): string {
+  const launch = detect?.battleNetConfig?.launchArguments;
+  const override = detect?.gameConfig?.overrideArchive;
+  const launchText = launch === null || launch === undefined ? '未设置' : launch || '（空）';
+  const overrideText = override === null || override === undefined ? '未设置' : override;
+  return `启动参数：${launchText} · OverrideArchive：${overrideText}`;
+}
