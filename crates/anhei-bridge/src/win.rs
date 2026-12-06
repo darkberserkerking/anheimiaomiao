@@ -10,7 +10,8 @@ use windows_sys::Win32::Graphics::Gdi::{
     ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, HGDIOBJ, SRCCOPY,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
+    GetAsyncKeyState, SendInput, INPUT, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP,
+    KEYEVENTF_UNICODE,
     MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN,
     MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEINPUT,
     MapVirtualKeyW, VK_ESCAPE, VK_F1, VK_RETURN,
@@ -442,6 +443,52 @@ pub fn click_at(
         }
     }
     Ok(sent)
+}
+
+/// 查询按键当前是否按下（连点器「按住触发」用）。
+pub fn key_down(vk: u16) -> bool {
+    unsafe { GetAsyncKeyState(i32::from(vk)) < 0 }
+}
+
+fn send_mouse_button(flag: u32) -> Result<(), String> {
+    let mut input: INPUT = unsafe { std::mem::zeroed() };
+    input.r#type = INPUT_MOUSE;
+    input.Anonymous = unsafe { std::mem::zeroed() };
+    input.Anonymous.mi = MOUSEINPUT {
+        dx: 0,
+        dy: 0,
+        mouseData: 0,
+        dwFlags: flag,
+        time: 0,
+        dwExtraInfo: 0,
+    };
+    let written = unsafe { SendInput(1, &input, std::mem::size_of::<INPUT>() as i32) };
+    if written == 0 {
+        return Err("SendInput 被系统拒绝".to_owned());
+    }
+    Ok(())
+}
+
+/// 按下鼠标并保持（连点器「按住」模式）。
+pub fn mouse_down(button: &str) -> Result<(), String> {
+    let flag = match button {
+        "left" => MOUSEEVENTF_LEFTDOWN,
+        "right" => MOUSEEVENTF_RIGHTDOWN,
+        "middle" => MOUSEEVENTF_MIDDLEDOWN,
+        other => return Err(format!("未知鼠标键: {other}")),
+    };
+    send_mouse_button(flag)
+}
+
+/// 释放鼠标（连点器停止时必须调用，避免残留按下状态）。
+pub fn mouse_up(button: &str) -> Result<(), String> {
+    let flag = match button {
+        "left" => MOUSEEVENTF_LEFTUP,
+        "right" => MOUSEEVENTF_RIGHTUP,
+        "middle" => MOUSEEVENTF_MIDDLEUP,
+        other => return Err(format!("未知鼠标键: {other}")),
+    };
+    send_mouse_button(flag)
 }
 
 /// 解析按键名到虚拟键码。

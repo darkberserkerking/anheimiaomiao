@@ -8,6 +8,7 @@
 mod beacon;
 mod background_input;
 mod capture_protection;
+mod clicker;
 mod bmp;
 mod json_path;
 mod move_path;
@@ -232,6 +233,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/overlay/workflow-card/status") => Response::json(200, &overlay_workflow_card_status()),
         ("POST", "/api/overlay/hud/yield") => Response::json(200, &overlay_hud_yield(request)),
         ("POST", "/api/hotfix/resolve") => Response::json(200, &hotfix_resolve(request)),
+        ("POST", "/api/tool/clicker/start") => Response::json(200, &tool_clicker_start(request)),
+        ("POST", "/api/tool/clicker/stop") => Response::json(200, &tool_clicker_stop()),
+        ("GET", "/api/tool/clicker/status") => Response::json(200, &tool_clicker_status()),
         ("GET", "/api/hotfix/cache") => Response::json(200, &hotfix_cache(request)),
         ("POST", "/api/overlay/d3d/hide") => Response::json(200, &overlay_d3d_hide()),
         ("GET", "/api/overlay/d3d/status") => Response::json(200, &overlay_d3d_status()),
@@ -1618,6 +1622,184 @@ fn hotfix_cache(request: &Request) -> Value {
             "cachePath": cache_path,
         }),
         None => json!({ "ok": true, "cached": false, "name": name, "cachePath": cache_path }),
+    }
+}
+
+struct ClickerRuntime {
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    clicks: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    last_error: std::sync::Arc<std::sync::Mutex<Option<String>>>,
+    mode: clicker::ClickMode,
+    button: String,
+    dry_run: bool,
+    interval_ms: u64,
+    foreground_only: bool,
+    title: String,
+}
+
+fn clicker_slot() -> &'static std::sync::Mutex<Option<ClickerRuntime>> {
+    static SLOT: std::sync::OnceLock<std::sync::Mutex<Option<ClickerRuntime>>> =
+        std::sync::OnceLock::new();
+    SLOT.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// 停止当前连点器（含按住模式的鼠标释放）。
+fn clicker_stop_inner() -> bool {
+    let previous = clicker_slot()
+        .lock()
+        .ok()
+        .and_then(|mut guard| guard.take());
+    match previous {
+        Some(runtime) => {
+            runtime.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+            if runtime.mode == clicker::ClickMode::Hold && !runtime.dry_run {
+                let _ = win::mouse_up(&runtime.button);
+            }
+            true
+        }
+        None => false,
+    }
+}
+
+/// 启动鼠标连点器：`{button?, intervalMs?, mode?, foregroundOnly?, title?, holdTrigger?, triggerVk?, dryRun?, confirm}`。
+fn tool_clicker_start(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    if let Err(error) = require_confirm(&value) {
+        return json!({ "ok": false, "error": error });
+    }
+    let config = match clicker::ClickerConfig::from_value(&value) {
+        Ok(config) => config,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    clicker_stop_inner();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let clicks = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let last_error = std::sync::Arc::new(std::sync::Mutex::new(None::<String>));
+    let runtime = ClickerRuntime {
+        stop: std::sync::Arc::clone(&stop),
+        clicks: std::sync::Arc::clone(&clicks),
+        last_error: std::sync::Arc::clone(&last_error),
+        mode: config.mode,
+        button: config.button.clone(),
+        dry_run: config.dry_run,
+        interval_ms: config.interval_ms,
+        foreground_only: config.foreground_only,
+        title: config.title.clone(),
+    };
+    if let Ok(mut guard) = clicker_slot().lock() {
+        *guard = Some(runtime);
+    }
+    let thread_config = config.clone();
+    std::thread::spawn(move || {
+        let mut holding = false;
+        loop {
+            if stop.load(std::sync::atomic::Ordering::SeqCst) {
+                break;
+            }
+            let foreground = win::foreground_window().map(|window| window.title);
+            let trigger_pressed = thread_config
+                .trigger_vk
+                .map(win::key_down)
+                .unwrap_or(true);
+            let fire = thread_config.should_fire(foreground.as_deref(), trigger_pressed);
+            if fire {
+                match thread_config.mode {
+                    clicker::ClickMode::Click => {
+                        if !holding {
+                            if !thread_config.dry_run {
+                                let result = win::cursor_pos().and_then(|(x, y)| {
+                                    win::click_at(
+                                        x,
+                                        y,
+                                        &thread_config.button,
+                                        1,
+                                        0,
+                                        &|| stop.load(std::sync::atomic::Ordering::SeqCst),
+                                    )
+                                });
+                                if let Err(error) = result {
+                                    if let Ok(mut slot) = last_error.lock() {
+                                        *slot = Some(error);
+                                    }
+                                }
+                            }
+                            clicks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        }
+                    }
+                    clicker::ClickMode::Hold => {
+                        if !holding {
+                            if !thread_config.dry_run {
+                                if let Err(error) = win::mouse_down(&thread_config.button) {
+                                    if let Ok(mut slot) = last_error.lock() {
+                                        *slot = Some(error);
+                                    }
+                                }
+                            }
+                            holding = true;
+                            clicks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        }
+                    }
+                }
+            } else if holding {
+                if !thread_config.dry_run {
+                    let _ = win::mouse_up(&thread_config.button);
+                }
+                holding = false;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(thread_config.interval_ms));
+        }
+        if holding && !thread_config.dry_run {
+            let _ = win::mouse_up(&thread_config.button);
+        }
+    });
+    json!({
+        "ok": true,
+        "running": true,
+        "mode": config.mode.id(),
+        "button": config.button,
+        "intervalMs": config.interval_ms,
+        "foregroundOnly": config.foreground_only,
+        "title": config.title,
+        "holdTrigger": config.hold_trigger,
+        "dryRun": config.dry_run,
+    })
+}
+
+fn tool_clicker_stop() -> Value {
+    let was_running = clicker_stop_inner();
+    json!({ "ok": true, "running": false, "wasRunning": was_running })
+}
+
+fn tool_clicker_status() -> Value {
+    match clicker_slot().lock() {
+        Ok(guard) => match guard.as_ref() {
+            Some(runtime) => {
+                let running = !runtime.stop.load(std::sync::atomic::Ordering::SeqCst);
+                let clicks = runtime.clicks.load(std::sync::atomic::Ordering::SeqCst);
+                let last_error = runtime
+                    .last_error
+                    .lock()
+                    .ok()
+                    .and_then(|error| error.clone());
+                json!({
+                    "ok": true,
+                    "running": running,
+                    "mode": runtime.mode.id(),
+                    "button": runtime.button,
+                    "intervalMs": runtime.interval_ms,
+                    "foregroundOnly": runtime.foreground_only,
+                    "title": runtime.title,
+                    "dryRun": runtime.dry_run,
+                    "clicks": clicks,
+                    "lastError": last_error,
+                })
+            }
+            None => json!({ "ok": true, "running": false, "clicks": 0 }),
+        },
+        Err(_) => json!({ "ok": false, "error": "连点器状态锁不可用" }),
     }
 }
 

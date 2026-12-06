@@ -118,7 +118,22 @@
   服务端 > 上次缓存 > 内置默认；缓存写入用「临时文件 + 原子替换」，损坏缓存按不存在处理；
   `GET /api/hotfix/cache?name=...` 查询缓存（版本/时间/路径）。名字白名单防路径穿越。
 
+- **鼠标连点器（复刻原版 1.7 工具箱连点器）**：新增 `clicker.rs` 与
+  `POST /api/tool/clicker/start|stop`、`GET /api/tool/clicker/status`：
+  左右/中键、点击间隔 1ms~60s、单击/按住两种模式、按住触发键（`holdTrigger`+`triggerVk`）、
+  仅游戏前台运行（`foregroundOnly`+`title`）；停止时若处于按住模式会补发鼠标释放。
+- **截图保存复核**：`POST /api/capture`（GDI）与 `GET /api/window/capture`（WGC）本就落盘 BMP，
+  本轮实机复核通过（1440×900、5.18MB、`BM` 文件头），录屏 MP4 暂未实现。
+
 ### 验证
+
+**连点器**
+- 单测：默认参数、间隔夹取与非法字段、前台门控必须带 title、按住触发必须带 triggerVk、
+  前台/触发键门控组合（5 个）。
+- 实机（dryRun 模式统计，不实际点击）：`foregroundOnly=false, 30ms` 400ms 内 `clicks=18`；
+  `foregroundOnly=true, title=Program Manager`（非前台）→ `clicks=0`；
+  `holdTrigger+triggerVk=A`（未按键）→ `clicks=0`；stop 返回 `wasRunning=true`。
+- 截图：`POST /api/capture` → `ok=true, 1440x900, 5,184,054 bytes`，文件头 `BM`。
 
 **热更数据缓存**
 - 单测：来源优先级、名字白名单（拒绝 `../evil`、`a/b`、超长）、缓存往返与损坏忽略、
