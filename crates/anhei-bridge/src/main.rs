@@ -29,6 +29,7 @@ mod hotfix;
 mod hotkeys;
 mod hud_status_card;
 mod macro_scheme;
+mod magic_box;
 #[cfg(windows)]
 mod input_driver;
 #[cfg(windows)]
@@ -277,6 +278,10 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/hotkey/register") => Response::json(200, &hotkeys::register_handler(request)),
         ("POST", "/api/hotkey/unregister") => Response::json(200, &hotkeys::unregister_handler(request)),
         ("GET", "/api/hotkey/list") => Response::json(200, &hotkeys::list_handler(request)),
+        ("GET", "/api/magicbox/features") => Response::json(200, &magic_box::features_handler(request)),
+        ("POST", "/api/magicbox/transmute/start") => Response::json(200, &magic_box::start_handler(request)),
+        ("POST", "/api/magicbox/transmute/stop") => Response::json(200, &magic_box::stop_handler(request)),
+        ("GET", "/api/magicbox/transmute/status") => Response::json(200, &magic_box::status_handler(request)),
         ("POST", "/api/damage/compare") => Response::json(200, &damage_compare_api::compare_handler(request)),
         ("GET", "/api/damage/catalog") => Response::json(200, &damage_compare_api::catalog_handler(request)),
         ("GET", "/api/damage/history") => Response::json(200, &damage_compare_api::history_handler(request)),

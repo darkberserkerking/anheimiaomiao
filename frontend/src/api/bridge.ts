@@ -508,3 +508,54 @@ export function damageCatalog(query = ''): Promise<{
 }> {
   return request(`/api/damage/catalog?query=${encodeURIComponent(query)}`);
 }
+
+// ---------------------------------------------------------------------------
+// 魔盒助手
+// ---------------------------------------------------------------------------
+
+export type MagicBoxFeature = {
+  id: string;
+  name: string;
+  status: string;
+  hint: string;
+};
+
+export type MagicBoxTransmuteStatus = {
+  ok: boolean;
+  running: boolean;
+  dryRun: boolean;
+  total: number;
+  cursor: number;
+  processed: number;
+  failed: number;
+  skipped: number;
+  lastStep: string;
+  done: boolean;
+  error: string | null;
+};
+
+export function magicBoxFeatures(): Promise<{ ok: boolean; features: MagicBoxFeature[] }> {
+  return request('/api/magicbox/features');
+}
+
+export function magicBoxStart(payload: {
+  dryRun?: boolean;
+  skipOccupancyRecognition?: boolean;
+  maxSlots?: number;
+  retryLimit?: number;
+  animationGraceTicks?: number;
+  simulateSlots?: boolean[];
+}): Promise<{ ok: boolean; running?: boolean; dryRun?: boolean; total?: number; error?: string }> {
+  return request('/api/magicbox/transmute/start', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function magicBoxStop(): Promise<{ ok: boolean; stopping: boolean }> {
+  return request('/api/magicbox/transmute/stop', { method: 'POST', body: '{}' });
+}
+
+export function magicBoxStatus(): Promise<MagicBoxTransmuteStatus> {
+  return request<MagicBoxTransmuteStatus>('/api/magicbox/transmute/status');
+}
