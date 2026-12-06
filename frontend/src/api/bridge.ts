@@ -626,6 +626,7 @@ export type CompassStatus = {
   distance: number;
   actions: number;
   arrived: boolean;
+  paused: boolean;
   error: string | null;
 };
 
@@ -638,6 +639,8 @@ export function compassStart(payload: {
   stuckFrames?: number;
   moveKey?: string;
   dryRun?: boolean;
+  focusTitleContains?: string;
+  hud?: boolean;
 }): Promise<{ ok: boolean; running?: boolean; dryRun?: boolean; error?: string }> {
   return request('/api/compass/start', { method: 'POST', body: JSON.stringify(payload) });
 }

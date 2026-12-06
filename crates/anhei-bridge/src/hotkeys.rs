@@ -13,7 +13,7 @@ pub struct ParsedHotkey {
 }
 
 /// 允许的动作（全部为本地安全动作）。
-pub const ACTIONS: [&str; 4] = ["macro-stop", "workflow-stop", "clicker-stop", "all-stop"];
+pub const ACTIONS: [&str; 5] = ["macro-stop", "workflow-stop", "clicker-stop", "compass-toggle", "all-stop"];
 
 /// 解析热键文本：`CTRL+F12`、`ALT+D`、`F8`、`SHIFT+CTRL+F1`。
 ///
@@ -110,6 +110,9 @@ pub fn dispatch_action(action: &str) -> Result<(), String> {
         "workflow-stop" => crate::workflow_api::request_stop(),
         "clicker-stop" => {
             crate::clicker_stop_inner();
+        }
+        "compass-toggle" => {
+            let _ = crate::auto_compass::toggle_from_hotkey();
         }
         "all-stop" => {
             crate::macro_scheme::request_stop();
@@ -455,6 +458,7 @@ mod tests {
     fn validates_actions() {
         assert!(validate_action("macro-stop").is_ok());
         assert!(validate_action("all-stop").is_ok());
+        assert!(validate_action("compass-toggle").is_ok());
         assert!(validate_action("run-anything").is_err());
     }
 

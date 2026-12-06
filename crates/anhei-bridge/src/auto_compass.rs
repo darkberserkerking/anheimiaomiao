@@ -30,6 +30,10 @@ pub struct CompassConfig {
     pub region: Option<RegionSpec>,
     pub move_key: String,
     pub dry_run: bool,
+    /// 前台窗口标题需包含的文本（空/None 表示不限制）；切出时暂停。
+    pub focus_title: Option<String>,
+    /// 是否显示游戏内 HUD 状态卡。
+    pub hud: bool,
 }
 
 impl CompassConfig {
@@ -83,6 +87,16 @@ impl CompassConfig {
             .get("dryRun")
             .and_then(|item| item.as_bool())
             .unwrap_or(true);
+        let focus_title = value
+            .get("focusTitleContains")
+            .and_then(|item| item.as_str())
+            .map(str::trim)
+            .filter(|item| !item.is_empty())
+            .map(str::to_owned);
+        let hud = value
+            .get("hud")
+            .and_then(|item| item.as_bool())
+            .unwrap_or(true);
         Ok(Self {
             color,
             tolerance,
@@ -93,8 +107,16 @@ impl CompassConfig {
             region,
             move_key,
             dry_run,
+            focus_title,
+            hud,
         })
     }
+}
+
+/// 前台窗口标题是否匹配（空 needle 视为不限制，忽略大小写）。
+pub fn focus_matches(title: &str, needle: &str) -> bool {
+    let needle = needle.trim();
+    needle.is_empty() || title.to_lowercase().contains(&needle.to_lowercase())
 }
 
 /// 解析 `#RRGGBB` 颜色。
@@ -282,6 +304,7 @@ struct CompassProgress {
     distance: f32,
     actions: u64,
     arrived: bool,
+    paused: bool,
     error: Option<String>,
 }
 
@@ -317,26 +340,68 @@ pub fn start_handler(request: &crate::Request) -> Value {
             return json!({ "ok": false, "error": "自动罗盘已在运行" });
         }
     }
-    let dry_run = config.dry_run;
-    STOP.store(false, Ordering::SeqCst);
+    if let Err(error) = spawn_loop(config.clone()) {
+        return json!({ "ok": false, "error": error });
+    }
+    json!({
+        "ok": true,
+        "running": true,
+        "dryRun": config.dry_run,
+        "color": format!("#{:02X}{:02X}{:02X}", config.color[0], config.color[1], config.color[2]),
+        "stepPx": config.step_px,
+        "arrivalRadius": config.arrival_radius,
+    })
+}
+
+fn last_config() -> &'static Mutex<Option<CompassConfig>> {
+    static SLOT: OnceLock<Mutex<Option<CompassConfig>>> = OnceLock::new();
+    SLOT.get_or_init(|| Mutex::new(None))
+}
+
+/// 启动罗盘后台循环（start_handler 与热键共用）。
+fn spawn_loop(config: CompassConfig) -> Result<(), String> {
     {
-        let mut progress = match progress_arc().lock() {
-            Ok(progress) => progress,
-            Err(_) => return json!({ "ok": false, "error": "罗盘状态锁不可用" }),
-        };
+        let mut progress = progress_arc().lock().map_err(|_| "罗盘状态锁不可用".to_owned())?;
+        if progress.running {
+            return Err("自动罗盘已在运行".to_owned());
+        }
         *progress = CompassProgress {
             running: true,
-            dry_run,
+            dry_run: config.dry_run,
             ..CompassProgress::default()
         };
     }
-    let worker_config = config.clone();
+    if let Ok(mut last) = last_config().lock() {
+        *last = Some(config.clone());
+    }
+    STOP.store(false, Ordering::SeqCst);
     std::thread::spawn(move || {
-        let config = worker_config;
+        let config = config;
         let mut controller = CompassController::new(config.clone());
         loop {
             if STOP.load(Ordering::SeqCst) {
                 break;
+            }
+            if let Some(needle) = &config.focus_title {
+                let focused = match crate::win::foreground_window() {
+                    Some(window) => focus_matches(&window.title, needle),
+                    None => true,
+                };
+                if !focused {
+                    if let Ok(mut progress) = progress_arc().lock() {
+                        progress.paused = true;
+                        progress.found = false;
+                        progress.action = "paused-focus".to_owned();
+                    }
+                    if config.hud {
+                        let _ = crate::compass_hud::render(true, "paused-focus", 0.0, 0.0);
+                    }
+                    std::thread::sleep(Duration::from_millis(400));
+                    continue;
+                }
+                if let Ok(mut progress) = progress_arc().lock() {
+                    progress.paused = false;
+                }
             }
             let action = match crate::capture_frame() {
                 Ok(frame) => {
@@ -352,6 +417,14 @@ pub fn start_handler(request: &crate::Request) -> Value {
                         progress.arrived = action == CompassAction::Arrived;
                         progress.running = action != CompassAction::Arrived;
                     }
+                    if config.hud {
+                        let _ = crate::compass_hud::render(
+                            false,
+                            action.id(),
+                            aim.map(|item| item.angle_deg).unwrap_or(0.0),
+                            aim.map(|item| item.distance).unwrap_or(0.0),
+                        );
+                    }
                     action
                 }
                 Err(error) => {
@@ -365,7 +438,7 @@ pub fn start_handler(request: &crate::Request) -> Value {
             if action == CompassAction::Arrived {
                 break;
             }
-            if !dry_run {
+            if !config.dry_run {
                 let _ = execute_action(&config, action);
             }
             std::thread::sleep(Duration::from_millis(200));
@@ -373,15 +446,30 @@ pub fn start_handler(request: &crate::Request) -> Value {
         if let Ok(mut progress) = progress_arc().lock() {
             progress.running = false;
         }
+        if config.hud {
+            let _ = crate::compass_hud::hide();
+        }
     });
-    json!({
-        "ok": true,
-        "running": true,
-        "dryRun": dry_run,
-        "color": format!("#{:02X}{:02X}{:02X}", config.color[0], config.color[1], config.color[2]),
-        "stepPx": config.step_px,
-        "arrivalRadius": config.arrival_radius,
-    })
+    Ok(())
+}
+
+/// 热键启停：运行中 → 停止；未运行 → 用上次配置启动。
+pub fn toggle_from_hotkey() -> Result<bool, String> {
+    let running = progress_arc()
+        .lock()
+        .map(|progress| progress.running)
+        .unwrap_or(false);
+    if running {
+        STOP.store(true, Ordering::SeqCst);
+        return Ok(false);
+    }
+    let config = last_config()
+        .lock()
+        .ok()
+        .and_then(|config| config.clone())
+        .ok_or_else(|| "自动罗盘尚未配置：请先在导航页启动一次（颜色/容差会保存）".to_owned())?;
+    spawn_loop(config)?;
+    Ok(true)
 }
 
 fn execute_action(config: &CompassConfig, action: CompassAction) -> Result<(), String> {
@@ -436,6 +524,7 @@ pub fn status_handler(_request: &crate::Request) -> Value {
             "distance": progress.distance,
             "actions": progress.actions,
             "arrived": progress.arrived,
+            "paused": progress.paused,
             "error": progress.error,
         }),
         Err(_) => json!({ "ok": false, "error": "罗盘状态锁不可用" }),
@@ -460,6 +549,8 @@ mod tests {
             region: None,
             move_key: "W".to_owned(),
             dry_run: true,
+            focus_title: None,
+            hud: false,
         }
     }
 
@@ -568,6 +659,13 @@ mod tests {
         assert_eq!(controller.step(Some(aim)), CompassAction::Advance);
         assert_eq!(controller.step(Some(aim)), CompassAction::Advance);
         assert_eq!(controller.step(Some(aim)), CompassAction::Escape);
+    }
+
+    #[test]
+    fn focus_title_matching() {
+        assert!(super::focus_matches("Diablo IV", "diablo"));
+        assert!(!super::focus_matches("浏览器", "Diablo"));
+        assert!(super::focus_matches("任意窗口", ""));
     }
 
     #[test]

@@ -48,7 +48,7 @@ test('主键规范化覆盖空格/转义/方向键', () => {
 test('动作标签与桥端白名单一致', () => {
   assert.deepEqual(
     HOTKEY_ACTIONS.map((item) => item.action),
-    ['all-stop', 'macro-stop', 'workflow-stop', 'clicker-stop'],
+    ['all-stop', 'macro-stop', 'workflow-stop', 'clicker-stop', 'compass-toggle'],
   );
   assert.equal(actionLabel('all-stop'), '全部急停（宏/工作流/连点器）');
   assert.equal(actionLabel('unknown'), 'unknown');

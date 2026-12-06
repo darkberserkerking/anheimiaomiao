@@ -12,6 +12,7 @@ mod clicker;
 mod damage_compare_api;
 mod anti_censor_api;
 mod auto_compass;
+mod compass_hud;
 mod bmp;
 mod json_path;
 mod move_path;
@@ -299,6 +300,8 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/paragon/run") => Response::json(200, &paragon_api::run_handler(request)),
         ("POST", "/api/paragon/stop") => Response::json(200, &paragon_api::stop_handler(request)),
         ("GET", "/api/paragon/status") => Response::json(200, &paragon_api::status_handler(request)),
+        ("GET", "/api/compass/hud/status") => Response::json(200, &compass_hud::status()),
+        ("POST", "/api/compass/hud/hide") => Response::json(200, &compass_hud::hide_handler(request)),
         ("POST", "/api/compass/start") => Response::json(200, &auto_compass::start_handler(request)),
         ("POST", "/api/compass/stop") => Response::json(200, &auto_compass::stop_handler(request)),
         ("GET", "/api/compass/status") => Response::json(200, &auto_compass::status_handler(request)),

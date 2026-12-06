@@ -46,6 +46,8 @@ export default function WorldMap() {
   const [compassTolerance, setCompassTolerance] = useState(40);
   const [compassStep, setCompassStep] = useState(80);
   const [compassDryRun, setCompassDryRun] = useState(true);
+  const [compassFocus, setCompassFocus] = useState('');
+  const [compassHud, setCompassHud] = useState(true);
   const [compass, setCompass] = useState<CompassStatus | null>(null);
   const [compassNotice, setCompassNotice] = useState('');
   const [walkScreen, setWalkScreen] = useState({ x: 300, y: 150, scale: 1 });
@@ -122,6 +124,8 @@ export default function WorldMap() {
         tolerance: compassTolerance,
         stepPx: compassStep,
         dryRun: compassDryRun,
+        focusTitleContains: compassFocus.trim() || undefined,
+        hud: compassHud,
       });
       if (!result.ok) {
         setError(result.error ?? '启动自动罗盘失败');
@@ -132,7 +136,7 @@ export default function WorldMap() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     }
-  }, [compassColor, compassDryRun, compassStep, compassTolerance]);
+  }, [compassColor, compassDryRun, compassFocus, compassHud, compassStep, compassTolerance]);
 
   const stopCompass = useCallback(async () => {
     try {
@@ -502,6 +506,25 @@ export default function WorldMap() {
             />
             演练
           </label>
+          <label className="flex items-center gap-1 text-sub">
+            切出暂停标题
+            <input
+              className="w-32 rounded border border-line bg-surface px-1.5 py-0.5"
+              value={compassFocus}
+              onChange={(event) => setCompassFocus(event.target.value)}
+              placeholder="如 Diablo IV（留空不暂停）"
+              disabled={compass?.running ?? false}
+            />
+          </label>
+          <label className="flex items-center gap-1 text-sub">
+            <input
+              type="checkbox"
+              checked={compassHud}
+              onChange={(event) => setCompassHud(event.target.checked)}
+              disabled={compass?.running ?? false}
+            />
+            HUD 状态卡
+          </label>
           <button type="button" className={BUTTON} onClick={() => void startCompass()} disabled={compass?.running ?? false}>
             启动罗盘
           </button>
@@ -522,9 +545,11 @@ export default function WorldMap() {
             : '—'}
           {compass?.error ? ` · 错误：${compass.error}` : ''}
           {compass?.action ? ` · 动作：${compassActionLabel(compass.action)}` : ''}
+          {compass?.paused ? ' · 已暂停（前台窗口不匹配）' : ''}
         </p>
         <p className="mt-1 text-[11.5px] text-sub">
-          热键启停、切出暂停、地狱狂潮步骤托管（回中心/清塔/采集/供奉）与 HUD 步骤胶囊待后续接入。
+          热键启停：在设置页把动作「自动罗盘启停」绑定按键（需先在本次会话启动过一次以保存颜色配置）。
+          地狱狂潮步骤托管（回中心/清塔/采集/供奉）与波次胶囊待后续接入。
         </p>
         {compassNotice ? <p className="mt-1 text-[11.5px] text-[#1f8a57]">{compassNotice}</p> : null}
       </section>

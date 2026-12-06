@@ -4,6 +4,7 @@ export const HOTKEY_ACTIONS: Array<{ action: string; label: string }> = [
   { action: 'macro-stop', label: '停止宏方案' },
   { action: 'workflow-stop', label: '停止工作流' },
   { action: 'clicker-stop', label: '停止连点器' },
+  { action: 'compass-toggle', label: '自动罗盘启停' },
 ];
 
 export function actionLabel(action: string): string {
