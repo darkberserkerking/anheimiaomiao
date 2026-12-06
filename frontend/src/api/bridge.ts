@@ -559,3 +559,54 @@ export function magicBoxStop(): Promise<{ ok: boolean; stopping: boolean }> {
 export function magicBoxStatus(): Promise<MagicBoxTransmuteStatus> {
   return request<MagicBoxTransmuteStatus>('/api/magicbox/transmute/status');
 }
+
+// ---------------------------------------------------------------------------
+// 地图导航
+// ---------------------------------------------------------------------------
+
+export type MapPoint = { x: number; y: number };
+export type MapPoi = { id: string; name: string; kind: string; x: number; y: number };
+export type MapRegion = { id: string; name: string; levelMin: number; levelMax: number };
+export type MapRoute = { id: string; name: string; points: MapPoint[] };
+export type MapData = {
+  ok: boolean;
+  regions: MapRegion[];
+  pois: MapPoi[];
+  routes: MapRoute[];
+  namesCount: number;
+  kinds: string[];
+  bounds: { width: number; height: number };
+  error?: string;
+};
+
+export type MapSearchResult = {
+  type: string;
+  id: string;
+  name: string;
+  region?: string;
+  kind?: string;
+  levelMin?: number;
+  levelMax?: number;
+  x?: number;
+  y?: number;
+};
+
+export function mapData(): Promise<MapData> {
+  return request<MapData>('/api/map/data');
+}
+
+export function mapSearch(q: string): Promise<{ ok: boolean; results: MapSearchResult[] }> {
+  return request(`/api/map/search?q=${encodeURIComponent(q)}`);
+}
+
+export function mapRoute(id: string): Promise<{ ok: boolean; route?: MapRoute; error?: string }> {
+  return request(`/api/map/route?id=${encodeURIComponent(id)}`);
+}
+
+export function mapPath(payload: {
+  from: MapPoint;
+  to: MapPoint;
+  obstacles?: Array<{ x: number; y: number; width: number; height: number }>;
+}): Promise<{ ok: boolean; path?: MapPoint[]; points?: number; length?: number; error?: string }> {
+  return request('/api/map/path', { method: 'POST', body: JSON.stringify(payload) });
+}

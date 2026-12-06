@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { pathSummary, poiColor, scalePoint } from '../src/pages/mapModel.ts';
+
+test('兴趣点颜色按类型区分', () => {
+  assert.equal(poiColor('altar'), '#5E6AD2');
+  assert.equal(poiColor('chest'), '#C58A2B');
+  assert.equal(poiColor('unknown'), '#6F7478');
+});
+
+test('世界坐标缩放到视口', () => {
+  assert.deepEqual(scalePoint({ x: 400, y: 300 }, { width: 800, height: 600 }, { width: 400, height: 300 }), {
+    x: 200,
+    y: 150,
+  });
+  assert.deepEqual(scalePoint({ x: 0, y: 0 }, { width: 0, height: 0 }, { width: 400, height: 300 }), {
+    x: 0,
+    y: 0,
+  });
+});
+
+test('寻路结果摘要', () => {
+  assert.equal(pathSummary({ ok: true, points: 12, length: 345.67 }), '12 个路点 · 约 345.7 像素');
+  assert.equal(pathSummary({ ok: false, error: '无可行路径' }), '寻路失败：无可行路径');
+});

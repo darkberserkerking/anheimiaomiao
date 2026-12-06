@@ -30,6 +30,7 @@ mod hotkeys;
 mod hud_status_card;
 mod macro_scheme;
 mod magic_box;
+mod map_nav_api;
 #[cfg(windows)]
 mod input_driver;
 #[cfg(windows)]
@@ -278,6 +279,10 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/hotkey/register") => Response::json(200, &hotkeys::register_handler(request)),
         ("POST", "/api/hotkey/unregister") => Response::json(200, &hotkeys::unregister_handler(request)),
         ("GET", "/api/hotkey/list") => Response::json(200, &hotkeys::list_handler(request)),
+        ("GET", "/api/map/data") => Response::json(200, &map_nav_api::data_handler(request)),
+        ("GET", "/api/map/search") => Response::json(200, &map_nav_api::search_handler(request)),
+        ("GET", "/api/map/route") => Response::json(200, &map_nav_api::route_handler(request)),
+        ("POST", "/api/map/path") => Response::json(200, &map_nav_api::path_handler(request)),
         ("GET", "/api/magicbox/features") => Response::json(200, &magic_box::features_handler(request)),
         ("POST", "/api/magicbox/transmute/start") => Response::json(200, &magic_box::start_handler(request)),
         ("POST", "/api/magicbox/transmute/stop") => Response::json(200, &magic_box::stop_handler(request)),
