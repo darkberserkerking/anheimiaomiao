@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-06T12:41:26Z",
+  "updatedAt": "2026-12-06T12:45:35Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "c846eb42a33b6b91649a0f68a47cad823bd8af6940ffe3e900b851658381351c",
-      "normalizedSha256": "39807f76971d8c537a624d3cb8187241fedfbc22d808d8ff2c07c1bd4bd0d71a",
-      "size": 69346
+      "sha256": "614745e09d648697a1b2382b2fed8d611884119fb3a61f0316a8360b49e560d8",
+      "normalizedSha256": "9ea496d34b4165a2d62d168e9a11456355b376aba07cdb7df65c6b54b19219e6",
+      "size": 70087
     },
     "Cargo.lock": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "4fbdd93039303f9a86e609428b238c0985e99669e850a16a29b125bec42f442f",
-      "normalizedSha256": "4fbdd93039303f9a86e609428b238c0985e99669e850a16a29b125bec42f442f",
-      "size": 104636
+      "sha256": "77c11884e8f5ba6e5a5cc6b0b5c62f7ca33db0771281d41cb3bf4f3b38aa92cb",
+      "normalizedSha256": "77c11884e8f5ba6e5a5cc6b0b5c62f7ca33db0771281d41cb3bf4f3b38aa92cb",
+      "size": 105024
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1553,9 +1553,9 @@
     },
     "docs/FEATURES.md": {
       "role": "index",
-      "sha256": "6f9df11d5a05a06834f7569bc884238392fdf425a9d21991ad8a4026f8b2f5f6",
-      "normalizedSha256": "6f9df11d5a05a06834f7569bc884238392fdf425a9d21991ad8a4026f8b2f5f6",
-      "size": 20280
+      "sha256": "53ac6ce45d08e7e1e269db2f19d582c3d3f502c64dce4e1bc4bf230afbbf2f09",
+      "normalizedSha256": "53ac6ce45d08e7e1e269db2f19d582c3d3f502c64dce4e1bc4bf230afbbf2f09",
+      "size": 20309
     },
     "docs/IMPLEMENTATION-MATRIX.md": {
       "role": "index",
@@ -1625,9 +1625,9 @@
     },
     "frontend/package.json": {
       "role": "index",
-      "sha256": "53e2b6b4d21f228eac665d18510a42386e7213beff6532a5c6d1b521c930ab2c",
-      "normalizedSha256": "53e2b6b4d21f228eac665d18510a42386e7213beff6532a5c6d1b521c930ab2c",
-      "size": 1012
+      "sha256": "a3ba34bbf065fe717db714f94328c2f2af4415c87d88ff57ca31a21bdc23c3fa",
+      "normalizedSha256": "a3ba34bbf065fe717db714f94328c2f2af4415c87d88ff57ca31a21bdc23c3fa",
+      "size": 1040
     },
     "frontend/postcss.config.js": {
       "role": "index",
@@ -1727,9 +1727,9 @@
     },
     "frontend/src/components/WorkflowCanvas.tsx": {
       "role": "index",
-      "sha256": "3aa4578149197d5bd03376cbfe889edbbfd95cf6ac4f463fe699d47a42a3413a",
-      "normalizedSha256": "3aa4578149197d5bd03376cbfe889edbbfd95cf6ac4f463fe699d47a42a3413a",
-      "size": 4328
+      "sha256": "c1a2fe3f26b7c412c7f3aec64d9a3e134eca8d0c924b1c0e3ee6544113972c84",
+      "normalizedSha256": "c1a2fe3f26b7c412c7f3aec64d9a3e134eca8d0c924b1c0e3ee6544113972c84",
+      "size": 10075
     },
     "frontend/src/i18n/en-US.json": {
       "role": "index",
@@ -1850,6 +1850,12 @@
       "sha256": "bec7c80c9a4b9b7f07226865bed5b26ba925834c27ebf23c4a564a9d84b8f47a",
       "normalizedSha256": "bec7c80c9a4b9b7f07226865bed5b26ba925834c27ebf23c4a564a9d84b8f47a",
       "size": 879
+    },
+    "frontend/src/pages/canvasModel.ts": {
+      "role": "index",
+      "sha256": "a5d65277863d446b8a246f3de85dab724edb903d62d180b3a847d9df9bafe4f7",
+      "normalizedSha256": "a5d65277863d446b8a246f3de85dab724edb903d62d180b3a847d9df9bafe4f7",
+      "size": 893
     },
     "frontend/src/pages/compassModel.ts": {
       "role": "index",
@@ -3139,7 +3145,7 @@
     },
     "code:frontend/package.json": {
       "tag": "FV6T",
-      "fSha256": "06aab41dfe73afc0864d80226e891e3d12cf1cd1d666e14f3e4919eda7ff3825"
+      "fSha256": "f139d5d2155d4b29486503c9e382cd3dbe2723b86c26ae6a88cdee3eab0a0f98"
     },
     "code:frontend/postcss.config.js": {
       "tag": "FV5T",
@@ -3207,7 +3213,7 @@
     },
     "code:frontend/src/components/WorkflowCanvas.tsx": {
       "tag": "AU5T",
-      "fSha256": "015877aed27ff08e68c16f983ce9f0379f75cf52aa61cfa386f71fcdce0a2281"
+      "fSha256": "b4ffd47f646882bf1f88b35e53450dd119205e5d3e6b3e36018ec9663a9edc56"
     },
     "code:frontend/src/i18n/en-US.json": {
       "tag": "AL5T",
@@ -3288,6 +3294,10 @@
     "code:frontend/src/pages/antiCensorModel.ts": {
       "tag": "AU5T",
       "fSha256": "c618deeafe7ed3abb48cefd37e6158594aae31c0aafdbe20367b0b3af8e0fc8f"
+    },
+    "code:frontend/src/pages/canvasModel.ts": {
+      "tag": "AU5T",
+      "fSha256": "d10e451bda34dbed6abfd71754d4d8fc40f74eb87654b2d9e8996cb9b7e15ba1"
     },
     "code:frontend/src/pages/compassModel.ts": {
       "tag": "AU5T",

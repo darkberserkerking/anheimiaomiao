@@ -383,7 +383,7 @@ workflow.schema.json[FC6T]: F:工作流 IR JSON Schema：节点 kind 与边（�
 ===/<repository>/frontend/===
 index.html[EU6T]: F:Vite 前端 HTML 入口与挂载点 | R:code:frontend/src/main.tsx | A:#root | S:挂载点 id 必须是 root；脚本入口必须是 /src/main.tsx；标题保持「暗黑喵喵」
 package-lock.json[FV7L]: F:前端 npm 依赖树的版本与完整性锁定 | R:code:frontend/package.json | A:frontend/package-lock.json | S:必须与 package.json 同步提交；由 npm 生成，不手工改依赖版本
-package.json[FV6T]: F:前端依赖、脚本与构建命令（node --test 覆盖 11 个前端模型） | R:code:frontend/vite.config.ts,code:frontend/tsconfig.json | A:scripts.build,scripts.test:model | S:build 先 tsc --noEmit 再 vite build；test:model 显式列出测试文件（兼容 Node 24）
+package.json[FV6T]: F:前端依赖、脚本与构建命令（node --test 覆盖 12 个前端模型） | R:code:frontend/vite.config.ts,code:frontend/tsconfig.json | A:scripts.build,scripts.test:model | S:build 先 tsc --noEmit 再 vite build；test:model 显式列出测试文件（兼容 Node 24）
 postcss.config.js[FV5T]: F:PostCSS 插件管道 | R:code:frontend/tailwind.config.ts | A:postcss.config.js | S:必须启用 tailwindcss 与 autoprefixer；移除任一插件会导致样式或前缀失效
 tailwind.config.ts[FV5T]: F:Tailwind 内容扫描范围与主题色 | R:code:frontend/postcss.config.js,code:frontend/index.html | A:content,theme.extend.colors | S:content 必须覆盖 index.html 与 src；accent #ffb347 是界面主色契约
 tsconfig.json[FC5T]: F:前端 TypeScript 严格编译配置 | R:code:frontend/package.json | A:tsconfig.json | S:strict 与 noEmit 必须保持开启；include 必须覆盖 src 与 vite.config.ts
@@ -411,7 +411,7 @@ RecorderPanel.tsx[AU5T]: F:键鼠录制面板：开始/停止、左键开关、�
 Sidebar.tsx[AU5T]: F:左侧主导航：功能中心/按键宏/战利品/工具箱/工作流 + AI/设置 | R:code:frontend/src/App.tsx | A:Sidebar,ViewId | S:导航项与 App 的 ViewId 必须同步，改名会静默丢页
 StatusHud.tsx[AU4T]: F:覆盖层状态 HUD | R:- | A:StatusHud | S:只展示本地状态；不发请求。
 WindowControls.tsx[AU5T]: F:窗口显隐控制 | R:- | A:WindowControls | S:地图按钮始终可点；无权限判断。
-WorkflowCanvas.tsx[AU5T]: F:本地工作流画布：节点与连线渲染、选中与拖拽移动 | R:code:frontend/src/pages/WorkflowEditor.tsx | A:WorkflowCanvas,CanvasNode,CanvasEdge,onMoveNode | S:只渲染本地数据；拖拽不发起请求；位置由上层持久化到 config.ui
+WorkflowCanvas.tsx[AU5T]: F:本地工作流画布：节点/连线渲染、选中/拖拽、空格/中键平移、滚轮缩放、适应/复位/锁定 | R:code:frontend/src/pages/WorkflowEditor.tsx,code:frontend/src/pages/canvasModel.ts | A:WorkflowCanvas,CanvasNode,CanvasEdge,onMoveNode | S:只渲染本地数据；拖拽/平移/缩放不发起请求；锁定后禁用移动；位置由上层持久化到 config.ui
 
 ===/<repository>/frontend/src/i18n/===
 en-US.json[AL5T]: F:英文界面文案 | R:- | A:- | S:与 zh-CN.json 的 key 必须同步增删
@@ -434,6 +434,7 @@ Toolbox.tsx[AU5T]: F:工具箱：三张主卡与六个更多工具入口 | R:cod
 WorkflowEditor.tsx[AU6T]: F:工作流页面：列表/加载/画布编辑/属性/连线/保存/校验/演练/运行/状态；工具栏（启用/撤销重做/导入/整理）与底部状态栏 | R:code:frontend/src/pages/workflowModel.ts,code:frontend/src/api/bridge.ts | A:WorkflowEditor | S:只调本地桥 127.0.0.1；运行需先保存；导入仅载入草稿需保存；无云端/广场/会员入口；错误必须展示
 WorldMap.tsx[AU6T]: F:地图/导航页：地图指引/箭头指引双页签、信标、地图/图层/路径/行走/定位/罗盘/狂潮 | R:code:frontend/src/pages/mapModel.ts,code:frontend/src/api/bridge.ts | A:WorldMap | S:双页签只切换视图，不停止运行中的指引；信标失败需明确报错；按住行走需标注待接入；无会员入口
 antiCensorModel.ts[AU5T]: F:反和谐页展示模型：计划状态/摘要与备份时间格式化 | R:code:frontend/src/pages/AntiCensor.tsx | A:planStatusLabel,summarizePlan,formatBackupTime | S:不可执行计划必须明显标注；警告拼入摘要；纯函数便于 node --test 单测
+canvasModel.ts[AU5T]: F:画布视口模型：缩放夹取、适应窗口、步进缩放 | R:code:frontend/src/components/WorkflowCanvas.tsx | A:clampScale,fitScale,stepScale | S:缩放范围 0.4–2.5；非有限值回退 1；纯函数便于 node --test 单测
 compassModel.ts[AU5T]: F:自动罗盘展示模型：动作中文标签与状态摘要 | R:code:frontend/src/pages/WorldMap.tsx | A:compassActionLabel,formatCompassStatus | S:未知动作回退原文；角度/距离取整展示；纯函数便于 node --test 单测
 damageModel.ts[AU5T]: F:伤害对比展示模型：百分比格式、结论色调、数值解析、词缀摘要、计算过程摘要 | R:code:frontend/src/pages/DamageCompare.tsx | A:describeResult,formatDelta,affixSummary | S:计算过程必须包含得分与条件词条说明；纯函数便于单测
 helltideModel.ts[AU5T]: F:地狱狂潮展示模型：进度摘要（波次/塔/以太/供奉）与百分比 | R:code:frontend/src/pages/WorldMap.tsx | A:formatHelltideProgress,helltidePercent | S:百分比夹取 0–100；纯函数便于 node --test 单测
