@@ -7,10 +7,14 @@ import {
   mapData,
   mapPath,
   mapSearch,
+  mapWalk,
+  mapWalkStatus,
+  mapWalkStop,
   type CompassStatus,
   type MapData,
   type MapPoint,
   type MapSearchResult,
+  type MapWalkStatus,
 } from '../api/bridge';
 import { compassActionLabel, formatCompassStatus } from './compassModel';
 import { pathSummary, poiColor, scalePoint } from './mapModel';
@@ -44,6 +48,10 @@ export default function WorldMap() {
   const [compassDryRun, setCompassDryRun] = useState(true);
   const [compass, setCompass] = useState<CompassStatus | null>(null);
   const [compassNotice, setCompassNotice] = useState('');
+  const [walkScreen, setWalkScreen] = useState({ x: 300, y: 150, scale: 1 });
+  const [walkDryRun, setWalkDryRun] = useState(true);
+  const [walk, setWalk] = useState<MapWalkStatus | null>(null);
+  const [walkNotice, setWalkNotice] = useState('');
 
   useEffect(() => {
     void mapData()
@@ -61,6 +69,50 @@ export default function WorldMap() {
         .catch(() => undefined);
     }, 900);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void mapWalkStatus()
+        .then((value) => setWalk(value))
+        .catch(() => undefined);
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const startWalk = useCallback(async () => {
+    if (!target) {
+      setError('先搜索并选择一个带坐标的目标（POI）');
+      return;
+    }
+    if (!walkDryRun && !window.confirm('确认真实点击行走？会在屏幕上按路径点击移动。')) return;
+    try {
+      const value = await mapWalk({
+        from: start,
+        to: target,
+        screen: walkScreen,
+        dryRun: walkDryRun,
+        confirm: walkDryRun ? undefined : true,
+        intervalMs: walkDryRun ? 120 : 350,
+      });
+      if (!value.ok) {
+        setError(value.error ?? '启动点击行走失败');
+        return;
+      }
+      setError('');
+      setWalkNotice(`点击行走已启动：${value.total ?? 0} 个路点（${walkDryRun ? '演练' : '真实点击'}）`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [start, target, walkDryRun, walkScreen]);
+
+  const stopWalk = useCallback(async () => {
+    try {
+      await mapWalkStop();
+      setWalkNotice('已请求停止点击行走');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
   }, []);
 
   const startCompass = useCallback(async () => {
@@ -331,6 +383,67 @@ export default function WorldMap() {
           </section>
         </aside>
       </div>
+
+      <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
+        <header className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[13px] font-semibold text-ink">点击行走</h2>
+          <span
+            className={`rounded px-2 py-0.5 text-[11px] ${
+              walk?.running ? 'bg-[#e8f7ef] text-[#1f8a57]' : 'bg-[#eef1f6] text-sub'
+            }`}
+          >
+            {walk?.running ? '行走中' : walk?.done ? '已完成' : '待运行'}
+          </span>
+          <span className="text-[11.5px] text-sub">
+            按 A* 路径把世界坐标映射为屏幕点逐步点击；人物定位/卡住重规划待接入，默认演练。
+          </span>
+        </header>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+          <span className="text-sub">屏幕映射 x/y/缩放</span>
+          <input
+            type="number"
+            className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+            value={walkScreen.x}
+            onChange={(event) => setWalkScreen((current) => ({ ...current, x: Number(event.target.value) || 0 }))}
+            disabled={walk?.running ?? false}
+          />
+          <input
+            type="number"
+            className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+            value={walkScreen.y}
+            onChange={(event) => setWalkScreen((current) => ({ ...current, y: Number(event.target.value) || 0 }))}
+            disabled={walk?.running ?? false}
+          />
+          <input
+            type="number"
+            step="0.1"
+            className="w-16 rounded border border-line bg-surface px-1.5 py-0.5"
+            value={walkScreen.scale}
+            onChange={(event) => setWalkScreen((current) => ({ ...current, scale: Number(event.target.value) || 1 }))}
+            disabled={walk?.running ?? false}
+          />
+          <label className="flex items-center gap-1 text-sub">
+            <input
+              type="checkbox"
+              checked={walkDryRun}
+              onChange={(event) => setWalkDryRun(event.target.checked)}
+              disabled={walk?.running ?? false}
+            />
+            演练
+          </label>
+          <button type="button" className={BUTTON} onClick={() => void startWalk()} disabled={walk?.running ?? false}>
+            开始点击行走
+          </button>
+          <button type="button" className={BUTTON} onClick={() => void stopWalk()} disabled={!(walk?.running ?? false)}>
+            停止
+          </button>
+        </div>
+        <p className="mt-2 text-[11.5px] text-sub">
+          状态：{walk ? `${walk.cursor}/${walk.total} · ${walk.lastAction || '—'}` : '—'}
+          {walk?.error ? ` · 错误：${walk.error}` : ''}
+          {walkNotice ? ` · ${walkNotice}` : ''}
+        </p>
+      </section>
 
       <section className="rounded-xl border border-line bg-surface p-3 shadow-card">
         <header className="flex flex-wrap items-center gap-2">

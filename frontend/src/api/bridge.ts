@@ -824,3 +824,46 @@ export function damageParseTooltip(payload: {
 }> {
   return request('/api/damage/parse-tooltip', { method: 'POST', body: JSON.stringify(payload) });
 }
+
+
+// ---------------------------------------------------------------------------
+// 地图点击行走
+// ---------------------------------------------------------------------------
+
+export type MapWalkStatus = {
+  ok: boolean;
+  running: boolean;
+  dryRun: boolean;
+  total: number;
+  cursor: number;
+  lastAction: string;
+  done: boolean;
+  error: string | null;
+};
+
+export function mapWalk(payload: {
+  from: MapPoint;
+  to: MapPoint;
+  obstacles?: Array<{ x: number; y: number; width: number; height: number }>;
+  screen?: { x: number; y: number; scale: number };
+  dryRun?: boolean;
+  intervalMs?: number;
+  confirm?: boolean;
+}): Promise<{
+  ok: boolean;
+  running?: boolean;
+  dryRun?: boolean;
+  total?: number;
+  screen?: { x: number; y: number; scale: number };
+  error?: string;
+}> {
+  return request('/api/map/walk', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function mapWalkStop(): Promise<{ ok: boolean; stopping: boolean }> {
+  return request('/api/map/walk/stop', { method: 'POST', body: '{}' });
+}
+
+export function mapWalkStatus(): Promise<MapWalkStatus> {
+  return request<MapWalkStatus>('/api/map/walk/status');
+}

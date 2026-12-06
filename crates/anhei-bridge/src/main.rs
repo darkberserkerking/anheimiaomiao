@@ -35,6 +35,7 @@ mod hud_status_card;
 mod macro_scheme;
 mod magic_box;
 mod map_nav_api;
+mod map_walk;
 #[cfg(windows)]
 mod input_driver;
 #[cfg(windows)]
@@ -297,6 +298,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/compass/start") => Response::json(200, &auto_compass::start_handler(request)),
         ("POST", "/api/compass/stop") => Response::json(200, &auto_compass::stop_handler(request)),
         ("GET", "/api/compass/status") => Response::json(200, &auto_compass::status_handler(request)),
+        ("POST", "/api/map/walk") => Response::json(200, &map_walk::walk_handler(request)),
+        ("POST", "/api/map/walk/stop") => Response::json(200, &map_walk::stop_handler(request)),
+        ("GET", "/api/map/walk/status") => Response::json(200, &map_walk::status_handler(request)),
         ("GET", "/api/map/data") => Response::json(200, &map_nav_api::data_handler(request)),
         ("GET", "/api/map/search") => Response::json(200, &map_nav_api::search_handler(request)),
         ("GET", "/api/map/route") => Response::json(200, &map_nav_api::route_handler(request)),
