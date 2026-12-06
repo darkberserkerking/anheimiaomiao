@@ -24,6 +24,7 @@ mod hud_follow;
 mod hud_stack;
 mod frame_dedupe;
 mod hotfix;
+mod hotkeys;
 mod hud_status_card;
 mod macro_scheme;
 #[cfg(windows)]
@@ -271,6 +272,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/macro/scheme/run") => Response::json(200, &macro_scheme::run_handler(request)),
         ("POST", "/api/macro/scheme/stop") => Response::json(200, &macro_scheme::stop_handler(request)),
         ("GET", "/api/macro/scheme/status") => Response::json(200, &macro_scheme::status_handler(request)),
+        ("POST", "/api/hotkey/register") => Response::json(200, &hotkeys::register_handler(request)),
+        ("POST", "/api/hotkey/unregister") => Response::json(200, &hotkeys::unregister_handler(request)),
+        ("GET", "/api/hotkey/list") => Response::json(200, &hotkeys::list_handler(request)),
         _ => Response::json(404, &json!({ "ok": false, "error": "not found" })),
     }
 }
@@ -1665,7 +1669,7 @@ fn clicker_slot() -> &'static std::sync::Mutex<Option<ClickerRuntime>> {
 }
 
 /// 停止当前连点器（含按住模式的鼠标释放）。
-fn clicker_stop_inner() -> bool {
+pub(crate) fn clicker_stop_inner() -> bool {
     let previous = clicker_slot()
         .lock()
         .ok()

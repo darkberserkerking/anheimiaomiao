@@ -149,7 +149,21 @@
   连招步骤与定时动作编辑、方案名/启用/技能槽键、整份方案 JSON 高级编辑、运行/停止/状态
   （tick/动作数/最近事件/错误）；原有快速步骤区保留。
 
+- **全局热键（P1）**：新增 `hotkeys.rs` 与 `/api/hotkey/register|unregister|list`；
+  使用 `RegisterHotKey`（`MOD_NOREPEAT`）+ 隐藏窗口消息循环接收 `WM_HOTKEY`，动作限定为本地安全动作
+  `macro-stop / workflow-stop / clicker-stop / all-stop`；`all-stop` 会同时请求停止宏方案、工作流、
+  连点器并补发按键释放（急停）。热键文本支持 CTRL/ALT/SHIFT/WIN + A–Z、0–9、F1–F12 与常用键；
+  注册失败返回带 Win32 错误码的明确原因。
+
 ### 验证
+
+**全局热键**
+- 单测 4 个：常见热键解析（CTRL+F12、ALT+D、F8、SHIFT+CTRL+F1）、非法热键拒绝（空段/重复修饰/
+  缺主键/未知键）、动作白名单、`all-stop` 分发后工作流与宏方案的停止标志均置位。
+- 桥 crate 149 个测试通过；前端无改动。
+- 实机注册验证受本机沙箱限制：桥内 `RegisterHotKey` 对所有组合返回 Win32 1408
+  （ERROR_HOTKEY_ALREADY_REGISTERED），而同一会话 PowerShell 直接调用该 API 可成功注册；
+  已把错误码回传给调用方，待非沙箱环境或桌面外壳进程再复测真实热键触发。
 
 **宏方案**
 - 单测（bridge）：名称白名单/路径、保存-读取-删除往返、容错解析（非对象退化默认不 panic）、

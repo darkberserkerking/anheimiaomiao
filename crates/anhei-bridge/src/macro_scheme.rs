@@ -137,6 +137,22 @@ fn progress_arc() -> &'static Arc<Mutex<SchemeProgress>> {
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
+/// 请求停止当前宏方案（供热键/急停使用）。
+pub fn request_stop() {
+    STOP.store(true, Ordering::SeqCst);
+}
+
+/// 是否已请求停止（仅测试使用）。
+#[cfg(test)]
+pub fn stop_requested() -> bool {
+    STOP.load(Ordering::SeqCst)
+}
+
+#[cfg(test)]
+pub fn reset_stop() {
+    STOP.store(false, Ordering::SeqCst);
+}
+
 struct ProgressEmitter {
     progress: Arc<Mutex<SchemeProgress>>,
 }
