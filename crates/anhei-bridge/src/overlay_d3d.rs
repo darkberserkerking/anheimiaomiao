@@ -797,6 +797,149 @@ pub fn draw_hud(spec: &HudSpec) -> Result<(i32, i32), String> {
     remember_frame(x, y, spec.width, spec.height, &pixels);
     Ok((x, y))
 }
+/// 堆叠渲染的一条胶囊（相对堆叠原点的偏移与透明度）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct StackCapsule {
+    pub text: String,
+    pub detail: String,
+    pub progress: Option<f32>,
+    /// 相对堆叠原点的绝对纵向位置（含堆叠序号与入场/退场偏移）。
+    pub top: i32,
+    pub alpha: f32,
+}
+
+/// 渲染胶囊堆叠：一次呈现多行（入场/退场由调用方给 offset_y 与 alpha），
+/// 返回实际呈现的 (width, total_height)。
+pub fn draw_hud_stack(
+    capsules: &[StackCapsule],
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    spacing: i32,
+) -> Result<(u32, u32), String> {
+    if capsules.is_empty() {
+        return Err("胶囊堆叠至少需要一条".to_owned());
+    }
+    let width = width.clamp(240, 1000);
+    let height = height.clamp(56, 200);
+    let spacing = spacing.clamp(0, 64);
+    let count = capsules.len() as u32;
+    let total_height = count
+        .saturating_mul(height)
+        .saturating_add((count - 1).saturating_mul(spacing as u32))
+        .min(2160);
+    ensure(width, total_height)?;
+    let guard = slot().lock().map_err(|_| "D3D 覆盖层锁不可用".to_owned())?;
+    let overlay = guard.as_ref().ok_or("D3D 覆盖层未初始化")?;
+    let target: ID2D1RenderTarget = overlay
+        .d2d_context
+        .cast()
+        .map_err(|error| format!("上下文转渲染目标失败：{error}"))?;
+    unsafe {
+        overlay.d2d_context.BeginDraw();
+        overlay.d2d_context.Clear(Some(&D2D1_COLOR_F {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.0,
+        }));
+    }
+    let width_f = width as f32;
+    let height_f = height as f32;
+    for capsule in capsules {
+        let alpha = capsule.alpha.clamp(0.0, 1.0);
+        if alpha <= 0.01 {
+            continue;
+        }
+        let base = capsule.top;
+        let rounded = D2D1_ROUNDED_RECT {
+            rect: D2D_RECT_F {
+                left: 1.0,
+                top: base as f32 + 1.0,
+                right: width_f - 1.0,
+                bottom: base as f32 + height_f - 1.0,
+            },
+            radiusX: 14.0,
+            radiusY: 14.0,
+        };
+        let background = brush(&overlay.d2d_context, [0.07, 0.09, 0.12, 0.82 * alpha])?;
+        let border = brush(&overlay.d2d_context, [0.25, 0.9, 0.7, 0.9 * alpha])?;
+        unsafe {
+            target.FillRoundedRectangle(&rounded, &background);
+            target.DrawRoundedRectangle(&rounded, &border, 1.5, None);
+        }
+        if let Some(progress) = capsule.progress {
+            let pad = 14.0;
+            let bar_top = base as f32 + height_f - 14.0;
+            let track = D2D1_ROUNDED_RECT {
+                rect: D2D_RECT_F {
+                    left: pad,
+                    top: bar_top,
+                    right: width_f - pad,
+                    bottom: bar_top + 6.0,
+                },
+                radiusX: 3.0,
+                radiusY: 3.0,
+            };
+            let track_brush = brush(&overlay.d2d_context, [1.0, 1.0, 1.0, 0.14 * alpha])?;
+            unsafe {
+                target.FillRoundedRectangle(&track, &track_brush);
+            }
+            let filled = (width_f - pad * 2.0) * progress.clamp(0.0, 1.0);
+            if filled > 0.5 {
+                let fill = D2D1_ROUNDED_RECT {
+                    rect: D2D_RECT_F {
+                        left: pad,
+                        top: bar_top,
+                        right: pad + filled,
+                        bottom: bar_top + 6.0,
+                    },
+                    radiusX: 3.0,
+                    radiusY: 3.0,
+                };
+                let accent = brush(&overlay.d2d_context, [0.25, 0.9, 0.7, alpha])?;
+                unsafe {
+                    target.FillRoundedRectangle(&fill, &accent);
+                }
+            }
+        }
+        draw_text(
+            &overlay.d2d_context,
+            &capsule.text,
+            18.0,
+            D2D_POINT_2F {
+                x: 14.0,
+                y: base as f32 + 8.0,
+            },
+            [1.0, 1.0, 1.0, alpha],
+        )?;
+        if !capsule.detail.is_empty() {
+            draw_text(
+                &overlay.d2d_context,
+                &capsule.detail,
+                12.0,
+                D2D_POINT_2F {
+                    x: 14.0,
+                    y: base as f32 + 34.0,
+                },
+                [0.78, 0.85, 0.9, 0.95 * alpha],
+            )?;
+        }
+    }
+    unsafe {
+        overlay
+            .d2d_context
+            .EndDraw(None, None)
+            .map_err(|error| format!("结束绘制失败：{error}"))?;
+    }
+    let pixels = readback(overlay)?;
+    crate::overlay::present_bgra(x, y, width, total_height, &pixels)?;
+    reapply_capture_policy();
+    remember_frame(x, y, width, total_height, &pixels);
+    Ok((width, total_height))
+}
+
 #[cfg(test)]
 mod tests {
     use super::parse_shapes;

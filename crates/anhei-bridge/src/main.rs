@@ -19,6 +19,7 @@ mod drivers;
 mod gpu_match;
 mod healthbar;
 mod hud_follow;
+mod hud_stack;
 #[cfg(windows)]
 mod input_driver;
 #[cfg(windows)]
@@ -224,6 +225,7 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/overlay/follow/status") => Response::json(200, &overlay_follow_status()),
         ("GET", "/api/overlay/beacon/status") => Response::json(200, &overlay_beacon_status()),
         ("POST", "/api/overlay/hud/hide") => Response::json(200, &overlay_hud_hide()),
+        ("POST", "/api/overlay/hud/stack") => Response::json(200, &overlay_hud_stack(request)),
         ("POST", "/api/overlay/d3d/hide") => Response::json(200, &overlay_d3d_hide()),
         ("GET", "/api/overlay/d3d/status") => Response::json(200, &overlay_d3d_status()),
         ("GET", "/api/input/backends") => Response::json(200, &drivers::status()),
@@ -1100,6 +1102,261 @@ fn overlay_follow_status() -> Value {
     #[cfg(not(windows))]
     {
         json!({ "ok": false, "error": "overlay follow only supports Windows" })
+    }
+}
+
+#[cfg(windows)]
+struct StackRuntime {
+    animator: hud_stack::StackAnimator,
+    x: i32,
+    y: i32,
+    hide_from_capture: bool,
+}
+
+#[cfg(windows)]
+fn stack_slot() -> &'static std::sync::Mutex<Option<StackRuntime>> {
+    static SLOT: std::sync::OnceLock<std::sync::Mutex<Option<StackRuntime>>> =
+        std::sync::OnceLock::new();
+    SLOT.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// HUD 胶囊堆叠：`{items:[{id?,text,detail?,progress?}], x?, y?, width?, height?, spacing?,
+/// enterMs?, exitMs?, hideFromCapture?}`；同步播放入场/退场动画后停在最终帧。
+fn overlay_hud_stack(request: &Request) -> Value {
+    let value = match payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let items = value
+        .get("items")
+        .and_then(|item| item.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if items.is_empty() {
+        return json!({ "ok": false, "error": "items 不能为空" });
+    }
+    if items.len() > 8 {
+        return json!({ "ok": false, "error": "items 最多 8 条" });
+    }
+    let mut inputs = Vec::with_capacity(items.len());
+    for item in &items {
+        let text: String = item
+            .get("text")
+            .and_then(|entry| entry.as_str())
+            .map(str::trim)
+            .unwrap_or("")
+            .chars()
+            .take(120)
+            .collect();
+        if text.is_empty() {
+            return json!({ "ok": false, "error": "每条胶囊都需要 text" });
+        }
+        let id = item
+            .get("id")
+            .and_then(|entry| entry.as_str())
+            .map(str::trim)
+            .filter(|entry| !entry.is_empty())
+            .unwrap_or(&text)
+            .to_owned();
+        let detail: String = item
+            .get("detail")
+            .and_then(|entry| entry.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(160)
+            .collect();
+        let progress = item
+            .get("progress")
+            .and_then(|entry| entry.as_f64())
+            .map(|entry| (entry as f32).clamp(0.0, 1.0));
+        let mut capsule = hud_stack::CapsuleInput::new(id, text);
+        capsule.detail = detail;
+        capsule.progress = progress;
+        inputs.push(capsule);
+    }
+    let number = |key: &str, fallback: i64| {
+        value
+            .get(key)
+            .and_then(|item| item.as_i64())
+            .unwrap_or(fallback)
+    };
+    let x = number("x", 24).clamp(-8192, 16384) as i32;
+    let y = number("y", 24).clamp(-8192, 16384) as i32;
+    let width = number("width", 360).clamp(240, 1000) as u32;
+    let height = number("height", 72).clamp(56, 200) as u32;
+    let spacing = number("spacing", 8).clamp(0, 64) as i32;
+    let enter_ms = number("enterMs", 120).clamp(0, 1000) as u64;
+    let exit_ms = number("exitMs", 100).clamp(0, 1000) as u64;
+    let hide_from_capture = value
+        .get("hideFromCapture")
+        .and_then(|item| item.as_bool())
+        .unwrap_or(false);
+    let geometry = hud_stack::StackGeometry {
+        capsule_width: width,
+        capsule_height: height,
+        spacing,
+        slide_px: 12,
+    };
+
+    #[cfg(windows)]
+    {
+        let animator = hud_stack::StackAnimator::new(geometry, enter_ms.max(1), exit_ms.max(1));
+        {
+            let mut guard = match stack_slot().lock() {
+                Ok(guard) => guard,
+                Err(_) => return json!({ "ok": false, "error": "HUD 堆叠锁不可用" }),
+            };
+            match guard.as_mut() {
+                Some(runtime) => {
+                    runtime.x = x;
+                    runtime.y = y;
+                    runtime.hide_from_capture = hide_from_capture;
+                    runtime.animator.set_items(inputs);
+                }
+                None => {
+                    let mut animator = animator;
+                    animator.set_items(inputs);
+                    *guard = Some(StackRuntime {
+                        animator,
+                        x,
+                        y,
+                        hide_from_capture,
+                    });
+                }
+            }
+        }
+        let mut rendered = 0usize;
+        let mut last_size = (width, 0u32);
+        let mut draw_error = None;
+        let mut last_animating = false;
+        for _ in 0..60 {
+            let (frames, geometry, x, y, hide) = {
+                let guard = match stack_slot().lock() {
+                    Ok(guard) => guard,
+                    Err(_) => return json!({ "ok": false, "error": "HUD 堆叠锁不可用" }),
+                };
+                let Some(runtime) = guard.as_ref() else {
+                    return json!({ "ok": false, "error": "HUD 堆叠未初始化" });
+                };
+                (
+                    runtime.animator.frames(),
+                    runtime.animator.geometry(),
+                    runtime.x,
+                    runtime.y,
+                    runtime.hide_from_capture,
+                )
+            };
+            if frames.is_empty() {
+                break;
+            }
+            let capsules: Vec<overlay_d3d::StackCapsule> = frames
+                .iter()
+                .map(|frame| overlay_d3d::StackCapsule {
+                    text: frame.text.clone(),
+                    detail: frame.detail.clone(),
+                    progress: frame.progress,
+                    top: hud_stack::stack_offset(frame.index, &geometry) + frame.offset_y,
+                    alpha: frame.alpha,
+                })
+                .collect();
+            match overlay_d3d::draw_hud_stack(
+                &capsules,
+                x,
+                y,
+                geometry.capsule_width,
+                geometry.capsule_height,
+                geometry.spacing,
+            ) {
+                Ok(size) => {
+                    last_size = size;
+                    rendered = frames.len();
+                    let _ = overlay_d3d::apply_capture_policy(hide);
+                }
+                Err(error) => {
+                    draw_error = Some(error);
+                    break;
+                }
+            }
+            let animating = match stack_slot().lock() {
+                Ok(mut guard) => match guard.as_mut() {
+                    Some(runtime) => {
+                        runtime.animator.tick(16);
+                        runtime.animator.animating()
+                    }
+                    None => false,
+                },
+                Err(_) => false,
+            };
+            last_animating = animating;
+            if !animating {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(16));
+        }
+        if let Some(error) = draw_error {
+            return json!({ "ok": false, "error": error });
+        }
+        // 动画结束后按最终状态再呈现一次，避免退场中的胶囊残留在屏幕上。
+        {
+            let snapshot = match stack_slot().lock() {
+                Ok(guard) => guard.as_ref().map(|runtime| {
+                    (
+                        runtime.animator.frames(),
+                        runtime.animator.geometry(),
+                        runtime.x,
+                        runtime.y,
+                        runtime.hide_from_capture,
+                    )
+                }),
+                Err(_) => None,
+            };
+            if let Some((frames, geometry, x, y, hide)) = snapshot {
+                if frames.is_empty() {
+                    let _ = overlay::hide();
+                    rendered = 0;
+                    last_size = (last_size.0, 0);
+                } else {
+                    let capsules: Vec<overlay_d3d::StackCapsule> = frames
+                        .iter()
+                        .map(|frame| overlay_d3d::StackCapsule {
+                            text: frame.text.clone(),
+                            detail: frame.detail.clone(),
+                            progress: frame.progress,
+                            top: hud_stack::stack_offset(frame.index, &geometry) + frame.offset_y,
+                            alpha: frame.alpha,
+                        })
+                        .collect();
+                    if let Ok(size) = overlay_d3d::draw_hud_stack(
+                        &capsules,
+                        x,
+                        y,
+                        geometry.capsule_width,
+                        geometry.capsule_height,
+                        geometry.spacing,
+                    ) {
+                        last_size = size;
+                        rendered = frames.len();
+                        let _ = overlay_d3d::apply_capture_policy(hide);
+                    }
+                }
+            }
+        }
+        json!({
+            "ok": true,
+            "backend": "d3d",
+            "hud": true,
+            "stack": true,
+            "capsules": rendered,
+            "width": last_size.0,
+            "height": last_size.1,
+            "animating": last_animating,
+            "hideFromCapture": hide_from_capture,
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (inputs, x, y, width, height, spacing, enter_ms, exit_ms, hide_from_capture);
+        json!({ "ok": false, "error": "overlay hud stack only supports Windows" })
     }
 }
 
