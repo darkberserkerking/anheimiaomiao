@@ -14,6 +14,7 @@ mod json_path;
 mod move_path;
 mod red_button;
 mod text_input;
+mod workflow_api;
 mod wait_condition;
 mod drivers;
 #[cfg(windows)]
@@ -234,6 +235,15 @@ fn route(request: &Request, app: &App) -> Response {
         ("GET", "/api/overlay/workflow-card/status") => Response::json(200, &overlay_workflow_card_status()),
         ("POST", "/api/overlay/hud/yield") => Response::json(200, &overlay_hud_yield(request)),
         ("POST", "/api/hotfix/resolve") => Response::json(200, &hotfix_resolve(request)),
+        ("GET", "/api/workflow/list") => Response::json(200, &workflow_api::list_handler(request)),
+        ("GET", "/api/workflow/get") => Response::json(200, &workflow_api::get_handler(request)),
+        ("POST", "/api/workflow/save") => Response::json(200, &workflow_api::save_handler(request)),
+        ("POST", "/api/workflow/delete") => Response::json(200, &workflow_api::delete_handler(request)),
+        ("POST", "/api/workflow/validate") => Response::json(200, &workflow_api::validate_handler(request)),
+        ("POST", "/api/workflow/dry-run") => Response::json(200, &workflow_api::dry_run_handler(request)),
+        ("POST", "/api/workflow/run") => Response::json(200, &workflow_api::run_handler(request)),
+        ("POST", "/api/workflow/stop") => Response::json(200, &workflow_api::stop_handler(request)),
+        ("GET", "/api/workflow/status") => Response::json(200, &workflow_api::status_handler(request)),
         ("POST", "/api/tool/clicker/start") => Response::json(200, &tool_clicker_start(request)),
         ("POST", "/api/tool/clicker/stop") => Response::json(200, &tool_clicker_stop()),
         ("GET", "/api/tool/clicker/status") => Response::json(200, &tool_clicker_status()),
@@ -1705,7 +1715,7 @@ fn tool_clicker_start(request: &Request) -> Value {
             let foreground = win::foreground_window().map(|window| window.title);
             let trigger_pressed = thread_config
                 .trigger_vk
-                .map(win::key_down)
+                .map(win::is_key_down)
                 .unwrap_or(true);
             let fire = thread_config.should_fire(foreground.as_deref(), trigger_pressed);
             if fire {

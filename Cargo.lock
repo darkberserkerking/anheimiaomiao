@@ -6,7 +6,11 @@ version = 4
 name = "anhei-bridge"
 version = "0.1.10"
 dependencies = [
+ "anhei-miaomiao-ai",
+ "anhei-miaomiao-domain",
+ "anhei-miaomiao-input",
  "anhei-miaomiao-vision",
+ "anhei-miaomiao-workflow",
  "serde",
  "serde_json",
  "windows",

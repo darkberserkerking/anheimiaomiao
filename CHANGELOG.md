@@ -130,7 +130,20 @@
   跳过窗口提交，响应新增 `presented:false`；`hide` 会清空帧签名，避免隐藏后同内容无法重新显示；
   跟随平移 `reposition` 始终提交（位置变化必须重绘）。
 
+- **工作流桥接口（P1：让工作流可用）**：新增 `/api/workflow/list|get|save|delete|validate|dry-run|run|stop|status`；
+  本地存储 `data/workflows/*.json`（原子写、名称白名单）；运行器复用 `anhei-miaomiao-workflow`，
+  视觉适配器用本机截图 + OCR/模板匹配，输入适配器走 SendInput；`run` 异步执行并可在
+  `/api/workflow/status` 查看 entered/通知/错误，`/api/workflow/stop` 协作式中断；支持 `startNode`、
+  `mode:normal|dry`，真实输入仍需 `confirm:true`。
+
 ### 验证
+
+**工作流桥接口**
+- 单测：名称白名单（拒绝 `../evil`、`a/b`、空、超长）、保存/读取/删除往返、未知节点在保存时被拒绝（3 个）。
+- 实机：`save → list → get` 正常；`dry-run` 返回 `planned=[t,notify,stop]`；
+  `run` 后 `entered=[t,notify,stop]`、`notifications=["hello"]`、`status=Completed`；
+  非法节点校验返回“未知节点类型，拒绝执行”；`delete` 后列表为空。
+- 桥 crate 141 个测试通过；全仓 `cargo test` 与 `clippy -D warnings` 通过。
 
 **HUD 帧去重**
 - 单测：FNV-1a 已知向量、相同帧跳过、内容/位置/尺寸变化重新呈现、首帧必定呈现（4 个）。

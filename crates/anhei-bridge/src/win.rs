@@ -446,8 +446,32 @@ pub fn click_at(
 }
 
 /// 查询按键当前是否按下（连点器「按住触发」用）。
-pub fn key_down(vk: u16) -> bool {
+pub fn is_key_down(vk: u16) -> bool {
     unsafe { GetAsyncKeyState(i32::from(vk)) < 0 }
+}
+
+/// 发送一次键盘按下/抬起（不等待）。
+pub fn key_event(vk: u16, down: bool) -> Result<(), String> {
+    unsafe {
+        let mut input: INPUT = std::mem::zeroed();
+        input.r#type = INPUT_KEYBOARD;
+        input.Anonymous = std::mem::zeroed();
+        input.Anonymous.ki = KEYBDINPUT {
+            wVk: vk,
+            wScan: 0,
+            dwFlags: if down { 0 } else { KEYEVENTF_KEYUP },
+            time: 0,
+            dwExtraInfo: 0,
+        };
+        if SendInput(1, &input, std::mem::size_of::<INPUT>() as i32) == 0 {
+            return Err(if down {
+                "按下按键被系统拒绝".to_owned()
+            } else {
+                "释放按键被系统拒绝".to_owned()
+            });
+        }
+    }
+    Ok(())
 }
 
 fn send_mouse_button(flag: u32) -> Result<(), String> {
