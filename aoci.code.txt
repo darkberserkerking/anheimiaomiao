@@ -55,7 +55,7 @@ json_path.rs[KA6T]: F:JSON 按路径取值：点/下标路径、缺失返回未�
 macro_plan.rs[KA7S]: F:宏计划解析与校验：点击/按键/等待/移动，含进度结构 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/win.rs | A:parse,Plan,Step,Progress | S:steps 最多 200、repeat 1~100、坐标 0~16384、点击 1~200 且间隔 10~5000ms；纯函数可测，不触发真实输入
 macro_scheme.rs[KA6T]: F:宏方案桥接口：本地存储与按方案运行（Scheduler 时间线/定时/循环/兼容-极速/dryRun 演练） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-macro/src/scheduler.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/macro/scheme/list,/api/macro/scheme/save,/api/macro/scheme/run,/api/macro/scheme/status | S:只读写 data/macro 与 127.0.0.1；运行需方案启用与 confirm:true；dryRun 用 MockBackend 不注入真实输入；同一时间只允许一个方案运行
 magic_box.rs[KA6T]: F:魔盒助手：功能卡 + 自动嬗变状态机（演练槽位/真实视觉检测） | R:code:crates/anhei-bridge/src/slot_grid.rs,code:crates/anhei-bridge/src/workflow_api.rs | A:/api/magicbox/features,TransmuteSession,detect_backpack_occupancy | S:真实模式必须用视觉检测；演练用 simulateSlots；真实点击执行待接入；未接入功能标注 planned
-main.rs[IN8S]: F:本机回环 HTTP 桥：视觉/输入/工作流/宏/工具/地图（定位/行走/导航）/罗盘/狂潮/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/map_localize.rs,code:crates/anhei-bridge/src/map_walk.rs | A:/api/map/localize,/api/map/nav-walk,/api/map/* | S:定位/导航只读本地截图与路径；真实行走需 confirm:true；只绑 127.0.0.1
+main.rs[IN8S]: F:本机回环 HTTP 桥：视觉/输入/工作流/宏/工具/地图/罗盘/狂潮/巅峰盘（校准/HUD）/反和谐 | R:code:crates/anhei-bridge/src/paragon_hud.rs,code:crates/anhei-bridge/src/paragon_vision.rs | A:/api/paragon/auto-calibrate,/api/paragon/hud/status,/api/paragon/* | S:HUD 让位只在本机；只绑 127.0.0.1
 map_localize.rs[KA6T]: F:导航人物定位（颜色标记+校准换算）与到站停止/卡住重规划会话 + nav-walk 接口 | R:code:crates/anhei-bridge/src/map_walk.rs,code:crates/anhei-bridge/src/map_nav_api.rs | A:/api/map/localize,/api/map/nav-walk,detect_marker,NavSession | S:默认演练；真实点击需 confirm:true；找不到标记时等待而不是误判到站；重规划有上限
 map_nav_api.rs[KA6T]: F:地图导航：离线区域/POI/地名/巡游路线读取、搜索、路线查询与本地 A* 网格寻路 | R:code:crates/anhei-bridge/src/main.rs,code:data/offline/poi-locations.json,code:data/offline/worm-routes.json | A:/api/map/data,/api/map/search,/api/map/route,/api/map/path,find_path | S:只读 data/offline；无路可走必须明确报错；障碍外扩净空；不联网、无会员限制
 map_walk.rs[KA6T]: F:地图点击行走：世界→屏幕映射、A* 路径步进、演练/真实 confirm 点击、状态与停止 | R:code:crates/anhei-bridge/src/map_nav_api.rs,code:crates/anhei-bridge/src/win.rs | A:/api/map/walk,/api/map/walk/stop,/api/map/walk/status,world_to_screen,WalkSession | S:默认演练；真实点击必须 confirm:true；无路可走明确报错；不联网
@@ -67,8 +67,9 @@ ocr_mnn.rs[KA8L]: F:PP-OCRv6 管线：检测/识别预处理、CTC 解码、JSON
 ocr_win.rs[IH7S]: F:Windows.Media.Ocr 后端：内存 BGRA 构造 SoftwareBitmap、识别与预热 | R:code:crates/anhei-bridge/src/ocr.rs | A:recognize,warmup,OcrText,OcrLine,OcrWord | S:不得改用 StorageFile 读文件；语言包缺失必须给明确错误；预热用 8×8 白图跑一次识别
 overlay.rs[EU7M]: F:覆盖层窗口：置顶/点击穿透/分层透明、GDI 文本与 BGRA 呈现、捕获保护 | R:code:crates/anhei-bridge/src/win.rs,code:crates/anhei-bridge/src/overlay_d3d.rs | A:show,hide,status,present_bgra,set_capture_excluded | S:present_bgra 输入必须是预乘 BGRA 且长度匹配；捕获保护需窗口已创建后调用
 overlay_d3d.rs[EU8L]: F:D3D11+Direct2D 绘制与 HUD：图元、胶囊/堆叠、帧去重、帧缓存平移、捕获保护 | R:code:crates/anhei-bridge/src/frame_dedupe.rs,code:crates/anhei-bridge/src/overlay.rs | A:draw,draw_hud,draw_hud_stack,present_with_dedupe,reposition,last_frame_skipped | S:reposition 始终提交（位置变化）；hide 清空签名；去重只影响提交，不影响帧缓存与捕获保护重贴
-paragon_api.rs[KA6T]: F:自动巅峰盘：示例盘面加载、预算邻接贪心规划、演练/受控点盘（优先使用保存的校准） | R:code:crates/anhei-bridge/src/paragon_vision.rs | A:/api/paragon/boards,/api/paragon/run,plan_board | S:规划不得超过预算且必须邻接；真实点盘需 confirm:true 并使用校准锚点
-paragon_vision.rs[KA6T]: F:巅峰盘校准持久化（node→screen 映射）与亮度/饱和度点亮识别 + calibration/detect 接口 | R:code:crates/anhei-bridge/src/paragon_api.rs,code:data/offline/paragon-boards.json | A:/api/paragon/calibration,/api/paragon/detect,detect_lit,save_calibration | S:校准按盘面覆盖并原子写；检测只读截图；未校准时明确报错；阈值必须夹取到有效范围
+paragon_api.rs[KA6T]: F:自动巅峰盘：规划、演练/受控点盘、HUD 状态卡与让位（优先使用校准） | R:code:crates/anhei-bridge/src/paragon_hud.rs,code:crates/anhei-bridge/src/paragon_vision.rs | A:/api/paragon/run,plan_board | S:点盘时让出工作流 HUD 卡并在结束（含失败）恢复；真实点盘需 confirm:true
+paragon_hud.rs[KA6T]: F:自动巅峰盘 HUD 状态卡：点盘中/已完成、当前节点与显示/隐藏 | R:code:crates/anhei-bridge/src/paragon_api.rs,code:crates/anhei-bridge/src/overlay_d3d.rs | A:/api/paragon/hud/status,render,hide | S:覆盖层不可用时不得影响点盘主流程；只在点盘运行期间显示
+paragon_vision.rs[KA6T]: F:巅峰盘视觉：校准持久化、点亮识别、亮内容盘框检测与自动校准接口 | R:code:crates/anhei-bridge/src/paragon_api.rs,code:data/offline/paragon-boards.json | A:/api/paragon/auto-calibrate,detect_content_bbox,calibrate_from_frame | S:自动校准必须检测到足够大的亮内容框；检测不到明确报错；校准按盘面覆盖
 pixel_ops.rs[KA7S]: F:像素查询：单点取色与区域内目标颜色的质心 | R:code:crates/anhei-bridge/src/bmp.rs,code:crates/anhei-miaomiao-vision/src/backend_trait.rs | A:color_at,centroid | S:越界坐标必须返回错误；region 超出画面按交集裁剪；命中数为 0 返回 None 而不是错误
 recorder.rs[KA6T]: F:键鼠录制：WH_KEYBOARD_LL/WH_MOUSE_LL 采集、注入与左键过滤、事件→宏方案、录制保存 | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-miaomiao-domain/src/scheme.rs | A:/api/record/start,/api/record/stop,/api/record/export,events_to_scheme,is_injected | S:默认过滤鼠标左键；必须过滤注入事件避免录到程序自身注入；录制文件原子写、名称白名单；只读本地输入
 red_button.rs[KA6S]: F:红色按钮检测：红色连通块取包围盒/中心/像素数/填充率，支持面积/尺寸/数量门槛 | R:code:crates/anhei-bridge/src/main.rs | A:RedButton,RedButtonOptions,detect | S:纯函数输入 RGBA；红色判定 R≥minRed 且 R-G/R-B≥dominance；小于 minArea 或大于 maxSize 的块丢弃；按像素数降序截断
@@ -393,7 +394,7 @@ index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/bod
 main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
 
 ===/<repository>/frontend/src/api/===
-bridge.ts[IN7S]: F:前端桥接客户端：健康/视觉/宏/工作流/热键/录制/伤害/魔盒/地图（定位/行走/导航）/罗盘/狂潮/巅峰盘/反和谐 | R:code:crates/anhei-bridge/src/map_localize.rs | A:mapLocalize,mapNavWalk,mapNavWalkStatus | S:只访问 127.0.0.1:17890；真实行走需 confirm；请求失败必须抛出可展示错误
+bridge.ts[IN7S]: F:前端桥接客户端：健康/视觉/宏/工作流/热键/录制/伤害/魔盒/地图/罗盘/狂潮/巅峰盘（校准/HUD）/反和谐 | R:code:crates/anhei-bridge/src/paragon_vision.rs | A:paragonAutoCalibrate,paragonCalibrationSave,paragonDetect | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误
 events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
 invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
 types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
@@ -425,7 +426,7 @@ Home.tsx[AU5T]: F:功能中心入口墙：七个可用功能入口（被删交�
 Loot.tsx[AU5T]: F:战利品筛选页：本地规则演示与装等过滤 | R:code:frontend/src/pages/Home.tsx | A:Loot | S:演示规则要与后端 loot_filter 默认规则同构，改规则需两端同步
 MacroWorkbench.tsx[AU7S]: F:按键宏页：宏方案面板 + 键鼠录制面板 + 快速步骤编辑与执行 | R:code:frontend/src/components/MacroSchemePanel.tsx,code:frontend/src/components/RecorderPanel.tsx | A:MacroWorkbench | S:录制导出只进入方案编辑态；持久化走方案面板；快速步骤只做临时执行
 MagicBox.tsx[AU6T]: F:魔盒页：功能卡网格、自动嬗变参数与演练槽位、进度/最近动作、开始/停止 | R:code:frontend/src/pages/magicBoxModel.ts,code:frontend/src/api/bridge.ts | A:MagicBox | S:未接入功能显示“待接入”；演练槽位仅演练模式使用；轮盘/呼出键/常驻菜单为后续项；无会员入口
-Paragon.tsx[AU5T]: F:自动巅峰盘页：盘面选择、规划结果、SVG 顺序、演练执行、校准锚点与点亮识别 | R:code:frontend/src/pages/paragonModel.ts,code:frontend/src/api/bridge.ts | A:Paragon | S:只能演练；真实点盘需校准+确认；校准/识别结果必须可视化反馈；无会员入口
+Paragon.tsx[AU5T]: F:自动巅峰盘页：盘面/规划/演练、校准与点亮识别（含自动校准盘框）、HUD 说明 | R:code:frontend/src/api/bridge.ts,code:frontend/src/pages/paragonModel.ts | A:Paragon | S:自动校准只填充锚点/缩放不直接点盘；真实点盘需确认；无会员入口
 Settings.tsx[AU5T]: F:设置页：本地开关、全局热键面板与合规信息，无账号/会员/订阅/自动更新开关 | R:code:frontend/src/components/HotkeySettingsPanel.tsx | A:Settings | S:不得新增自动更新检查、埋点或账号相关开关；所有开关只影响本地行为
 ToolPages.tsx[AU7S]: F:轻量工具页集合：伤害对比、消息通知、截图录屏、巅峰盘 | R:code:frontend/src/pages/Home.tsx | A:DamageCompare,NotifyPanel,CapturePanel,ParagonPanel | S:四个组件共用同一文件，改动单个组件不要影响其它三个的导出名
 Toolbox.tsx[AU5T]: F:工具箱：三张主卡与六个更多工具入口 | R:code:frontend/src/pages/Home.tsx | A:Toolbox | S:卡片跳转 id 必须是 ViewId 的合法值

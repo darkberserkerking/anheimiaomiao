@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
+  paragonAutoCalibrate,
   paragonBoards,
   paragonCalibrationGet,
   paragonCalibrationSave,
@@ -33,6 +34,7 @@ export default function Paragon() {
   const [calY, setCalY] = useState(150);
   const [calScale, setCalScale] = useState(1);
   const [brightness, setBrightness] = useState(130);
+  const [autoCalBusy, setAutoCalBusy] = useState(false);
   const [litNodes, setLitNodes] = useState<Set<string>>(new Set());
   const [detectNotice, setDetectNotice] = useState('');
 
@@ -149,6 +151,29 @@ export default function Paragon() {
       setDetectNotice(`识别到 ${value.litCount ?? 0} 个已点亮节点（阈值 ${brightness}）`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, [boardId, brightness]);
+
+  const autoCalibrate = useCallback(async () => {
+    if (!boardId) return;
+    setAutoCalBusy(true);
+    try {
+      const value = await paragonAutoCalibrate({ boardId, brightnessThreshold: brightness });
+      if (!value.ok || !value.screen) {
+        setError(value.error ?? '自动校准失败');
+        return;
+      }
+      setError('');
+      setCalX(Math.round(value.screen.x * 10) / 10);
+      setCalY(Math.round(value.screen.y * 10) / 10);
+      setCalScale(Math.round(value.screen.scale * 1000) / 1000);
+      setDetectNotice(
+        `自动校准：锚点 ${value.screen.x.toFixed(1)},${value.screen.y.toFixed(1)} · 缩放 ${value.screen.scale.toFixed(3)}`,
+      );
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setAutoCalBusy(false);
     }
   }, [boardId, brightness]);
 
@@ -341,6 +366,9 @@ export default function Paragon() {
               <button type="button" className={BUTTON} onClick={() => void saveCalibration()}>
                 保存校准
               </button>
+              <button type="button" className={BUTTON} onClick={() => void autoCalibrate()} disabled={autoCalBusy}>
+                {autoCalBusy ? '校准中…' : '自动校准盘框'}
+              </button>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
               <span className="text-sub">亮度阈值</span>
@@ -359,6 +387,7 @@ export default function Paragon() {
             <p className="mt-2 text-[11.5px] text-sub">{detectNotice || '—'}</p>
             <p className="mt-1 text-[11.5px] text-sub">
               识别按节点期望位置取窗口亮度/饱和度；真实点盘会优先使用已保存校准。
+              点盘运行时会在游戏内显示 HUD 状态卡（当前节点/进度），并让出工作流状态卡。
             </p>
           </section>
 

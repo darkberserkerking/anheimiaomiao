@@ -369,6 +369,7 @@ pub fn run_handler(request: &crate::Request) -> Value {
     let total = steps.len() as u32;
     let total_cost = plan.total_cost;
     let board_clone = board.clone();
+    let total_steps = steps.len().max(1) as f32;
     {
         let mut progress = match progress_arc().lock() {
             Ok(progress) => progress,
@@ -384,6 +385,7 @@ pub fn run_handler(request: &crate::Request) -> Value {
         };
     }
     std::thread::spawn(move || {
+        crate::set_hud_yield(true);
         for (index, step) in steps.iter().enumerate() {
             if STOP.load(Ordering::SeqCst) {
                 break;
@@ -394,6 +396,9 @@ pub fn run_handler(request: &crate::Request) -> Value {
                         progress.error = Some(error);
                         progress.running = false;
                     }
+                    let _ = crate::paragon_hud::render(false, "失败", None);
+                    let _ = crate::paragon_hud::hide();
+                    crate::set_hud_yield(false);
                     return;
                 }
             }
@@ -402,6 +407,11 @@ pub fn run_handler(request: &crate::Request) -> Value {
                 progress.spent = spent.saturating_add(total_cost);
                 progress.last_step = format!("{}（{}）", step.name, step.mode);
             }
+            let _ = crate::paragon_hud::render(
+                true,
+                &step.name,
+                Some((index + 1) as f32 / total_steps),
+            );
             std::thread::sleep(Duration::from_millis(120));
         }
         if let Ok(mut progress) = progress_arc().lock() {
@@ -409,6 +419,9 @@ pub fn run_handler(request: &crate::Request) -> Value {
             progress.done = true;
             progress.last_step = "完成".to_owned();
         }
+        let _ = crate::paragon_hud::render(false, "完成", Some(1.0));
+        let _ = crate::paragon_hud::hide();
+        crate::set_hud_yield(false);
     });
     json!({
         "ok": true,

@@ -50,6 +50,7 @@ mod macro_plan;
 mod match_template;
 mod ocr;
 mod paragon_api;
+mod paragon_hud;
 mod paragon_vision;
 #[cfg(windows)]
 mod mnn;
@@ -294,6 +295,9 @@ fn route(request: &Request, app: &App) -> Response {
         ("POST", "/api/anticensor/plan") => Response::json(200, &anti_censor_api::plan_handler(request)),
         ("POST", "/api/anticensor/apply") => Response::json(200, &anti_censor_api::apply_handler(request)),
         ("POST", "/api/anticensor/rollback") => Response::json(200, &anti_censor_api::rollback_handler(request)),
+        ("POST", "/api/paragon/auto-calibrate") => Response::json(200, &paragon_vision::auto_calibrate_handler(request)),
+        ("GET", "/api/paragon/hud/status") => Response::json(200, &paragon_hud::status()),
+        ("POST", "/api/paragon/hud/hide") => Response::json(200, &paragon_hud::hide_handler(request)),
         ("GET", "/api/paragon/calibration") => Response::json(200, &paragon_vision::calibration_get_handler(request)),
         ("POST", "/api/paragon/calibration") => Response::json(200, &paragon_vision::calibration_save_handler(request)),
         ("POST", "/api/paragon/detect") => Response::json(200, &paragon_vision::detect_handler(request)),
@@ -1461,6 +1465,18 @@ static WORKFLOW_CARD: std::sync::OnceLock<std::sync::Mutex<Option<hud_status_car
     std::sync::OnceLock::new();
 static CARD_YIELDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static CARD_SHOWING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// 设置 HUD 让位（巅峰盘点盘运行时让出工作流状态卡）。
+pub(crate) fn set_hud_yield(active: bool) {
+    CARD_YIELDED.store(active, std::sync::atomic::Ordering::SeqCst);
+    if active {
+        CARD_SHOWING.store(false, std::sync::atomic::Ordering::SeqCst);
+        #[cfg(windows)]
+        {
+            let _ = overlay_d3d::hide();
+        }
+    }
+}
 
 fn workflow_card_slot(
 ) -> &'static std::sync::Mutex<Option<hud_status_card::WorkflowCard>> {

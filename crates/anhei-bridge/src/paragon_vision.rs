@@ -87,6 +87,133 @@ impl Default for DetectConfig {
     }
 }
 
+/// 在区域内检测亮内容的外接矩形（用于盘框自动定位）。
+pub fn detect_content_bbox(
+    frame: &crate::bmp::DecodedBmp,
+    region: (u32, u32, u32, u32),
+    brightness_threshold: u8,
+) -> Option<(u32, u32, u32, u32)> {
+    let (rx, ry, rw, rh) = region;
+    let x0 = rx.min(frame.width);
+    let y0 = ry.min(frame.height);
+    let x1 = (rx.saturating_add(rw)).min(frame.width);
+    let y1 = (ry.saturating_add(rh)).min(frame.height);
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+    let mut found = false;
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let index = ((y as usize) * (frame.width as usize) + (x as usize)) * 4;
+            let Some(pixel) = frame.rgba.get(index..index + 3) else {
+                continue;
+            };
+            let brightness = (0.2126 * pixel[0] as f32 + 0.7152 * pixel[1] as f32 + 0.0722 * pixel[2] as f32) as u8;
+            if brightness >= brightness_threshold {
+                found = true;
+                min_x = min_x.min(x);
+                min_y = min_y.min(y);
+                max_x = max_x.max(x);
+                max_y = max_y.max(y);
+            }
+        }
+    }
+    if !found || max_x <= min_x || max_y <= min_y {
+        return None;
+    }
+    let width = max_x - min_x + 1;
+    let height = max_y - min_y + 1;
+    if width < 20 || height < 20 {
+        return None;
+    }
+    Some((min_x, min_y, width, height))
+}
+
+/// 根据亮内容外接矩形与盘面节点范围推算校准（盘面节点等比例映射到屏幕框）。
+pub fn calibrate_from_frame(
+    board: &ParagonBoard,
+    frame: &crate::bmp::DecodedBmp,
+    region: (u32, u32, u32, u32),
+    brightness_threshold: u8,
+) -> Option<ScreenAnchor> {
+    let bbox = detect_content_bbox(frame, region, brightness_threshold)?;
+    let min_x = board.nodes.iter().map(|node| node.x).fold(f32::MAX, f32::min);
+    let max_x = board.nodes.iter().map(|node| node.x).fold(f32::MIN, f32::max);
+    let min_y = board.nodes.iter().map(|node| node.y).fold(f32::MAX, f32::min);
+    let max_y = board.nodes.iter().map(|node| node.y).fold(f32::MIN, f32::max);
+    if !min_x.is_finite() || !min_y.is_finite() {
+        return None;
+    }
+    let board_width = (max_x - min_x).max(1.0);
+    let board_height = (max_y - min_y).max(1.0);
+    let scale_x = bbox.2 as f32 / board_width;
+    let scale_y = bbox.3 as f32 / board_height;
+    let scale = (scale_x + scale_y) / 2.0;
+    if !scale.is_finite() || scale <= 0.01 {
+        return None;
+    }
+    Some(ScreenAnchor {
+        x: bbox.0 as f32 - min_x * scale,
+        y: bbox.1 as f32 - min_y * scale,
+        scale,
+    })
+}
+
+/// `POST /api/paragon/auto-calibrate` `{boardId, region?, brightnessThreshold?}`
+pub fn auto_calibrate_handler(request: &crate::Request) -> Value {
+    let value = match crate::payload(request) {
+        Ok(value) => value,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let root = crate::state::root_dir();
+    let board_id = value
+        .get("boardId")
+        .and_then(|item| item.as_str())
+        .unwrap_or("");
+    let board = match load_board_by_id(&root, board_id) {
+        Ok(board) => board,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let frame = match crate::capture_frame() {
+        Ok(frame) => frame,
+        Err(error) => return json!({ "ok": false, "error": error }),
+    };
+    let region = value
+        .get("region")
+        .map(|item| {
+            (
+                item.get("x").and_then(|x| x.as_u64()).unwrap_or(0) as u32,
+                item.get("y").and_then(|y| y.as_u64()).unwrap_or(0) as u32,
+                item.get("width")
+                    .and_then(|w| w.as_u64())
+                    .unwrap_or(frame.width as u64) as u32,
+                item.get("height")
+                    .and_then(|h| h.as_u64())
+                    .unwrap_or(frame.height as u64) as u32,
+            )
+        })
+        .unwrap_or((0, 0, frame.width, frame.height));
+    let threshold = value
+        .get("brightnessThreshold")
+        .and_then(|item| item.as_u64())
+        .unwrap_or(100)
+        .min(255) as u8;
+    let Some(screen) = calibrate_from_frame(&board, &frame, region, threshold) else {
+        return json!({ "ok": false, "error": "未检测到盘面内容（可调整区域/亮度阈值）" });
+    };
+    let entry = CalibrationEntry {
+        board_id: board.id.clone(),
+        screen: screen.clone(),
+        at_ms: now_ms(),
+        note: "自动校准".to_owned(),
+    };
+    match save_calibration(&root, entry.clone()) {
+        Ok(_) => json!({ "ok": true, "calibration": entry, "screen": screen }),
+        Err(error) => json!({ "ok": false, "error": error }),
+    }
+}
+
 /// 盘面节点 → 屏幕坐标。
 pub fn node_screen_pos(node: &ParagonNode, screen: &ScreenAnchor) -> (i32, i32) {
     (
@@ -434,4 +561,35 @@ mod tests {
         let result = detect_lit(&frame, &board(), &screen, &DetectConfig::default());
         assert!(result.iter().all(|(_, lit, _)| !lit));
     }
+    #[test]
+    fn detects_content_bbox_from_bright_rect() {
+        let mut frame = frame();
+        background(&mut frame);
+        fill_square(&mut frame, 200, 150, 40, [220, 220, 220, 255]);
+        let bbox = super::detect_content_bbox(&frame, (0, 0, 400, 300), 100).expect("bbox");
+        assert!(bbox.0 <= 160 && bbox.1 <= 110);
+        assert!(bbox.2 >= 80 && bbox.3 >= 80);
+    }
+
+    #[test]
+    fn dark_frame_has_no_bbox() {
+        let mut frame = frame();
+        background(&mut frame);
+        assert!(super::detect_content_bbox(&frame, (0, 0, 400, 300), 100).is_none());
+    }
+
+    #[test]
+    fn auto_calibration_maps_node_range_into_bbox() {
+        let mut frame = frame();
+        background(&mut frame);
+        // 用多个亮点撑出内容框。
+        fill_square(&mut frame, 100, 80, 4, [255, 255, 255, 255]);
+        fill_square(&mut frame, 340, 240, 4, [255, 255, 255, 255]);
+        let screen = super::calibrate_from_frame(&board(), &frame, (0, 0, 400, 300), 100)
+            .expect("calibration");
+        assert!(screen.scale > 0.0);
+        let (px, py) = super::node_screen_pos(&board().nodes[0], &screen);
+        assert!((90..=110).contains(&px) && (70..=90).contains(&py));
+    }
+
 }

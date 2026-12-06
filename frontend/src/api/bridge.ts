@@ -1017,3 +1017,17 @@ export function mapNavWalkStop(): Promise<{ ok: boolean; stopping: boolean }> {
 export function mapNavWalkStatus(): Promise<MapNavStatus> {
   return request<MapNavStatus>('/api/map/nav-walk/status');
 }
+
+
+export function paragonAutoCalibrate(payload: {
+  boardId: string;
+  brightnessThreshold?: number;
+  region?: { x: number; y: number; width: number; height: number };
+}): Promise<{
+  ok: boolean;
+  calibration?: ParagonCalibration;
+  screen?: { x: number; y: number; scale: number };
+  error?: string;
+}> {
+  return request('/api/paragon/auto-calibrate', { method: 'POST', body: JSON.stringify(payload) });
+}
