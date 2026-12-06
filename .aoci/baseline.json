@@ -1,7 +1,7 @@
 {
   "version": 1,
   "createdAt": "2026-12-03T12:32:41Z",
-  "updatedAt": "2026-12-06T09:00:20Z",
+  "updatedAt": "2026-12-06T09:04:47Z",
   "files": {
     ".gitignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "d725522b06d43a2c4ae1478bf440718c98b0c18b48b46a5c9ff110aa97f84695",
-      "normalizedSha256": "a71341beb4f944bcca353cd5ba723e4ae7e6414e37fe8cdb2aa7303b511d8865",
-      "size": 43398
+      "sha256": "eb9b3b493b97eadb3e2fcd34a347f496b1fca87c42d5aaa97a5d2dc207ded9ca",
+      "normalizedSha256": "73998e854fb0d3bfb45342f6d059deacb6d6422d9aed05b2bab2166f7c0d79ea",
+      "size": 44267
     },
     "Cargo.lock": {
       "role": "index",
@@ -47,9 +47,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "a21a21653518e86df6c1cd2ec93eeedf4956d60b2164f40c4ee0c0df11233042",
-      "normalizedSha256": "a21a21653518e86df6c1cd2ec93eeedf4956d60b2164f40c4ee0c0df11233042",
-      "size": 93725
+      "sha256": "25c9dbbbedd54f91d450b383dc04739a24232ef2a295cbb0b5deedf3789eefff",
+      "normalizedSha256": "25c9dbbbedd54f91d450b383dc04739a24232ef2a295cbb0b5deedf3789eefff",
+      "size": 94451
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1451,9 +1451,9 @@
     },
     "docs/FEATURES.md": {
       "role": "index",
-      "sha256": "dc205f48a0e56ab6ca0ecf9b3581fd86fed09d8a53298f6e672c3d9c834a1f4a",
-      "normalizedSha256": "dc205f48a0e56ab6ca0ecf9b3581fd86fed09d8a53298f6e672c3d9c834a1f4a",
-      "size": 18847
+      "sha256": "baa0c5c3cb71253638e0f83df9f5a7f60a041b9f2dde4af551a107a3dddc53b9",
+      "normalizedSha256": "baa0c5c3cb71253638e0f83df9f5a7f60a041b9f2dde4af551a107a3dddc53b9",
+      "size": 18876
     },
     "docs/IMPLEMENTATION-MATRIX.md": {
       "role": "index",
@@ -1523,9 +1523,9 @@
     },
     "frontend/package.json": {
       "role": "index",
-      "sha256": "3cd08e6a07760c05eaeb65549f20b4cfd73794c9e832ba165402c4874b929c2a",
-      "normalizedSha256": "3cd08e6a07760c05eaeb65549f20b4cfd73794c9e832ba165402c4874b929c2a",
-      "size": 722
+      "sha256": "3fc7316aa5dc58b35c9b022659afc2dc9712ce37356df4be231c034c1b02c21f",
+      "normalizedSha256": "3fc7316aa5dc58b35c9b022659afc2dc9712ce37356df4be231c034c1b02c21f",
+      "size": 698
     },
     "frontend/postcss.config.js": {
       "role": "index",
@@ -1541,9 +1541,9 @@
     },
     "frontend/src/api/bridge.ts": {
       "role": "index",
-      "sha256": "ea39db8f6ea4ac33c1e76c6b28b4d940854371b2285f4922dc0f3efbcf9424ed",
-      "normalizedSha256": "2ca34db99de4ed73d83f6e9add2d7ac9821f28cecf09286c675c0b89687c026b",
-      "size": 9592
+      "sha256": "08e6b681797f52b8dd6e30fcb75f7861c847dfa44719fbdc3715047e6dd8a636",
+      "normalizedSha256": "ee6665d7151684094f6394c24cbae7b013d139a5a02517577cf62e32071eb9da",
+      "size": 10415
     },
     "frontend/src/api/events.ts": {
       "role": "index",
@@ -1574,6 +1574,12 @@
       "sha256": "a8206180e3248e7aacb8d7c8383fcc5f1b3aa898127bdcc52fd56679bae2df19",
       "normalizedSha256": "a8206180e3248e7aacb8d7c8383fcc5f1b3aa898127bdcc52fd56679bae2df19",
       "size": 782
+    },
+    "frontend/src/components/HotkeySettingsPanel.tsx": {
+      "role": "index",
+      "sha256": "6989e3091d6124a0f3845941605a785b1b1fa3aef2ea3fe02d8a1e99a565a69a",
+      "normalizedSha256": "6989e3091d6124a0f3845941605a785b1b1fa3aef2ea3fe02d8a1e99a565a69a",
+      "size": 5819
     },
     "frontend/src/components/LuaEditor.tsx": {
       "role": "index",
@@ -1691,9 +1697,9 @@
     },
     "frontend/src/pages/Settings.tsx": {
       "role": "index",
-      "sha256": "ab9262fb9e74e30d49e4c132b3f9afa3fc32fadff8531ce39fc5d7566c27599d",
-      "normalizedSha256": "a7f9fc8bcae90ddaf2ef6ab534758a481a8ff0b47459cf841e9ed43346969be0",
-      "size": 3087
+      "sha256": "3651578651b54bee0aa34d381a8d008893eb5ff0debfcb200908ea70bec7a94a",
+      "normalizedSha256": "3651578651b54bee0aa34d381a8d008893eb5ff0debfcb200908ea70bec7a94a",
+      "size": 3141
     },
     "frontend/src/pages/ToolPages.tsx": {
       "role": "index",
@@ -1718,6 +1724,12 @@
       "sha256": "f72e0b557dcae611cbf8f7a339b4109cdbfa19df80ab1db916cb60e8c743c021",
       "normalizedSha256": "f72e0b557dcae611cbf8f7a339b4109cdbfa19df80ab1db916cb60e8c743c021",
       "size": 2903
+    },
+    "frontend/src/pages/hotkeyModel.ts": {
+      "role": "index",
+      "sha256": "963954d46fc5f4aac2934db2a07b4d760ffe9f4e7dddb97f7e30164b32bde660",
+      "normalizedSha256": "963954d46fc5f4aac2934db2a07b4d760ffe9f4e7dddb97f7e30164b32bde660",
+      "size": 2463
     },
     "frontend/src/pages/workflowModel.ts": {
       "role": "index",
@@ -2885,7 +2897,7 @@
     },
     "code:frontend/package.json": {
       "tag": "FV6T",
-      "fSha256": "9bc426b2e9401f10c28c8dbde2f800bc5967fbad851360bb2cd1f7677283d003"
+      "fSha256": "b930f776f41ec3ea1dd7698c39d93364f959e446e8f54320cb5e58c639c5cb1a"
     },
     "code:frontend/postcss.config.js": {
       "tag": "FV5T",
@@ -2897,7 +2909,7 @@
     },
     "code:frontend/src/api/bridge.ts": {
       "tag": "IN7S",
-      "fSha256": "e214046c92cbe0215284a6775561297613fcfcc83885c6bce4d03444f61e9aee"
+      "fSha256": "b9bb8a54e92dde61cf25f61e48ea6c91edfeab0491b5606db20ff3cdfcea0a30"
     },
     "code:frontend/src/api/events.ts": {
       "tag": "AM7T",
@@ -2918,6 +2930,10 @@
     "code:frontend/src/components/FeatureBar.tsx": {
       "tag": "AU5T",
       "fSha256": "a018873c22df4cb5f714aa34e1a81a31883a3bb69d6be29696b73094428089ab"
+    },
+    "code:frontend/src/components/HotkeySettingsPanel.tsx": {
+      "tag": "AU5T",
+      "fSha256": "c4efe581c9d76a9a09cdfe6dd22c2a1d9273580a5e09d92662ef9a6a8214a2f2"
     },
     "code:frontend/src/components/LuaEditor.tsx": {
       "tag": "AU5T",
@@ -2997,7 +3013,7 @@
     },
     "code:frontend/src/pages/Settings.tsx": {
       "tag": "AU5T",
-      "fSha256": "a4df841be88256763328617629ba84320187db35e712f05b9587353d6169a802"
+      "fSha256": "534691a64df4c19b54a1b57a4103d413e014db0f668915dd2bc3b10969e4d33e"
     },
     "code:frontend/src/pages/ToolPages.tsx": {
       "tag": "AU7S",
@@ -3014,6 +3030,10 @@
     "code:frontend/src/pages/WorldMap.tsx": {
       "tag": "AU6T",
       "fSha256": "fd2404c4c70e5523273797fbdb9c976e1e04a432764c7958be7e636fc5042f8c"
+    },
+    "code:frontend/src/pages/hotkeyModel.ts": {
+      "tag": "AU5T",
+      "fSha256": "66acb4d65eb7bfa48c9efdf49837d319c6f07e108cd4b14a4b1bafdaf178b424"
     },
     "code:frontend/src/pages/workflowModel.ts": {
       "tag": "AU5T",

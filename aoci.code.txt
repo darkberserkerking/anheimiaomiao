@@ -366,7 +366,7 @@ workflow.schema.json[FC6T]: F:工作流 IR JSON Schema：节点 kind 与边（�
 ===/<repository>/frontend/===
 index.html[EU6T]: F:Vite 前端 HTML 入口与挂载点 | R:code:frontend/src/main.tsx | A:#root | S:挂载点 id 必须是 root；脚本入口必须是 /src/main.tsx；标题保持「暗黑喵喵」
 package-lock.json[FV7L]: F:前端 npm 依赖树的版本与完整性锁定 | R:code:frontend/package.json | A:frontend/package-lock.json | S:必须与 package.json 同步提交；由 npm 生成，不手工改依赖版本
-package.json[FV6T]: F:前端依赖、脚本与构建命令声明 | R:code:frontend/vite.config.ts,code:frontend/tsconfig.json | A:scripts.dev,scripts.build,scripts.preview | S:build 必须先 tsc --noEmit 再 vite build；依赖只用于本地界面，不得加入网络服务客户端
+package.json[FV6T]: F:前端依赖、脚本与构建命令声明（含 node --test 模型单测） | R:code:frontend/vite.config.ts,code:frontend/tsconfig.json | A:scripts.dev,scripts.build,scripts.preview,scripts.test:model | S:build 必须先 tsc --noEmit 再 vite build；test:model 用 Node 内建 test 跑 tests/ 目录
 postcss.config.js[FV5T]: F:PostCSS 插件管道 | R:code:frontend/tailwind.config.ts | A:postcss.config.js | S:必须启用 tailwindcss 与 autoprefixer；移除任一插件会导致样式或前缀失效
 tailwind.config.ts[FV5T]: F:Tailwind 内容扫描范围与主题色 | R:code:frontend/postcss.config.js,code:frontend/index.html | A:content,theme.extend.colors | S:content 必须覆盖 index.html 与 src；accent #ffb347 是界面主色契约
 tsconfig.json[FC5T]: F:前端 TypeScript 严格编译配置 | R:code:frontend/package.json | A:tsconfig.json | S:strict 与 noEmit 必须保持开启；include 必须覆盖 src 与 vite.config.ts
@@ -378,7 +378,7 @@ index.css[AU4T]: F:Tailwind 指令与全屏高度基线 | R:- | A:- | S:html/bod
 main.tsx[AU6T]: F:React 挂载点与 MUI 深色主题 | R:code:frontend/src/App.tsx | A:- | S:root 元素缺失必须显式抛错；主色 #ffb347 与深色背景是视觉契约
 
 ===/<repository>/frontend/src/api/===
-bridge.ts[IN7S]: F:前端桥接客户端：健康/状态/截图/点击/宏/宏方案/工作流（列表/读写/校验/运行/停止/状态） | R:code:crates/anhei-bridge/src/main.rs,code:crates/anhei-bridge/src/macro_scheme.rs | A:health,macroSchemeList,macroSchemeSave,macroSchemeRun,workflowRun | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误；宏方案运行带 confirm:true，演练用 dryRun
+bridge.ts[IN7S]: F:前端桥接客户端：健康/状态/截图/点击/宏/宏方案/工作流/全局热键 | R:code:crates/anhei-bridge/src/hotkeys.rs,code:crates/anhei-bridge/src/main.rs | A:health,hotkeyList,hotkeyRegister,hotkeyUnregister,macroSchemeRun | S:只访问 127.0.0.1:17890；请求失败必须抛出可展示错误；热键动作只允许停止/急停
 events.ts[AM7T]: F:事件常量与本地监听/发射 | R:code:crates/anhei-miaomiao-lib/src/interface/events.rs | A:emitLocal,listenLocal | S:事件名必须与后端白名单一一对应；无外壳时监听只在本进程内生效
 invoke.ts[AI7T]: F:命令调用桥：优先窗口外壳，缺失时本地兜底 | R:code:crates/anhei-miaomiao-lib/src/interface/commands/mod.rs | A:invoke | S:code 非 0 必须抛错；兜底只覆盖 app_metadata 与 open_main_view；不得在此发起网络请求
 types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/invoke.ts | A:AppMetadata,EventPayload | S:与后端 {code,data,message} 保持同构，改字段必须同步两端
@@ -386,6 +386,7 @@ types.ts[AD5T]: F:命令信封与事件负载类型 | R:code:frontend/src/api/in
 ===/<repository>/frontend/src/components/===
 DebugLogWindow.tsx[AU4T]: F:本地调试日志窗口 | R:code:frontend/src/pages/WorkflowEditor.tsx | A:DebugLogWindow | S:只展示内存文本；不发请求。
 FeatureBar.tsx[AU5T]: F:功能条本地按钮组 | R:- | A:FeatureBar | S:无权限判断；不发请求。
+HotkeySettingsPanel.tsx[AU5T]: F:设置页全局热键面板：录制/手动填写、注册/注销、已注册列表与错误展示 | R:code:frontend/src/pages/hotkeyModel.ts,code:frontend/src/api/bridge.ts | A:HotkeySettingsPanel | S:只允许本地安全动作；注册失败原因（含 Win32 错误码）必须原样展示；不联网
 LuaEditor.tsx[AU5T]: F:纯本地 Lua 编辑器：环境选择、文本编辑与本地预检 | R:code:frontend/src/pages/MagicBox.tsx | A:LuaEditor,LuaEnv | S:不得发起网络请求；定时任务环境必须直接提示零能力。
 MacroSchemePanel.tsx[AU5T]: F:宏方案面板：方案列表/加载/保存/删除、连招步骤与定时动作编辑、JSON 高级编辑、运行/停止/状态 | R:code:frontend/src/api/bridge.ts,code:frontend/src/pages/MacroWorkbench.tsx | A:MacroSchemePanel | S:默认演练模式（dryRun）避免误注入；保存/运行/停止都走本地桥；错误必须展示
 RadialWheel.tsx[AU5T]: F:轮盘 SVG 本地绘制 | R:- | A:RadialWheel | S:只根据 selected 渲染；无权限字段。
@@ -407,11 +408,12 @@ Home.tsx[AU5T]: F:功能中心入口墙：七个可用功能入口（被删交�
 Loot.tsx[AU5T]: F:战利品筛选页：本地规则演示与装等过滤 | R:code:frontend/src/pages/Home.tsx | A:Loot | S:演示规则要与后端 loot_filter 默认规则同构，改规则需两端同步
 MacroWorkbench.tsx[AU7S]: F:按键宏页：宏方案面板 + 快速步骤编辑与执行、进度与停止 | R:code:frontend/src/components/MacroSchemePanel.tsx,code:frontend/src/api/bridge.ts | A:MacroWorkbench | S:持久化走方案面板；快速步骤只做临时执行；停止必须提示并释放按键
 MagicBox.tsx[AU6T]: F:魔盒页面：示例脚本选择与本地预检展示 | R:code:frontend/src/components/LuaEditor.tsx | A:MagicBox | S:页面只读本地示例，不请求后端；运行结果仅来自本地预检。
-Settings.tsx[AU5T]: F:设置页：仅本地开关与信息展示，无账号/会员/订阅/自动更新开关 | R:code:frontend/src/pages/AIAssistant.tsx | A:Settings | S:不得新增自动更新检查、埋点或账号相关开关；所有开关只影响本地行为
+Settings.tsx[AU5T]: F:设置页：本地开关、全局热键面板与合规信息，无账号/会员/订阅/自动更新开关 | R:code:frontend/src/components/HotkeySettingsPanel.tsx | A:Settings | S:不得新增自动更新检查、埋点或账号相关开关；所有开关只影响本地行为
 ToolPages.tsx[AU7S]: F:轻量工具页集合：伤害对比、消息通知、截图录屏、巅峰盘 | R:code:frontend/src/pages/Home.tsx | A:DamageCompare,NotifyPanel,CapturePanel,ParagonPanel | S:四个组件共用同一文件，改动单个组件不要影响其它三个的导出名
 Toolbox.tsx[AU5T]: F:工具箱：三张主卡与六个更多工具入口 | R:code:frontend/src/pages/Home.tsx | A:Toolbox | S:卡片跳转 id 必须是 ViewId 的合法值
 WorkflowEditor.tsx[AU6T]: F:工作流页面：接桥的列表/加载/画布编辑/节点属性/连线/保存/校验/演练/运行/停止/状态轮询 | R:code:frontend/src/pages/workflowModel.ts,code:frontend/src/api/bridge.ts | A:WorkflowEditor | S:只调本地桥 127.0.0.1；运行需先保存；无云端/广场/会员入口；错误必须展示，不得静默成功
 WorldMap.tsx[AU6T]: F:世界地图页面：常驻开放 | R:code:frontend/src/components/StatusHud.tsx,code:frontend/src/components/WindowControls.tsx | A:WorldMap | S:地图面板无门槛；不加载远端资源。
+hotkeyModel.ts[AU5T]: F:热键格式化模型：修饰键顺序、主键规范化、动作白名单标签 | R:code:frontend/src/components/HotkeySettingsPanel.tsx,code:frontend/src/api/bridge.ts | A:formatHotkey,normalizeMainKey,HOTKEY_ACTIONS,actionLabel | S:顺序固定 CTRL/ALT/SHIFT/WIN；仅修饰键/未知键返回 null；动作集合必须与桥端白名单一致
 workflowModel.ts[AU5T]: F:工作流编辑器模型：编辑态↔IR 序列化、默认配置、自动布局、节点 id 去重与连线校验 | R:code:frontend/src/pages/WorkflowEditor.tsx,code:frontend/src/components/WorkflowCanvas.tsx,code:frontend/src/api/bridge.ts | A:toWorkflowIR,fromWorkflowIR,defaultConfig,nextPosition,uniqueNodeId,connectionError | S:画布位置写入 config.ui，不污染节点字段；类型引用仅编译期；纯函数便于 node --test 单测
 
 ===/<repository>/frontend/src/ui/===

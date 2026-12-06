@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import HotkeySettingsPanel from '../components/HotkeySettingsPanel';
 import { isSoundEnabled, playSound, setSoundEnabled } from '../ui/sound';
 
 /**
@@ -46,7 +47,7 @@ export default function Settings() {
           [
             ['offlineData', '使用离线数据包', '地图与事件数据来自本地 JSON，可手动替换'],
             ['systemNotification', '系统通知', '运行结果通过系统原生通知提示'],
-            ['emergencyStop', '全局急停（CTRL+F12）', '任何自动化运行中都可立即停止'],
+            ['emergencyStop', '全局急停（默认 CTRL+F12）', '任何自动化运行中都可立即停止；可在下方注册其他热键'],
             ['sound', '界面音效', '原创合成短音；关闭后不再播放'],
           ] as Array<[ToggleKey, string, string]>
         ).map(([key, label, hint]) => (
@@ -76,6 +77,8 @@ export default function Settings() {
           </li>
         ))}
       </ul>
+
+      <HotkeySettingsPanel />
 
       <div className="rounded-lg border border-line p-3 text-sm text-sub">
         <p>更新方式：手动选择本地安装包，程序不会自动联网检查更新。</p>

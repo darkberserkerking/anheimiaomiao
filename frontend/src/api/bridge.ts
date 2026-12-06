@@ -354,3 +354,28 @@ export function macroSchemeStop(): Promise<{ ok: boolean; stopping: boolean }> {
 export function macroSchemeStatus(): Promise<MacroSchemeStatus> {
   return request('/api/macro/scheme/status');
 }
+
+// ---------------------------------------------------------------------------
+// 全局热键
+// ---------------------------------------------------------------------------
+
+export type HotkeyEntry = {
+  id: number;
+  hotkey: string;
+  action: string;
+};
+
+export function hotkeyList(): Promise<{ ok: boolean; hotkeys: HotkeyEntry[] }> {
+  return request('/api/hotkey/list');
+}
+
+export function hotkeyRegister(hotkey: string, action: string): Promise<{ ok: boolean; id?: number; error?: string }> {
+  return request('/api/hotkey/register', {
+    method: 'POST',
+    body: JSON.stringify({ hotkey, action }),
+  });
+}
+
+export function hotkeyUnregister(id: number): Promise<{ ok: boolean; removed?: boolean; error?: string }> {
+  return request('/api/hotkey/unregister', { method: 'POST', body: JSON.stringify({ id }) });
+}
